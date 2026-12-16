@@ -5,7 +5,7 @@
 
 ## Keputusan Tahap 2
 
-<badge>Dipilih untuk proof-of-concept</badge>
+**Keputusan:** dipilih untuk proof-of-concept.
 
 **Kandidat utama:** [darkzOGx/youtube-automation-agent](https://github.com/darkzOGx/youtube-automation-agent)
 
