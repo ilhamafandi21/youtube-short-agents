@@ -38,6 +38,8 @@ services:
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgres://${POSTGRES_USER:-youtube_agents}:${POSTGRES_PASSWORD:-change-this-local-password}@postgres:5432/${POSTGRES_DB:-youtube_agents}?sslmode=disable
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      YOUTUBE_AGENT_URL: ${YOUTUBE_AGENT_URL:-http://youtube-agent:3456}
+      YOUTUBE_AGENT_API_KEY: ${YOUTUBE_AGENT_API_KEY:-}
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:
