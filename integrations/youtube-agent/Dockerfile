@@ -17,11 +17,9 @@ RUN git init /opt/youtube-agent \
     && cd /opt/youtube-agent \
     && git remote add origin https://github.com/darkzOGx/youtube-automation-agent.git \
     && git fetch --depth 1 origin 33900b02ee17389d39e830b4906d90ca61c54fd8 \
-    && git checkout --detach FETCH_HEAD
-
-COPY patches/0001-start-scheduler-paused.patch /tmp/0001-start-scheduler-paused.patch
-RUN cd /opt/youtube-agent \
-    && git apply /tmp/0001-start-scheduler-paused.patch \
+    && git checkout --detach FETCH_HEAD \
+    && sed -i "s/this.isEnabled = true;/this.isEnabled = process.env.AUTOMATION_START_PAUSED !== 'true';/" schedules/daily-automation.js \
+    && grep -F "this.isEnabled = process.env.AUTOMATION_START_PAUSED !== 'true';" schedules/daily-automation.js \
     && npm ci --omit=dev \
     && npx playwright install chromium --with-deps \
     && mkdir -p data config logs uploads temp \
