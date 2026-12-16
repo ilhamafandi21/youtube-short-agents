@@ -1,0 +1,7 @@
+diff --git a/schedules/daily-automation.js b/schedules/daily-automation.js
+index 0000000..0000000 100644
+--- a/schedules/daily-automation.js
++++ b/schedules/daily-automation.js
+@@ -1,1 +1,1 @@
+-    this.isEnabled = true;
++    this.isEnabled = process.env.AUTOMATION_START_PAUSED !== 'true';
