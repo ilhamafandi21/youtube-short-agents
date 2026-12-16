@@ -16,19 +16,24 @@
 - [x] Audit jalur provider lokal/gratis dan identifikasi kebutuhan resource yang harus diukur saat POC.
 - [x] Pilih kandidat utama dan dokumentasikan alasan serta batasannya.
 - [x] Tetapkan kontrak integrasi dan gerbang keamanan.
-- [ ] Buktikan integrasi teknis melalui POC terisolasi pada Tahap 3.
+- [x] POC teknis dipersiapkan dengan source pin dan patch scheduler-start-paused.
 
 **Kandidat POC:** [darkzOGx/youtube-automation-agent](https://github.com/darkzOGx/youtube-automation-agent), MIT, dipatok ke commit `33900b02ee17389d39e830b4906d90ca61c54fd8`. Audit: [ORCHESTRATOR_AUDIT.md](ORCHESTRATOR_AUDIT.md).
 
 ## Tahap 3 — POC integrasi dan orchestration
-- [ ] Jalankan paket agent sebagai layanan Node.js terisolasi pada commit yang dipatok.
+- [x] Source inspection pada commit upstream yang dipatok.
+- [x] Temukan risiko scheduler upstream yang default aktif setelah workspace siap.
+- [x] Tambahkan patch startup agar scheduler internal mulai pause.
+- [x] Tambahkan Dockerfile upstream pinned dan profile Compose opsional tanpa port host.
+- [ ] Build dan jalankan image POC pada Docker lokal.
 - [ ] Implementasikan adapter HTTP internal dari Go Control Plane.
 - [ ] Buktikan Master OFF memblokir seluruh dispatch.
-- [ ] Buktikan scheduler internal paket tidak melewati scheduler/policy Go.
+- [ ] Buktikan scheduler internal tidak bisa diaktifkan dari alur platform.
 - [ ] Uji produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, resume, status job, secrets, dan isolasi channel.
 - [ ] Catat resource baseline CPU/RAM/VRAM/disk dan hasil tes.
 
+## Tahap 3B — Queue dan scheduler platform
 - [ ] Redis queue dan worker consumer.
 - [ ] Status job queued, running, waiting_approval, succeeded, failed, cancelled.
 - [ ] Retry, timeout, idempotency, dead-letter handling.
