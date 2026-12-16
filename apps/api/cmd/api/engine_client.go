@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -69,6 +70,47 @@ func (c *engineClient) submit(ctx context.Context, input map[string]any) (string
 	if id == "" { id = envelope.Result.ID }
 	if id == "" { return "", errors.New("engine tidak mengembalikan job ID") }
 	return id, nil
+}
+
+type engineJobStatus struct {
+	Status   string `json:"status"`
+	Stage    string `json:"stage"`
+	Progress *int   `json:"progress"`
+	Title    string `json:"title"`
+	Error    string `json:"error"`
+}
+
+func (c *engineClient) getStatus(ctx context.Context, jobID string) (engineJobStatus, error) {
+	if !c.enabled() {
+		return engineJobStatus{}, errors.New("YouTube agent belum dikonfigurasi")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		c.baseURL+"/api/jobs/"+url.PathEscape(jobID), nil)
+	if err != nil {
+		return engineJobStatus{}, err
+	}
+	req.Header.Set("x-api-key", c.apiKey)
+	req.Header.Set("x-workspace-id", "default")
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return engineJobStatus{}, fmt.Errorf("engine status request gagal: %w", err)
+	}
+	defer resp.Body.Close()
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return engineJobStatus{}, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return engineJobStatus{}, fmt.Errorf("engine status HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(payload)))
+	}
+	var status engineJobStatus
+	if err := json.Unmarshal(payload, &status); err != nil {
+		return engineJobStatus{}, fmt.Errorf("respons status engine tidak valid: %w", err)
+	}
+	if status.Status == "" {
+		return engineJobStatus{}, errors.New("engine tidak mengembalikan status job")
+	}
+	return status, nil
 }
 
 func stringValue(values map[string]any, key string) string {
