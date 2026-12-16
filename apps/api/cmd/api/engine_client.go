@@ -1,0 +1,77 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+type engineClient struct {
+	baseURL string
+	apiKey string
+	client  *http.Client
+}
+
+func newEngineClient(baseURL, apiKey string) *engineClient {
+	return &engineClient{
+		baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
+		apiKey: strings.TrimSpace(apiKey),
+		client: &http.Client{Timeout: 20 * time.Second},
+	}
+}
+
+func (c *engineClient) enabled() bool {
+	return c != nil && c.baseURL != "" && c.apiKey != ""
+}
+
+func (c *engineClient) submit(ctx context.Context, input map[string]any) (string, error) {
+	if !c.enabled() { return "", errors.New("YouTube agent URL/API key belum dikonfigurasi") }
+	topic := stringValue(input, "topic")
+	if topic == "" { return "", errors.New("input production wajib memiliki topic") }
+	style := stringValue(input, "style")
+	if style == "" { style = "educational" }
+	length := stringValue(input, "length")
+	if length == "" { length = "medium" }
+
+	body, err := json.Marshal(map[string]any{"topic": topic, "style": style, "length": length})
+	if err != nil { return "", err }
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/generate", bytes.NewReader(body))
+	if err != nil { return "", err }
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", c.apiKey)
+	req.Header.Set("x-workspace-id", "default")
+
+	resp, err := c.client.Do(req)
+	if err != nil { return "", fmt.Errorf("engine request gagal: %w", err) }
+	defer resp.Body.Close()
+	payload, readErr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if readErr != nil { return "", readErr }
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", fmt.Errorf("engine menolak job (HTTP %d): %s", resp.StatusCode, strings.TrimSpace(string(payload)))
+	}
+	var envelope struct {
+		Success bool `json:"success"`
+		Result struct {
+			ID string `json:"id"`
+			JobID string `json:"jobId"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(payload, &envelope); err != nil {
+		return "", fmt.Errorf("respons engine tidak valid: %w", err)
+	}
+	id := envelope.Result.JobID
+	if id == "" { id = envelope.Result.ID }
+	if id == "" { return "", errors.New("engine tidak mengembalikan job ID") }
+	return id, nil
+}
+
+func stringValue(values map[string]any, key string) string {
+	value, _ := values[key].(string)
+	return strings.TrimSpace(value)
+}
