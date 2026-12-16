@@ -26,7 +26,8 @@
 - [x] Tambahkan patch startup agar scheduler internal mulai pause.
 - [x] Tambahkan Dockerfile upstream pinned dan profile Compose opsional tanpa port host.
 - [ ] Build dan jalankan image POC pada Docker lokal.
-- [ ] Implementasikan adapter HTTP internal dari Go Control Plane.
+- [x] Implementasikan adapter HTTP internal untuk submit job produksi dari Go Control Plane.
+- [ ] Implementasikan polling status, cancel/resume, dan sinkronisasi artefak.
 - [ ] Buktikan Master OFF memblokir seluruh dispatch.
 - [ ] Buktikan scheduler internal tidak bisa diaktifkan dari alur platform.
 - [ ] Uji produksi MP4 lokal tanpa provider berbayar.
