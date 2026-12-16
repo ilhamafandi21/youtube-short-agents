@@ -231,7 +231,7 @@ func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
 				_, _ = tx.Exec(r.Context(), "UPDATE jobs SET status='dispatch_failed' WHERE id=$1", job.ID)
 				job.Status = "dispatch_failed"
 			} else {
-				_, _ = tx.Exec(r.Context(), "UPDATE jobs SET status='dispatched' WHERE id=$1", job.ID)
+				_, _ = tx.Exec(r.Context(), "UPDATE jobs SET status='dispatched', input=jsonb_set(input, '{engine_job_id}', to_jsonb($2::text), true) WHERE id=$1", job.ID, engineJobID)
 				job.Status = "dispatched"
 				job.Input["engine_job_id"] = engineJobID
 			}
