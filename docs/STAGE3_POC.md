@@ -38,14 +38,14 @@ docker compose ps
 docker compose logs -f youtube-agent
 ```
 
-Service tidak membuka port ke Windows host. Go API kini memiliki adapter HTTP internal untuk submit job produksi melalui `POST /generate`, mengirim `x-api-key` dan `x-workspace-id`, serta memeriksa Master Orchestrator di dalam transaksi sebelum dispatch. ID job engine disimpan pada input job platform. Health check container hanya memeriksa proses engine; belum membuktikan alur produksi MP4.
+Service tidak membuka port ke Windows host. Go API kini memiliki adapter HTTP internal untuk submit job produksi melalui `POST /generate`, mengirim `x-api-key` dan `x-workspace-id`, serta memeriksa Master Orchestrator di dalam transaksi sebelum dispatch. ID job engine disimpan pada input job platform. Endpoint `GET /api/v1/jobs/{id}` mengambil status terbaru dari `GET /api/jobs/:jobId`, memetakan status `queued`, `running`, `completed`, `failed`, `interrupted`, dan `cancelled` ke status platform, lalu menyimpan status/stage/progress/title/error ke PostgreSQL. Sinkronisasi ini bersifat on-demand saat detail job dibaca, bukan worker polling background. Health check container hanya memeriksa proses engine; belum membuktikan alur produksi MP4.
 
 ## Batas tahap ini
 
 Belum dinyatakan lulus:
-- Polling status engine dan sinkronisasi artefak.
+- Sinkronisasi status engine on-demand sudah diimplementasikan; polling background dan sinkronisasi artefak belum tersedia.
 - Resume/cancel lewat adapter (belum diimplementasikan).
-- Pengujian Master OFF terhadap dispatch engine.
+- Pengujian Master OFF terhadap dispatch engine.\n- Uji integrasi runtime dan verifikasi hasil MP4.
 - Produksi MP4 nyata dengan Ollama + TTS lokal + FFmpeg.
 - Approval dan upload privat end-to-end.
 - Isolasi multi-channel dan resource baseline.
