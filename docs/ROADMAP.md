@@ -27,7 +27,7 @@
 - [x] Tambahkan Dockerfile upstream pinned dan profile Compose opsional tanpa port host.
 - [ ] Build dan jalankan image POC pada Docker lokal.
 - [x] Implementasikan adapter HTTP internal untuk submit job produksi dari Go Control Plane.
-- [ ] Implementasikan polling status, cancel/resume, dan sinkronisasi artefak.
+- [x] Implementasikan sinkronisasi status engine on-demand melalui endpoint detail job.\n- [ ] Polling background, cancel/resume, dan sinkronisasi artefak MP4.
 - [ ] Buktikan Master OFF memblokir seluruh dispatch.
 - [ ] Buktikan scheduler internal tidak bisa diaktifkan dari alur platform.
 - [ ] Uji produksi MP4 lokal tanpa provider berbayar.
