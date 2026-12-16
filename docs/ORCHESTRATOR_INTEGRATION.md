@@ -1,0 +1,85 @@
+# Kontrak Integrasi Paket Agent Produksi
+
+Dokumen ini menetapkan batas integrasi untuk kandidat utama yang dipilih pada Tahap 2: [darkzOGx/youtube-automation-agent](https://github.com/darkzOGx/youtube-automation-agent).
+
+## Bentuk deployment
+
+Paket akan dijalankan sebagai layanan Node.js terpisah dari Go Control Plane dan Python Execution Service.
+
+- Go menjadi satu-satunya Master Control Plane.
+- React Dashboard berkomunikasi dengan Go, bukan langsung dengan paket agent.
+- Paket agent berjalan pada jaringan internal Docker, dengan versi/commit dipatok.
+- Python tetap tersedia untuk adapter AI/media tambahan.
+- Database internal paket tidak digabung dengan PostgreSQL platform.
+
+Belum menambahkan submodule, source code, image container, atau credential paket pada tahap ini.
+
+## Alur job yang diwajibkan
+
+1. Pengguna atau scheduler mengirim job ke Go API.
+2. Go memeriksa saklar global, policy channel, kuota, batas biaya, dan approval.
+3. Jika Master Orchestrator OFF, job ditolak dan tidak diteruskan ke paket.
+4. Jika ON, Go mengirim job ke adapter paket.
+5. Adapter mengembalikan ID job engine dan memetakan statusnya ke model job platform.
+6. Artefak hasil disimpan/ditautkan ke asset storage platform.
+7. Video menunggu pemeriksaan fakta, hak media, kualitas, dan persetujuan manusia.
+8. Upload/publikasi hanya dapat dilakukan setelah approval eksplisit.
+
+Tidak boleh ada akses langsung dari UI ke endpoint engine yang dapat melewati pemeriksaan Go.
+
+## Kontrak adapter yang akan dibuat setelah POC
+
+| Operasi | Perilaku |
+|---|---|
+| `health()` | Memeriksa kesiapan engine dan dependensinya. |
+| `capabilities()` | Mengembalikan fitur aktif, provider, mode lokal, dan batas yang diketahui. |
+| `submit(job)` | Mengirim satu job yang sudah lolos policy Go. |
+| `getStatus(engineJobId)` | Mengambil status, tahap pipeline, dan error yang aman ditampilkan. |
+| `cancel(engineJobId)` | Membatalkan pekerjaan jika engine mendukungnya. Jika tidak, adapter harus menyatakan unsupported, bukan berpura-pura berhasil. |
+| `resume(engineJobId)` | Melanjutkan job yang dapat dipulihkan jika engine mendukungnya. |
+| `collectArtifacts(engineJobId)` | Mengambil video, thumbnail, naskah, metadata, sumber, dan bukti pemeriksaan. |
+
+Endpoint publik paket yang terdokumentasi mencakup health, `POST /generate`, dan pembacaan status job. Rute pembatalan/resume, event streaming, serta detail channel harus diverifikasi dari API source dan tes integrasi sebelum kontrak ini dianggap lengkap.
+
+## Aturan model dan biaya
+
+Default POC:
+- Teks: Ollama lokal melalui endpoint OpenAI-compatible.
+- Narasi: layanan TTS lokal seperti Kokoro.
+- Video: slideshow lokal dengan Chromium dan FFmpeg.
+- Hosted image/video generation, paid TTS, OpenRouter, dan provider berbayar lain: tidak dikonfigurasi.
+- API key provider berbayar tidak boleh tersedia di environment POC.
+- Setiap provider yang akan diaktifkan harus memiliki label biaya, batas pemakaian, dan persetujuan konfigurasi.
+
+Mode lokal tetap membutuhkan unduhan model dan resource CPU/GPU/disk. Riset online, stock footage, OAuth, dan YouTube API dapat menggunakan jaringan; jaringan bukan bukti bahwa semua tahap gratis.
+
+## Kontrol scheduler
+
+Paket memiliki scheduler internal. Pada integrasi, semua pemicu otomatis harus mengikuti kebijakan Go:
+- Master Orchestrator OFF menghentikan dispatch job baru.
+- Interval minimum produksi awal 2 jam, dapat dikonfigurasi di platform.
+- Tidak ada jadwal internal paket yang boleh menghasilkan publikasi di luar policy platform.
+- Jika scheduler internal tidak bisa dinonaktifkan atau dikendalikan dengan aman, paket tidak boleh dijalankan dalam mode otomatis; gunakan mode dispatch manual dari Go sampai ada solusi yang teruji.
+
+## Keamanan
+
+- API engine hanya bind ke jaringan internal Docker.
+- API key engine disimpan melalui secret/environment lokal dan tidak masuk Git.
+- Jangan expose port engine ke internet atau LAN secara default.
+- OAuth YouTube dan token provider tidak boleh disimpan di README, log, atau database platform dalam bentuk plaintext.
+- Hak akses file engine dibatasi ke direktori data yang diperlukan.
+- Input riset, URL, dokumen, media, dan skill pihak ketiga dianggap tidak tepercaya.
+- Upload pertama hanya ke status privat/unlisted untuk pengujian yang disetujui; tidak ada publikasi publik tanpa approval.
+- Semua keputusan, biaya, status job, approval, dan error penting harus masuk audit log platform.
+
+## Gerbang POC
+
+Paket tidak boleh diaktifkan untuk produksi sebelum:
+1. versi dipatok dan build Docker berhasil;
+2. health/API/adapter diuji;
+3. jalur lokal menghasilkan MP4 nyata tanpa provider berbayar;
+4. Master OFF terbukti memblokir job;
+5. scheduler internal tidak dapat melewati scheduler Go;
+6. approval publikasi diuji dari awal sampai akhir;
+7. isolasi channel, secrets, log, dan artefak diuji;
+8. hasil uji dan resource baseline dicatat di repository.
