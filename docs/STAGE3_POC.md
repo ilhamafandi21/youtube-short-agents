@@ -38,12 +38,13 @@ docker compose ps
 docker compose logs -f youtube-agent
 ```
 
-Service tidak membuka port ke Windows host. Pada tahap ini API Go belum melakukan submit ke engine. Health check container hanya memeriksa proses engine; belum membuktikan alur produksi MP4.
+Service tidak membuka port ke Windows host. Go API kini memiliki adapter HTTP internal untuk submit job produksi melalui `POST /generate`, mengirim `x-api-key` dan `x-workspace-id`, serta memeriksa Master Orchestrator di dalam transaksi sebelum dispatch. ID job engine disimpan pada input job platform. Health check container hanya memeriksa proses engine; belum membuktikan alur produksi MP4.
 
 ## Batas tahap ini
 
 Belum dinyatakan lulus:
-- Go adapter untuk submit/status/cancel/resume.
+- Polling status engine dan sinkronisasi artefak.
+- Resume/cancel lewat adapter (belum diimplementasikan).
 - Pengujian Master OFF terhadap dispatch engine.
 - Produksi MP4 nyata dengan Ollama + TTS lokal + FFmpeg.
 - Approval dan upload privat end-to-end.
