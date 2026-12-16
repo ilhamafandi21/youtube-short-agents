@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"fmt"
 	"os"
 	"os/signal"
 	"strings"
