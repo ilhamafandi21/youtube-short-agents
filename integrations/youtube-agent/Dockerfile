@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN git init /opt/youtube-agent \
     && cd /opt/youtube-agent \
     && git remote add origin https://github.com/darkzOGx/youtube-automation-agent.git \
-    && git fetch --depth 1 origin 33900b02ee17389d39e830b4906d90ca61c54fd8 \
+    && git fetch --depth 1 origin ${UPSTREAM_COMMIT} \
     && git checkout --detach FETCH_HEAD \
     && sed -i "s/this.isEnabled = true;/this.isEnabled = process.env.AUTOMATION_START_PAUSED !== 'true';/" schedules/daily-automation.js \
     && grep -F "this.isEnabled = process.env.AUTOMATION_START_PAUSED !== 'true';" schedules/daily-automation.js \
