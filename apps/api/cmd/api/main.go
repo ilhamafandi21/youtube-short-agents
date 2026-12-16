@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"fmt"
 	"os"
 	"os/signal"
 	"strings"
@@ -15,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type server struct{ db *pgxpool.Pool }
+type server struct { db *pgxpool.Pool; engine *engineClient }
 
 type jobRequest struct {
 	Kind  string         `json:"kind"`
@@ -64,7 +65,7 @@ func main() {
 		log.Fatalf("migrasi database gagal: %v", err)
 	}
 
-	s := &server{db: db}
+	s := &server{db: db, engine: newEngineClient(os.Getenv("YOUTUBE_AGENT_URL"), os.Getenv("YOUTUBE_AGENT_API_KEY"))}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /api/v1/system/status", s.systemStatus)
@@ -153,7 +154,7 @@ func (s *server) systemStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"api": "ok", "database": "ok", "orchestrator_enabled": config.Enabled,
-		"execution_service": "scaffold_only", "queue": "not_connected",
+		"execution_service": map[bool]string{true: "configured", false: "not_configured"}[s.engine.enabled()], "queue": "not_connected",
 	})
 }
 
@@ -195,35 +196,54 @@ func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "jenis job tidak dikenal")
 		return
 	}
-	if request.Input == nil {
-		request.Input = map[string]any{}
-	}
-	var enabled bool
-	if err := s.db.QueryRow(r.Context(),
-		"SELECT (value->>'enabled')::boolean FROM app_settings WHERE key='orchestrator'").Scan(&enabled); err != nil {
-		writeError(w, http.StatusInternalServerError, "gagal membaca status orchestrator")
-		return
-	}
-	if !enabled {
-		writeError(w, http.StatusConflict, "Master Orchestrator sedang OFF")
-		return
-	}
+	if request.Input == nil { request.Input = map[string]any{} }
 	input, err := json.Marshal(request.Input)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "input job tidak dapat diproses")
-		return
+	if err != nil { writeError(w, http.StatusBadRequest, "input job tidak dapat diproses"); return }
+
+	// Lock the orchestrator setting until dispatch is accepted/rejected. OFF cannot
+	// race between the policy check and the outbound engine request.
+	tx, err := s.db.Begin(r.Context())
+	if err != nil { writeError(w, http.StatusInternalServerError, "gagal memulai transaksi job"); return }
+	defer tx.Rollback(r.Context())
+	var enabled bool
+	if err := tx.QueryRow(r.Context(),
+		"SELECT (value->>'enabled')::boolean FROM app_settings WHERE key='orchestrator' FOR UPDATE").Scan(&enabled); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal membaca status orchestrator"); return
 	}
+	if !enabled { writeError(w, http.StatusConflict, "Master Orchestrator sedang OFF"); return }
+
 	var job jobResponse
 	var raw []byte
-	err = s.db.QueryRow(r.Context(),
+	err = tx.QueryRow(r.Context(),
 		"INSERT INTO jobs (kind, input) VALUES ($1, $2::jsonb) RETURNING id::text, kind, status, input, created_at",
 		request.Kind, string(input)).Scan(&job.ID, &job.Kind, &job.Status, &raw, &job.CreatedAt)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "gagal membuat job")
-		return
-	}
+	if err != nil { writeError(w, http.StatusInternalServerError, "gagal membuat job"); return }
 	_ = json.Unmarshal(raw, &job.Input)
-	writeJSON(w, http.StatusCreated, job)
+
+	// The upstream engine currently exposes a single content-generation operation.
+	// Other platform job kinds remain recorded but are not falsely marked dispatched.
+	if request.Kind == "production" {
+		if !s.engine.enabled() {
+			_, _ = tx.Exec(r.Context(), "UPDATE jobs SET status='blocked_engine_unconfigured' WHERE id=$1", job.ID)
+			job.Status = "blocked_engine_unconfigured"
+		} else {
+			engineJobID, dispatchErr := s.engine.submit(r.Context(), request.Input)
+			if dispatchErr != nil {
+				_, _ = tx.Exec(r.Context(), "UPDATE jobs SET status='dispatch_failed' WHERE id=$1", job.ID)
+				job.Status = "dispatch_failed"
+			} else {
+				_, _ = tx.Exec(r.Context(), "UPDATE jobs SET status='dispatched' WHERE id=$1", job.ID)
+				job.Status = "dispatched"
+				job.Input["engine_job_id"] = engineJobID
+			}
+		}
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal menyimpan status job"); return
+	}
+	status := http.StatusCreated
+	if job.Status == "dispatch_failed" { status = http.StatusBadGateway }
+	writeJSON(w, status, job)
 }
 
 func (s *server) listJobs(w http.ResponseWriter, r *http.Request) {
