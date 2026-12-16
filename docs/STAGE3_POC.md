@@ -1,0 +1,52 @@
+# Tahap 3 — POC engine YouTube Automation Agent
+
+## Hasil source inspection
+
+POC mengunci upstream darkzOGx/youtube-automation-agent pada commit:
+
+33900b02ee17389d39e830b4906d90ca61c54fd8
+
+API yang akan dipakai adapter Go:
+- GET /health untuk health.
+- POST /generate untuk submit produksi.
+- GET /api/jobs/:jobId untuk status.
+- POST /api/jobs/:jobId/resume untuk resume.
+- API mutasi memakai header x-api-key jika API_KEY diaktifkan.
+- Workspace dipilih melalui x-workspace-id; unknown workspace ditolak.
+
+## Temuan risiko scheduler — wajib ditangani
+
+Pada upstream yang dipatok, DailyAutomation menginisialisasi isEnabled = true. Saat workspace sudah memiliki provider lokal/valid, buildWorkspaceRuntime() menjalankan scheduler.initialize(), yang memulai cron tasks. Pengaturan automation_paused baru diperiksa sesudah inisialisasi. Artinya, sekadar menghubungkan Ollama dapat mengaktifkan scheduler internal secara otomatis.
+
+Karena Master Orchestrator Go harus menjadi satu-satunya pengendali, image POC menerapkan patch kecil sebelum build:
+- AUTOMATION_START_PAUSED=true membuat scheduler internal mulai dalam keadaan pause.
+- Tidak ada port engine yang dipublikasikan ke host.
+- Engine hanya tersedia di jaringan Docker internal.
+- Provider cloud/paid tidak diisi; video provider diset ke slideshow lokal.
+- API key engine disediakan melalui environment, bukan disimpan di Git.
+
+Patch ini sengaja konservatif. Scheduler internal tidak boleh di-resume dari dashboard upstream. Semua dispatch otomatis menunggu adapter Go dan policy global selesai dibuat.
+
+## Build dan jalankan POC
+
+Dari root repository, salin .env.example menjadi .env, lalu isi YOUTUBE_AGENT_API_KEY dengan secret acak yang panjang. Jangan commit file .env.
+
+```powershell
+docker compose --profile agent-poc build youtube-agent
+docker compose --profile agent-poc up -d youtube-agent
+docker compose ps
+docker compose logs -f youtube-agent
+```
+
+Service tidak membuka port ke Windows host. Pada tahap ini API Go belum melakukan submit ke engine. Health check container hanya memeriksa proses engine; belum membuktikan alur produksi MP4.
+
+## Batas tahap ini
+
+Belum dinyatakan lulus:
+- Go adapter untuk submit/status/cancel/resume.
+- Pengujian Master OFF terhadap dispatch engine.
+- Produksi MP4 nyata dengan Ollama + TTS lokal + FFmpeg.
+- Approval dan upload privat end-to-end.
+- Isolasi multi-channel dan resource baseline.
+
+Jangan aktifkan scheduler atau publishing engine secara manual. Tahap ini menyiapkan image yang dipatok dan menutup risiko auto-scheduler sebelum integrasi API.
