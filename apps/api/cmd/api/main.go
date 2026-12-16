@@ -23,11 +23,17 @@ type jobRequest struct {
 }
 
 type jobResponse struct {
-	ID        string         `json:"id"`
-	Kind      string         `json:"kind"`
-	Status    string         `json:"status"`
-	Input     map[string]any `json:"input"`
-	CreatedAt time.Time      `json:"created_at"`
+	ID          string         `json:"id"`
+	Kind        string         `json:"kind"`
+	Status      string         `json:"status"`
+	Input       map[string]any `json:"input"`
+	CreatedAt   time.Time      `json:"created_at"`
+	EngineStatus string        `json:"engine_status,omitempty"`
+	Stage       string         `json:"stage,omitempty"`
+	Progress    *int           `json:"progress,omitempty"`
+	Title       string         `json:"title,omitempty"`
+	Error       string         `json:"error,omitempty"`
+	EngineSyncError string     `json:"engine_sync_error,omitempty"`
 }
 
 var allowedJobKinds = map[string]bool{
@@ -71,6 +77,7 @@ func main() {
 	mux.HandleFunc("GET /api/v1/orchestrator", s.getOrchestrator)
 	mux.HandleFunc("PUT /api/v1/orchestrator", s.updateOrchestrator)
 	mux.HandleFunc("GET /api/v1/jobs", s.listJobs)
+	mux.HandleFunc("GET /api/v1/jobs/{id}", s.getJob)
 	mux.HandleFunc("POST /api/v1/jobs", s.createJob)
 
 	httpServer := &http.Server{
@@ -243,6 +250,68 @@ func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusCreated
 	if job.Status == "dispatch_failed" { status = http.StatusBadGateway }
 	writeJSON(w, status, job)
+}
+
+func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
+	var job jobResponse
+	var raw []byte
+	err := s.db.QueryRow(r.Context(),
+		"SELECT id::text, kind, status, input, created_at FROM jobs WHERE id=$1",
+		r.PathValue("id")).Scan(&job.ID, &job.Kind, &job.Status, &raw, &job.CreatedAt)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "job tidak ditemukan")
+		return
+	}
+	if err := json.Unmarshal(raw, &job.Input); err != nil {
+		writeError(w, http.StatusInternalServerError, "data input job tidak valid")
+		return
+	}
+	engineJobID := stringValue(job.Input, "engine_job_id")
+	if engineJobID != "" && s.engine.enabled() {
+		engineStatus, syncErr := s.engine.getStatus(r.Context(), engineJobID)
+		if syncErr != nil {
+			job.EngineSyncError = "status engine belum dapat disinkronkan"
+		} else {
+			job.EngineStatus = engineStatus.Status
+			job.Stage = engineStatus.Stage
+			job.Progress = engineStatus.Progress
+			job.Title = engineStatus.Title
+			job.Error = engineStatus.Error
+			if mapped, ok := platformJobStatus(engineStatus.Status); ok {
+				job.Status = mapped
+				patch, _ := json.Marshal(map[string]any{
+					"engine_status": engineStatus.Status,
+					"engine_stage": engineStatus.Stage,
+					"engine_progress": engineStatus.Progress,
+					"engine_title": engineStatus.Title,
+					"engine_error": engineStatus.Error,
+				})
+				_, _ = s.db.Exec(r.Context(),
+					"UPDATE jobs SET status=$1, input=input || $2::jsonb WHERE id=$3",
+					mapped, string(patch), job.ID)
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, job)
+}
+
+func platformJobStatus(engineStatus string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(engineStatus)) {
+	case "queued":
+		return "queued", true
+	case "running":
+		return "running", true
+	case "completed":
+		return "succeeded", true
+	case "failed":
+		return "failed", true
+	case "interrupted":
+		return "interrupted", true
+	case "cancelled", "canceled":
+		return "cancelled", true
+	default:
+		return "", false
+	}
 }
 
 func (s *server) listJobs(w http.ResponseWriter, r *http.Request) {
