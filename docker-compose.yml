@@ -67,6 +67,32 @@ services:
     depends_on:
       - api
 
+  # Opt-in only: pinned third-party engine, isolated from host ports.
+  youtube-agent:
+    profiles: ["agent-poc"]
+    build:
+      context: ./integrations/youtube-agent
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3456
+      API_KEY: ${YOUTUBE_AGENT_API_KEY:-}
+      ALLOW_UNAUTHENTICATED_NETWORK: "0"
+      AUTOMATION_START_PAUSED: "true"
+      DEFAULT_PRIVACY_STATUS: private
+      VIDEO_PROVIDER: slideshow
+      DEMO_MODE: "0"
+    volumes:
+      - youtube_agent_data:/opt/youtube-agent/data
+      - youtube_agent_config:/opt/youtube-agent/config
+      - youtube_agent_logs:/opt/youtube-agent/logs
+      - youtube_agent_uploads:/opt/youtube-agent/uploads
+
 volumes:
   postgres_data:
   redis_data:
+  youtube_agent_data:
+  youtube_agent_config:
+  youtube_agent_logs:
+  youtube_agent_uploads:
