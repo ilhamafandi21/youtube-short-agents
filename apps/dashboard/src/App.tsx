@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useState } from "react";
+
+const API = "/api";
+
+type SystemStatus = {
+  api: string;
+  database: string;
+  orchestrator_enabled: boolean;
+  execution_service: string;
+  queue: string;
+};
+type Job = { id: string; kind: string; status: string; created_at: string };
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? "Permintaan gagal");
+  return data as T;
+}
+
+export default function App() {
+  const [status, setStatus] = useState<SystemStatus | null>(null);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [kind, setKind] = useState("research");
+  const [topic, setTopic] = useState("");
+
+  const refresh = useCallback(async () => {
+    try {
+      const [system, recentJobs] = await Promise.all([
+        request<SystemStatus>("/v1/system/status"),
+        request<Job[]>("/v1/jobs"),
+      ]);
+      setStatus(system);
+      setJobs(recentJobs);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "API tidak dapat dihubungi");
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 10000);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+
+  async function toggleOrchestrator() {
+    if (!status) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await request("/v1/orchestrator", {
+        method: "PUT",
+        body: JSON.stringify({ enabled: !status.orchestrator_enabled }),
+      });
+      await refresh();
+      setNotice("Status Master Orchestrator berhasil diperbarui.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal mengubah status");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitJob(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    try {
+      await request("/v1/jobs", {
+        method: "POST",
+        body: JSON.stringify({ kind, input: { topic } }),
+      });
+      setTopic("");
+      await refresh();
+      setNotice("Job berhasil dicatat. Tahap 1 belum menjalankan eksekusi agent.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal membuat job");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="shell">
+      <header className="topbar">
+        <div className="brand-mark">YS</div>
+        <div><strong>YouTube Short Agents</strong><span>AI content operations platform</span></div>
+        <div className="stage">TAHAP 1 · FOUNDATION</div>
+      </header>
+
+      <section className="intro">
+        <p className="eyebrow">CONTROL CENTER</p>
+        <h1>Studio produksi konten<br /><em>berbasis orchestrator.</em></h1>
+        <p className="muted">Kelola fondasi sistem, kontrol Master Orchestrator, dan pantau antrean pekerjaan dari satu dashboard.</p>
+      </section>
+
+      <section className="grid">
+        <article className="panel orchestrator-panel">
+          <div className="panel-heading"><div><p className="eyebrow">MASTER CONTROL</p><h2>Orchestrator</h2></div>
+            <span className={status?.orchestrator_enabled ? "pill online" : "pill offline"}>{status?.orchestrator_enabled ? "AKTIF" : "NONAKTIF"}</span>
+          </div>
+          <p className="muted">Saklar global untuk menerima job baru. Saat OFF, pengajuan job ditolak.</p>
+          <button className={status?.orchestrator_enabled ? "toggle active" : "toggle"} onClick={toggleOrchestrator} disabled={!status || busy}>
+            {status?.orchestrator_enabled ? "Matikan Orchestrator" : "Aktifkan Orchestrator"}
+          </button>
+          <small className="hint">Paket orchestrator belum dipasang pada tahap ini.</small>
+        </article>
+
+        <article className="panel">
+          <p className="eyebrow">SYSTEM HEALTH</p><h2>Status layanan</h2>
+          <div className="health-row"><span>Go Control API</span><b className={status?.api === "ok" ? "good" : "bad"}>{status?.api ?? "Memeriksa…"}</b></div>
+          <div className="health-row"><span>PostgreSQL</span><b className={status?.database === "ok" ? "good" : "bad"}>{status?.database ?? "Memeriksa…"}</b></div>
+          <div className="health-row"><span>Python runtime</span><b className="neutral">{status?.execution_service ?? "Memeriksa…"}</b></div>
+          <div className="health-row"><span>Redis queue</span><b className="neutral">{status?.queue ?? "Memeriksa…"}</b></div>
+        </article>
+      </section>
+
+      <section className="grid lower">
+        <article className="panel">
+          <p className="eyebrow">MANUAL DISPATCH</p><h2>Ajukan pekerjaan</h2>
+          <p className="muted">Semua permintaan masuk melalui control plane. Eksekusi agent tersedia setelah integrasi orchestrator.</p>
+          <form onSubmit={submitJob}>
+            <label>Jenis pekerjaan
+              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                {["research", "strategy", "script", "visual", "production", "seo", "analytics"].map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>Topik / konteks
+              <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Contoh: fakta sains luar angkasa" required />
+            </label>
+            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled}>Kirim job</button>
+            {!status?.orchestrator_enabled && <small className="hint">Aktifkan Master Orchestrator terlebih dahulu.</small>}
+          </form>
+        </article>
+
+        <article className="panel jobs-panel">
+          <div className="panel-heading"><div><p className="eyebrow">JOB HISTORY</p><h2>Pekerjaan terbaru</h2></div><button className="refresh" onClick={() => void refresh()}>Muat ulang</button></div>
+          {jobs.length === 0 ? <div className="empty">Belum ada job yang tercatat.</div> :
+            <div className="job-list">{jobs.map((job) => <div className="job" key={job.id}>
+              <div><strong>{job.kind}</strong><small>{new Date(job.created_at).toLocaleString("id-ID")}</small></div>
+              <span className="pill queued">{job.status}</span>
+            </div>)}</div>}
+        </article>
+      </section>
+
+      {notice && <div className="notice" role="status">{notice}</div>}
+      <footer><span>YOUTUBE SHORT AGENTS</span><span>Fondasi platform · Belum untuk produksi publik</span></footer>
+    </main>
+  );
+}
