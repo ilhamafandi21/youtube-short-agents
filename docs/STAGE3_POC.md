@@ -45,7 +45,8 @@ Service tidak membuka port ke Windows host. Go API kini memiliki adapter HTTP in
 Belum dinyatakan lulus:
 - Sinkronisasi status engine on-demand sudah diimplementasikan; polling background dan sinkronisasi artefak belum tersedia.
 - Resume/cancel lewat adapter (belum diimplementasikan).
-- Pengujian Master OFF terhadap dispatch engine.\n- Uji integrasi runtime dan verifikasi hasil MP4.
+- Pengujian Master OFF terhadap dispatch engine.
+- Uji integrasi runtime dan verifikasi hasil MP4.
 - Produksi MP4 nyata dengan Ollama + TTS lokal + FFmpeg.
 - Approval dan upload privat end-to-end.
 - Isolasi multi-channel dan resource baseline.
