@@ -60,7 +60,8 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] Siapkan patch agar scheduler internal selalu mulai dalam keadaan pause.
 - [x] Siapkan Dockerfile terisolasi dan profile opsional `agent-poc` tanpa port host.
 - [ ] Build dan jalankan image pada Docker lokal.
-- [ ] Implementasikan Go adapter untuk health/submit/status.
+- [x] Implementasikan Go adapter untuk submit produksi melalui API engine dengan API key.
+- [ ] Implementasikan polling status engine dan sinkronisasi artefak.
 - [ ] Buktikan Master OFF memblokir dispatch engine.
 - [ ] Produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
@@ -108,7 +109,7 @@ Endpoint kontrol Tahap 1 belum dilindungi autentikasi. Gunakan hanya di lingkung
 
 1. **Tahap 1 — Fondasi:** selesai dibuat; perlu smoke test lokal.
 2. **Tahap 2 — Audit orchestrator:** selesai.
-3. **Tahap 3 — POC integrasi:** image engine dipatok dan scheduler dipaksa mulai pause; adapter Go, uji dispatch, dan render lokal masih berjalan.
+3. **Tahap 3 — POC integrasi:** image engine dipatok dan scheduler dipaksa mulai pause; adapter submit Go sudah dibuat; polling status, uji dispatch, dan render lokal masih berjalan.
 4. **Tahap 4 — Pipeline konten:** riset, strategi, script, visual, audio, FFmpeg, quality checks, asset storage.
 5. **Tahap 5 — YouTube:** multi-channel, OAuth, upload privat, approval, dan jadwal publikasi berbasis data.
 6. **Tahap 6 — Analytics:** evaluasi performa, eksperimen, dan optimasi strategi.
