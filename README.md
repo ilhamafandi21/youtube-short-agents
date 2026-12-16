@@ -2,7 +2,7 @@
 
 Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **free-first**, modular, dapat dijalankan lokal melalui Docker, dan nantinya mendukung beberapa channel serta beberapa paket orchestrator.
 
-> **Status:** Tahap 1 — fondasi platform. Belum ada produksi video otomatis atau publikasi YouTube. Paket orchestrator dan agent akan dipilih setelah audit.
+> **Status:** Tahap 2 — audit paket selesai. Kandidat utama untuk proof-of-concept telah dipilih; belum diintegrasikan atau diaktifkan untuk produksi.
 
 ## Tujuan
 
@@ -40,6 +40,18 @@ Browser (React) -> Go Control API -> PostgreSQL
 ```
 
 **Pembagian Go dan Python:** Go menangani control plane yang stabil; Python menjadi runtime eksekusi AI karena ekosistem agent, model, riset, dan media yang luas. Dashboard hanya berkomunikasi dengan Go API.
+
+## Hasil Tahap 2 — Audit Orchestrator
+
+Audit kandidat open-source selesai. Paket yang dipilih untuk proof-of-concept pertama adalah [YouTube Automation Agent](https://github.com/darkzOGx/youtube-automation-agent), karena sudah membawa agent spesialis (strategy, script, thumbnail, SEO, production, publishing, analytics), Autonomous Channel Operator, scheduler, multi-channel workspace, API/MCP, dan approval sebelum publikasi.
+
+- Lisensi MIT.
+- Sumber dipatok pada commit `33900b02ee17389d39e830b4906d90ca61c54fd8` untuk tahap pengujian; bukan mengambil branch `master` yang bergerak.
+- Runtime paket adalah Node.js dan akan dijalankan terisolasi. Go tetap menjadi Master Control Plane; React tetap dashboard utama; Python tetap batas adapter AI/media.
+- Jalur gratis/lokal akan diuji dengan Ollama, Kokoro lokal, Chromium, dan FFmpeg. Provider berbayar tidak dikonfigurasi.
+- Paket belum diimpor atau dijalankan. Master OFF, scheduler, approval, API, biaya, dan isolasi channel harus lulus POC sebelum produksi.
+
+Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](docs/ORCHESTRATOR_INTEGRATION.md).
 
 ## Yang tersedia pada Tahap 1
 
@@ -122,7 +134,7 @@ Endpoint kontrol Tahap 1 belum dilindungi autentikasi. Gunakan hanya di lingkung
 ## Roadmap
 
 1. **Tahap 1 — Fondasi:** selesai dibuat; perlu smoke test lokal.
-2. **Tahap 2 — Audit orchestrator:** pilih paket open-source matang yang menyertakan agent dan skill; audit lisensi, keamanan, aktivitas, resource, dan kompatibilitas.
+2. **Tahap 2 — Audit orchestrator:** selesai. Kandidat POC dipilih: YouTube Automation Agent (MIT). Lihat [laporan audit](docs/ORCHESTRATOR_AUDIT.md) dan [kontrak integrasi](docs/ORCHESTRATOR_INTEGRATION.md).
 3. **Tahap 3 — Orchestration:** Redis queue, worker, retry, scheduler, kuota, dan observability.
 4. **Tahap 4 — Pipeline konten:** riset, strategi, script, visual, audio, FFmpeg, quality checks, asset storage.
 5. **Tahap 5 — YouTube:** multi-channel, OAuth, upload privat, approval, dan jadwal publikasi berbasis data.
