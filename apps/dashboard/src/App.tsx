@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 const API = "/api";
 
@@ -66,7 +66,7 @@ export default function App() {
     }
   }
 
-  async function submitJob(event: React.FormEvent) {
+  async function submitJob(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setNotice("");
