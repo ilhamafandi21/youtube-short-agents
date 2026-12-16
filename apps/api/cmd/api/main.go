@@ -1,0 +1,284 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type server struct{ db *pgxpool.Pool }
+
+type jobRequest struct {
+	Kind  string         `json:"kind"`
+	Input map[string]any `json:"input"`
+}
+
+type jobResponse struct {
+	ID        string         `json:"id"`
+	Kind      string         `json:"kind"`
+	Status    string         `json:"status"`
+	Input     map[string]any `json:"input"`
+	CreatedAt time.Time      `json:"created_at"`
+}
+
+var allowedJobKinds = map[string]bool{
+	"research": true, "strategy": true, "script": true,
+	"visual": true, "production": true, "seo": true, "analytics": true,
+}
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "-healthcheck" {
+		resp, err := http.Get("http://127.0.0.1:8080/healthz")
+		if err != nil || resp.StatusCode != http.StatusOK {
+			os.Exit(1)
+		}
+		_ = resp.Body.Close()
+		return
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		log.Fatal("DATABASE_URL wajib diisi")
+	}
+
+	db, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		log.Fatalf("gagal membuat koneksi database: %v", err)
+	}
+	defer db.Close()
+	if err := waitForDatabase(ctx, db); err != nil {
+		log.Fatalf("database tidak siap: %v", err)
+	}
+	if err := migrate(ctx, db); err != nil {
+		log.Fatalf("migrasi database gagal: %v", err)
+	}
+
+	s := &server{db: db}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", s.health)
+	mux.HandleFunc("GET /api/v1/system/status", s.systemStatus)
+	mux.HandleFunc("GET /api/v1/orchestrator", s.getOrchestrator)
+	mux.HandleFunc("PUT /api/v1/orchestrator", s.updateOrchestrator)
+	mux.HandleFunc("GET /api/v1/jobs", s.listJobs)
+	mux.HandleFunc("POST /api/v1/jobs", s.createJob)
+
+	httpServer := &http.Server{
+		Addr: ":8080", Handler: cors(mux, os.Getenv("CORS_ALLOWED_ORIGINS")),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		log.Printf("Go control API berjalan pada %s", httpServer.Addr)
+		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("HTTP server gagal: %v", err)
+		}
+	}()
+	<-ctx.Done()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+		log.Printf("shutdown API: %v", err)
+	}
+}
+
+func waitForDatabase(ctx context.Context, db *pgxpool.Pool) error {
+	for attempt := 1; attempt <= 30; attempt++ {
+		if err := db.Ping(ctx); err == nil {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(2 * time.Second):
+		}
+	}
+	return errors.New("batas waktu koneksi database terlampaui")
+}
+
+func migrate(ctx context.Context, db *pgxpool.Pool) error {
+	statements := []string{
+		"CREATE EXTENSION IF NOT EXISTS pgcrypto",
+		`CREATE TABLE IF NOT EXISTS app_settings (
+			key TEXT PRIMARY KEY,
+			value JSONB NOT NULL,
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		)`,
+		`CREATE TABLE IF NOT EXISTS jobs (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			kind TEXT NOT NULL,
+			status TEXT NOT NULL DEFAULT 'queued',
+			input JSONB NOT NULL DEFAULT '{}'::jsonb,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		)`,
+		`INSERT INTO app_settings (key, value)
+			VALUES ('orchestrator', '{"enabled": false}'::jsonb)
+			ON CONFLICT (key) DO NOTHING`,
+	}
+	for _, statement := range statements {
+		if _, err := db.Exec(ctx, statement); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *server) health(w http.ResponseWriter, r *http.Request) {
+	if err := s.db.Ping(r.Context()); err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unhealthy"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "service": "control-api"})
+}
+
+func (s *server) systemStatus(w http.ResponseWriter, r *http.Request) {
+	var raw []byte
+	if err := s.db.QueryRow(r.Context(), "SELECT value FROM app_settings WHERE key='orchestrator'").Scan(&raw); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal membaca status orchestrator")
+		return
+	}
+	var config struct{ Enabled bool `json:"enabled"` }
+	if err := json.Unmarshal(raw, &config); err != nil {
+		writeError(w, http.StatusInternalServerError, "konfigurasi orchestrator tidak valid")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"api": "ok", "database": "ok", "orchestrator_enabled": config.Enabled,
+		"execution_service": "scaffold_only", "queue": "not_connected",
+	})
+}
+
+func (s *server) getOrchestrator(w http.ResponseWriter, r *http.Request) {
+	var raw []byte
+	if err := s.db.QueryRow(r.Context(), "SELECT value FROM app_settings WHERE key='orchestrator'").Scan(&raw); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal membaca konfigurasi")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(raw)
+}
+
+func (s *server) updateOrchestrator(w http.ResponseWriter, r *http.Request) {
+	var request struct{ Enabled *bool `json:"enabled"` }
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil || request.Enabled == nil {
+		writeError(w, http.StatusBadRequest, "field enabled wajib berupa boolean")
+		return
+	}
+	payload, _ := json.Marshal(map[string]bool{"enabled": *request.Enabled})
+	_, err := s.db.Exec(r.Context(),
+		"UPDATE app_settings SET value=$1::jsonb, updated_at=NOW() WHERE key='orchestrator'", string(payload))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal menyimpan konfigurasi")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"enabled": *request.Enabled})
+}
+
+func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
+	var request jobRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil {
+		writeError(w, http.StatusBadRequest, "body JSON tidak valid")
+		return
+	}
+	request.Kind = strings.ToLower(strings.TrimSpace(request.Kind))
+	if !allowedJobKinds[request.Kind] {
+		writeError(w, http.StatusBadRequest, "jenis job tidak dikenal")
+		return
+	}
+	if request.Input == nil {
+		request.Input = map[string]any{}
+	}
+	var enabled bool
+	if err := s.db.QueryRow(r.Context(),
+		"SELECT (value->>'enabled')::boolean FROM app_settings WHERE key='orchestrator'").Scan(&enabled); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal membaca status orchestrator")
+		return
+	}
+	if !enabled {
+		writeError(w, http.StatusConflict, "Master Orchestrator sedang OFF")
+		return
+	}
+	input, err := json.Marshal(request.Input)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "input job tidak dapat diproses")
+		return
+	}
+	var job jobResponse
+	var raw []byte
+	err = s.db.QueryRow(r.Context(),
+		"INSERT INTO jobs (kind, input) VALUES ($1, $2::jsonb) RETURNING id::text, kind, status, input, created_at",
+		request.Kind, string(input)).Scan(&job.ID, &job.Kind, &job.Status, &raw, &job.CreatedAt)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal membuat job")
+		return
+	}
+	_ = json.Unmarshal(raw, &job.Input)
+	writeJSON(w, http.StatusCreated, job)
+}
+
+func (s *server) listJobs(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.db.Query(r.Context(),
+		"SELECT id::text, kind, status, input, created_at FROM jobs ORDER BY created_at DESC LIMIT 50")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal mengambil daftar job")
+		return
+	}
+	defer rows.Close()
+	jobs := make([]jobResponse, 0)
+	for rows.Next() {
+		var job jobResponse
+		var raw []byte
+		if err := rows.Scan(&job.ID, &job.Kind, &job.Status, &raw, &job.CreatedAt); err != nil {
+			writeError(w, http.StatusInternalServerError, "gagal membaca data job")
+			return
+		}
+		_ = json.Unmarshal(raw, &job.Input)
+		jobs = append(jobs, job)
+	}
+	if err := rows.Err(); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal membaca daftar job")
+		return
+	}
+	writeJSON(w, http.StatusOK, jobs)
+}
+
+func cors(next http.Handler, allowed string) http.Handler {
+	origins := strings.Split(allowed, ",")
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		for _, candidate := range origins {
+			if origin != "" && origin == strings.TrimSpace(candidate) {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Vary", "Origin")
+				break
+			}
+		}
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]string{"error": message})
+}
