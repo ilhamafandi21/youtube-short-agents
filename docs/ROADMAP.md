@@ -111,11 +111,13 @@
 - [x] KPI ringkas per channel (total views, subscribers, jumlah video, views 28 hari) dengan perubahan terhadap snapshot sebelumnya.
 - [x] Grafik time series untuk total views, subscribers, dan views 28 hari berdasarkan riwayat snapshot tersimpan.
 - [x] Endpoint analytics performa video per channel melalui workspace terisolasi; dashboard menampilkan payload top performers dan insights.
-- [x] Validasi envelope payload analytics video di Go API: object result, tipe array topPerformers/insights, totalVideos integer non-negatif, batas 4 MiB, dan penolakan trailing/malformed JSON.
-- [x] Unit test validator payload analytics video untuk respons valid/parsial, item top performer non-object, insight non-string, dan kasus invalid.
-- [ ] CI untuk validator payload baru — menunggu hasil workflow setelah commit.
-- [ ] Verifikasi kontrak payload video aktual (field, metrik, dan reporting window) dari engine/YouTube API.\n- [ ] Normalisasi dan persistensi snapshot metrik per video dengan upsert idempotent; field yang tidak tersedia harus tetap null.
-- [ ] Endpoint history video per channel, pagination, dan batas rentang tanggal.
+- [x] Validasi payload video dan item top performer sesuai kontrak engine pinned.
+- [x] Normalisasi performance report video berdasarkan field engine yang terverifikasi.
+- [x] Exclude simulated report dan report tanpa reporting period valid dari evidence storage.
+- [x] PostgreSQL snapshot per video dengan nullable metrics, raw report JSONB, dan idempotent upsert berdasarkan channel/video/reporting window.
+- [x] Endpoint history per channel dengan pagination dan filter tanggal.
+- [x] Integration test ditambahkan untuk normalisasi, simulasi, upsert idempotent, dan channel isolation; hasil CI masih menunggu verifikasi.
+- [ ] API contract tests tambahan untuk batas tanggal, metrik NULL, dan pagination.
 - [ ] Analysis service dengan reporting window sebanding, minimum sample, dan insufficient_data.
 - [ ] Draft rekomendasi, human review accept/reject, dan audit trail.
 - [ ] UI tabel performa video dan panel review rekomendasi menggantikan JSON mentah.
