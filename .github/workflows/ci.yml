@@ -67,3 +67,31 @@ jobs:
         with:
           node-version: "20"
       - run: node --check integrations/youtube-agent/patch-upstream.js
+
+  engine-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned engine image and apply safety patches
+        run: docker build -t youtube-agent-poc:ci ./integrations/youtube-agent
+      - name: Verify engine health and reject internal scheduler resume
+        shell: bash
+        run: |
+          docker run -d --name youtube-agent-poc \
+            -e API_KEY=ci-test-key \
+            -e ALLOW_UNAUTHENTICATED_NETWORK=0 \
+            -e HOST=0.0.0.0 \
+            -p 127.0.0.1:3456:3456 youtube-agent-poc:ci
+          trap 'docker logs youtube-agent-poc || true; docker rm -f youtube-agent-poc || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3456/health >/tmp/engine-health.json; then
+              break
+            fi
+            sleep 5
+          done
+          test -s /tmp/engine-health.json
+          status=$(curl -sS -o /tmp/automation-response.json -w "%{http_code}" \
+            -X POST http://127.0.0.1:3456/api/automation/resume \
+            -H "x-api-key: ci-test-key" -H "Content-Type: application/json" -d '{}')
+          test "$status" = "403"
