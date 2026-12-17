@@ -86,6 +86,19 @@ func TestChannelRegistryCRUD(t *testing.T) {
 	}))
 	defer engineServer.Close()
 	s.engine = newEngineClient(engineServer.URL, "engine-secret")
+	retryProvision := httptest.NewRecorder()
+	retryReq := httptest.NewRequest(http.MethodPost, "/api/v1/channels/"+channel.ID+"/provision", nil)
+	retryReq.SetPathValue("id", channel.ID)
+	s.provisionChannel(retryProvision, retryReq)
+	if retryProvision.Code != http.StatusOK {
+		t.Fatalf("retry provision returned %d: %s", retryProvision.Code, retryProvision.Body.String())
+	}
+	if err := json.Unmarshal(retryProvision.Body.Bytes(), &channel); err != nil {
+		t.Fatalf("decode provision response: %v", err)
+	}
+	if channel.EngineWorkspaceID != "channel-science" || channel.EngineWorkspaceStatus != "ready" {
+		t.Fatalf("existing channel workspace was not provisioned: %#v", channel)
+	}
 	provisioned := httptest.NewRecorder()
 	provisionReq := httptest.NewRequest(http.MethodPost, "/api/v1/channels", bytes.NewBufferString(
 		`{"name":"Science Channel","niche":"science"}`))
