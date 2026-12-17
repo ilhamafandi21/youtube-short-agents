@@ -2,10 +2,9 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
+	"io"
 	"net/http"
 	"strings"
-	"time"
 )
 
 type channelEngineWorkspace struct {
@@ -122,7 +121,7 @@ func (s *server) generateChannelIdea(w http.ResponseWriter, r *http.Request) {
 	var request struct {
 		Length string `json:"length"`
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil && !errors.Is(err, http.ErrBodyReadAfterClose) {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil && err != io.EOF {
 		writeError(w, http.StatusBadRequest, "body JSON tidak valid")
 		return
 	}
@@ -206,11 +205,3 @@ func (s *server) generateChannelIdea(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, job)
 }
 
-func parseIdeaList(payload json.RawMessage) ([]json.RawMessage, error) {
-	var result struct { Ideas []json.RawMessage `json:"ideas"` }
-	if err := json.Unmarshal(payload, &result); err != nil { return nil, err }
-	if result.Ideas == nil { result.Ideas = []json.RawMessage{} }
-	return result.Ideas, nil
-}
-
-var _ = time.Time{}
