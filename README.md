@@ -73,6 +73,14 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 
 Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 
+## Manajemen channel — fondasi awal
+
+- [x] API registry channel: daftar, buat, dan perbarui channel.
+- [x] Metadata dasar: nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status draft/active/paused/archived.
+- [x] PostgreSQL migration dan integration test CRUD di CI.
+- [ ] Dashboard channel management.
+- [ ] OAuth dan koneksi akun YouTube (tahap terpisah).
+
 ## Yang tersedia pada Tahap 1
 
 - [x] Struktur monorepo.
