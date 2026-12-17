@@ -128,7 +128,7 @@ func TestChannelVideoAnalyticsUsesIsolatedWorkspace(t *testing.T) {
 		if r.Header.Get("x-workspace-id") != "video-analytics-workspace" {
 			t.Errorf("video analytics workspace header = %q", r.Header.Get("x-workspace-id"))
 		}
-		_, _ = w.Write([]byte(`{"success":true,"result":{"totalVideos":12,"topPerformers":[{"title":"Shorts topic A","views":9876,"videoId":"video-123"}],"insights":["Topic A is outperforming"]}}`))
+		_, _ = w.Write([]byte(realVideoAnalyticsFixture))
 	}))
 	defer engineServer.Close()
 	s := &server{db: db, engine: newEngineClient(engineServer.URL, "test-secret")}
@@ -141,5 +141,12 @@ func TestChannelVideoAnalyticsUsesIsolatedWorkspace(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "video-123") || !strings.Contains(rec.Body.String(), "9876") {
 		t.Fatalf("video analytics response missing video-level data: %s", rec.Body.String())
+	}
+	var storedVideoCount int
+	if err := db.QueryRow(ctx, "SELECT COUNT(*) FROM video_analytics_snapshots WHERE channel_id=$1 AND video_id='video-123'", channelID).Scan(&storedVideoCount); err != nil {
+		t.Fatalf("count persisted video analytics snapshots: %v", err)
+	}
+	if storedVideoCount != 1 {
+		t.Fatalf("stored %d video analytics snapshots, want 1", storedVideoCount)
 	}
 }
