@@ -34,6 +34,12 @@ type AutomationPolicy = {
   auto_publish: boolean; publish_privacy: "private" | "unlisted" | "public";
   max_daily_uploads: number; require_fact_check: boolean; updated_at?: string;
 };
+type CadenceAdjustment = {
+  id: string; schedule_id: string; previous_interval_minutes: number; new_interval_minutes: number;
+  previous_median_score: number; current_median_score: number; sample_count: number;
+  previous_reporting_start: string; previous_reporting_end: string;
+  current_reporting_start: string; current_reporting_end: string; created_at: string;
+};
 type Channel = {
   id: string;
   name: string;
@@ -118,6 +124,7 @@ export default function App() {
   const [scheduleHours, setScheduleHours] = useState("2");
   const [policyChannelID, setPolicyChannelID] = useState("");
   const [automationPolicy, setAutomationPolicy] = useState<AutomationPolicy | null>(null);
+  const [cadenceHistory, setCadenceHistory] = useState<CadenceAdjustment[]>([]);
   const [channelName, setChannelName] = useState("");
   const [channelId, setChannelId] = useState("");
   const [channelNiche, setChannelNiche] = useState("");
@@ -172,6 +179,15 @@ export default function App() {
     request<AutomationPolicy>("/v1/channels/" + policyChannelID + "/automation-policy")
       .then((policy) => { if (active) setAutomationPolicy(policy); })
       .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : "Gagal memuat automation policy"); });
+    return () => { active = false; };
+  }, [apiToken, policyChannelID]);
+
+  useEffect(() => {
+    if (!apiToken || !policyChannelID) { setCadenceHistory([]); return; }
+    let active = true;
+    request<CadenceAdjustment[]>("/v1/channels/" + policyChannelID + "/automation/cadence/history?limit=10")
+      .then((items) => { if (active) setCadenceHistory(items); })
+      .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : "Gagal memuat riwayat adaptive cadence"); });
     return () => { active = false; };
   }, [apiToken, policyChannelID]);
 
@@ -888,6 +904,16 @@ export default function App() {
             <label className="check"><input type="checkbox" checked={automationPolicy.require_fact_check} onChange={(e) => setAutomationPolicy({ ...automationPolicy, require_fact_check: e.target.checked })} /> Wajib fact-check sebelum publish</label>
             <button className="primary" type="submit" disabled={busy}>Simpan automation policy</button>
           </form>}
+          {policyChannelID && <div className="analytics-chart">
+            <strong>Adaptive production cadence</strong>
+            <p className="muted">Interval jadwal dapat berubah otomatis +/-30 menit berdasarkan median performance score dari minimal 3 video yang sama pada dua reporting window setara. Batas interval 2 jam–30 hari; Master OFF menghentikan penyesuaian.</p>
+            {cadenceHistory.length === 0
+              ? <div className="empty">Belum ada penyesuaian. Sistem menunggu dua reporting window dengan minimal 3 video yang cocok.</div>
+              : <div className="list">{cadenceHistory.slice(0, 5).map((item) => <div className="list-row" key={item.id}>
+                  <div><strong>{item.previous_interval_minutes} → {item.new_interval_minutes} menit</strong><small>{item.previous_reporting_start}–{item.previous_reporting_end} dibanding {item.current_reporting_start}–{item.current_reporting_end}</small></div>
+                  <span className="status">{item.sample_count} video · median {item.previous_median_score.toFixed(1)} → {item.current_median_score.toFixed(1)}</span>
+                </div>)}</div>}
+          </div>}
           {!policyChannelID && <div className="empty">Pilih channel untuk mengatur otomatisasi.</div>}
         </article>
       </section>
