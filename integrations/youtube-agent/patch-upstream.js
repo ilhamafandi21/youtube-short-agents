@@ -1,0 +1,74 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = '/opt/youtube-agent';
+
+function replaceExactlyOnce(relativePath, before, after) {
+  const filePath = path.join(root, relativePath);
+  const source = fs.readFileSync(filePath, 'utf8');
+  const first = source.indexOf(before);
+  if (first < 0 || source.indexOf(before, first + before.length) >= 0) {
+    throw new Error(`Expected exactly one patch target in ${relativePath}`);
+  }
+  fs.writeFileSync(filePath, source.slice(0, first) + after + source.slice(first + before.length));
+}
+
+replaceExactlyOnce(
+  'schedules/daily-automation.js',
+  '    this.scheduledTasks = new Map();\n    this.isEnabled = true;',
+  '    this.scheduledTasks = new Map();\n    this.isEnabled = false;'
+);
+
+replaceExactlyOnce(
+  'schedules/daily-automation.js',
+  `  async resumeAutomation() {
+    this.isEnabled = true;
+    this.logger.info('Automation resumed');
+  }`,
+  `  async resumeAutomation() {
+    throw new Error('Internal scheduler resume is disabled; use the platform orchestrator');
+  }`
+);
+
+replaceExactlyOnce(
+  'index.js',
+  `    this.app.post('/api/automation/:action', protect, async (req, res) => {
+      if (!this.scheduler) return res.status(409).json({ error: 'Finish setup before controlling automation' });
+      const { action } = req.params;
+      if (action === 'pause') {
+        await this.scheduler.pauseAutomation();
+        await this.db.setSetting('automation_paused', 'true');
+      } else if (action === 'resume') {
+        await this.scheduler.resumeAutomation();
+        await this.db.setSetting('automation_paused', 'false');
+      } else {
+        return res.status(400).json({ error: 'Action must be pause or resume' });
+      }
+      return res.json({ success: true, paused: !this.scheduler.isEnabled });
+    });`,
+  `    this.app.post('/api/automation/:action', protect, async (_req, res) => {
+      return res.status(403).json({
+        error: 'Internal scheduler is disabled; use the platform Master Orchestrator'
+      });
+    });`
+);
+
+replaceExactlyOnce(
+  'utils/channel-workspace-manager.js',
+  `    if (action === 'resume' && (ctx.setupRequired || !ctx.scheduler)) {`,
+  `    if (action === 'resume') {
+      const error = new Error('Internal scheduler resume is disabled; use the platform Master Orchestrator');
+      error.status = 403;
+      throw error;
+    }
+    if (action === 'resume' && (ctx.setupRequired || !ctx.scheduler)) {`
+);
+
+const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
+if (!scheduler.includes('this.isEnabled = false;') ||
+    !scheduler.includes('Internal scheduler resume is disabled')) {
+  throw new Error('Scheduler safety verification failed');
+}
+console.log('Applied and verified platform-only scheduler control patches.');
