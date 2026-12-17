@@ -9,7 +9,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 **Koreksi arah produk — autonomous operation**
 
 - [x] Requirement utama ditegaskan: sistem harus menjalankan siklus research → generate → quality/evidence gate → publish → analytics feedback secara otomatis, bukan berhenti pada dashboard/rekomendasi.
-- [x] API policy otomatisasi per channel ditambahkan: enable/disable, auto research, auto generate, auto publish, privacy target, daily upload cap, dan kewajiban fact-check.
+- [x] API policy otomatisasi per channel ditambahkan: enable/disable, auto research, auto generate, auto publish, privacy target, daily upload cap, kewajiban fact-check, dan consent eksplisit untuk aset AI-generated.
 - [x] Default aman: policy belum aktif sampai di-enable; auto stages siap aktif, target publish `private`, batas 3 upload/hari, dan fact-check tetap wajib.
 - [x] PostgreSQL migration serta GET/PUT `/api/v1/channels/{id}/automation-policy` ditambahkan.
 - [x] Dashboard menyediakan kontrol policy per channel.
@@ -27,7 +27,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Upload di-reserve sebelum side effect; hasil tidak pasti masuk `reconciliation_required` dan tidak di-retry otomatis untuk mencegah duplikasi.
 - [x] Konten yang belum `ready`/approved, masih `simulated`, atau memiliki klaim yang butuh fact-check masuk `blocked_review`; placeholder MP4 tidak dapat lolos autonomous publisher.
 - [ ] Retry/recovery aman untuk kegagalan sebelum side effect, audit trail terstruktur, dan rekonsiliasi otomatis masih belum selesai.
-- [ ] Hak media/rights confirmation perlu automatic verifier yang nyata sebelum jalur publishing bisa dianggap sepenuhnya hands-off; gate tidak boleh dilewati hanya demi auto-upload.
+- [x] Media-rights provenance gate memvalidasi Pexels/Pixabay (HTTPS, external ID, creator, license) dan AI-generated (provider/model); AI media memerlukan consent awal per channel. Asset simulasi/tanpa provenance diblokir.
 - [ ] Autonomous cadence yang mengatur jumlah produksi berdasarkan kapasitas channel, quota, dan hasil analytics belum selesai.
 - [x] Go integration tests dan `go vet` lulus pada commit implementasi terbaru; dashboard build, Python compile, dan engine patch check juga lulus.
 - [ ] Engine runtime Docker build/health verification untuk patch privacy masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
