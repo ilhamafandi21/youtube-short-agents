@@ -64,7 +64,7 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] Implementasikan sinkronisasi status engine saat `GET /api/v1/jobs/{id}` dipanggil.
 - [x] Implementasikan kontrol resume/cancel job melalui Go API dengan gerbang Master ON untuk resume.
 - [x] Implementasikan worker polling status engine (default 15 detik, dapat dikonfigurasi).
-- [ ] Implementasikan sinkronisasi artefak MP4.
+- [x] Implementasikan sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
 - [ ] Buktikan Master OFF memblokir dispatch engine.
 - [ ] Produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
