@@ -95,12 +95,15 @@ docker compose ps
 
 Buka dashboard di http://localhost:3000 dan Go API di http://localhost:8080.
 
-Untuk membangun engine POC secara opt-in, isi `YOUTUBE_AGENT_API_KEY` di `.env`, lalu jalankan:
+Untuk menjalankan engine POC dengan model teks lokal, isi `YOUTUBE_AGENT_API_KEY` di `.env`, lalu jalankan:
 ```powershell
 docker compose --profile agent-poc build youtube-agent
+docker compose --profile agent-poc up -d ollama
+docker compose --profile agent-poc exec ollama ollama pull qwen3:4b
 docker compose --profile agent-poc up -d youtube-agent
+docker compose --profile agent-poc ps
 ```
-Engine tidak dipublikasikan ke port host. Scheduler internal upstream dipaksa nonaktif oleh patch build-time; semua kontrol otomatis harus melalui Go Master Orchestrator. Lihat [runbook POC](docs/STAGE3_POC.md).
+Model disimpan pada volume Docker `ollama_models` dan tidak perlu diunduh ulang setiap restart. Ollama maupun engine tidak dipublikasikan ke port host. Default ini memakai model teks lokal Qwen3 4B dan renderer slideshow FFmpeg; narasi suara lokal memerlukan server Kokoro/Piper terpisah yang dapat dijangkau container. Jangan mengisi credential cloud jika ingin menghindari biaya. Scheduler internal upstream dipaksa nonaktif oleh patch build-time; semua kontrol otomatis harus melalui Go Master Orchestrator. Lihat [runbook POC](docs/STAGE3_POC.md).
 
 ## Keamanan dan biaya
 
