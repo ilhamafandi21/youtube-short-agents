@@ -879,7 +879,7 @@ export default function App() {
             <label className="check"><input type="checkbox" checked={automationPolicy.auto_publish} onChange={(e) => setAutomationPolicy({ ...automationPolicy, auto_publish: e.target.checked })} /> Publishing otomatis</label>
             <label>Privasi publikasi
               <select value={automationPolicy.publish_privacy} onChange={(e) => setAutomationPolicy({ ...automationPolicy, publish_privacy: e.target.value as AutomationPolicy["publish_privacy"] })}>
-                <option value="private">Private (default)</option><option value="unlisted">Unlisted</option><option value="public">Public</option>
+                <option value="private">Private (satu-satunya mode yang didukung engine saat ini)</option>
               </select>
             </label>
             <label>Batas upload per hari
