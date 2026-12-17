@@ -447,6 +447,9 @@ func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
 			job.Progress = engineStatus.Progress
 			job.Title = engineStatus.Title
 			job.Error = engineStatus.Error
+			if engineStatus.ProductionID != "" {
+				job.Input["production_id"] = engineStatus.ProductionID
+			}
 			if mapped != "" { job.Status = mapped }
 		}
 	}
