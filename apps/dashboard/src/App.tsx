@@ -115,7 +115,7 @@ export default function App() {
   const [channelNiche, setChannelNiche] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [kind, setKind] = useState("research");
+  const [kind, setKind] = useState("production");
   const [topic, setTopic] = useState("");
   const [selectedChannelID, setSelectedChannelID] = useState("");
 
@@ -564,7 +564,7 @@ export default function App() {
       });
       setTopic("");
       await refresh();
-      setNotice(kind === "production" ? "Job produksi dikirim ke workspace channel." : "Job berhasil dicatat. Eksekusi jenis pekerjaan ini belum diaktifkan.");
+      setNotice("Job produksi Shorts dikirim ke workspace channel.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Gagal membuat job");
     } finally {
@@ -576,6 +576,7 @@ export default function App() {
   const jobChannel = channels.find((channel) => channel.id === jobChannelID);
   const platformApproved = jobDetail?.input?.platform_approved === true;
   const alreadyPublished = jobDetail?.input?.published === true;
+  const publishState = String(jobDetail?.input?.publish_state ?? "");
 
   const latestAnalytics = analyticsHistory[0];
   const previousAnalytics = analyticsHistory[1];
@@ -621,11 +622,11 @@ export default function App() {
           <div className="panel-heading"><div><p className="eyebrow">MASTER CONTROL</p><h2>Orchestrator</h2></div>
             <span className={status?.orchestrator_enabled ? "pill online" : "pill offline"}>{status?.orchestrator_enabled ? "AKTIF" : "NONAKTIF"}</span>
           </div>
-          <p className="muted">Saklar global untuk menerima job baru. Saat OFF, pengajuan job ditolak.</p>
+          <p className="muted">Saklar global untuk dispatch produksi, jadwal, resume, dan upload YouTube baru. Saat OFF, tindakan baru diblokir.</p>
           <button className={status?.orchestrator_enabled ? "toggle active" : "toggle"} onClick={toggleOrchestrator} disabled={!status || busy}>
             {status?.orchestrator_enabled ? "Matikan Orchestrator" : "Aktifkan Orchestrator"}
           </button>
-          <small className="hint">Paket orchestrator belum dipasang pada tahap ini.</small>
+          <small className="hint">Semua dispatch melalui Go Control Plane; scheduler internal engine tetap dikunci.</small>
         </article>
 
         <article className="panel">
@@ -640,11 +641,11 @@ export default function App() {
       <section className="grid lower">
         <article className="panel">
           <p className="eyebrow">MANUAL DISPATCH</p><h2>Ajukan pekerjaan</h2>
-          <p className="muted">Semua permintaan masuk melalui control plane. Eksekusi agent tersedia setelah integrasi orchestrator.</p>
+          <p className="muted">Satu job produksi menjalankan pipeline konten melalui engine channel: strategy, script, thumbnail, SEO, dan rendering.</p>
           <form onSubmit={submitJob}>
             <label>Jenis pekerjaan
               <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                {["research", "strategy", "script", "visual", "production", "seo", "analytics"].map((item) => <option key={item} value={item}>{item}</option>)}
+                <option value="production">Pipeline produksi Shorts end-to-end</option>
               </select>
             </label>
             <label>Topik / konteks
@@ -689,8 +690,10 @@ export default function App() {
               </details>
             </div>}
             {jobDetail.status === "succeeded" && Boolean(jobDetail.input?.production_id) && !platformApproved && <button className="primary" onClick={() => void approveSelectedJob()} disabled={busy}>Setujui konten</button>}
-            {platformApproved && !alreadyPublished && <button className="primary" onClick={() => void publishSelectedJob()} disabled={busy || !jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id}>Upload ke YouTube (PRIVATE)</button>}
-            {platformApproved && !alreadyPublished && (!jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id) && <small className="hint">Aktifkan channel dan hubungkan akun YouTube sebelum upload.</small>}
+            {platformApproved && !alreadyPublished && publishState !== "publishing" && publishState !== "reconciliation_required" && <button className="primary" onClick={() => void publishSelectedJob()} disabled={busy || !jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id || !status?.orchestrator_enabled}>Upload ke YouTube (PRIVATE)</button>}
+            {publishState === "publishing" && <p className="notice">Upload sedang diproses. Jangan kirim permintaan upload ulang.</p>}
+            {publishState === "reconciliation_required" && <p className="notice">Status upload tidak pasti. Periksa YouTube Studio secara manual sebelum tindakan lanjutan; retry diblokir untuk mencegah video duplikat.</p>}
+            {platformApproved && !alreadyPublished && publishState !== "publishing" && publishState !== "reconciliation_required" && (!jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id) && <small className="hint">Aktifkan channel dan hubungkan akun YouTube sebelum upload.</small>}
             {alreadyPublished && <div className="health-row"><span>Upload</span><b className="good">PUBLISHED · PRIVATE</b></div>}
           </div>}
         </article>
