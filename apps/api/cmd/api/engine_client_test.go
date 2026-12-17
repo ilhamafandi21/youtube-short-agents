@@ -183,6 +183,10 @@ func TestEngineClientStoresWorkspaceOAuthData(t *testing.T) {
 			if youtube["client_id"] != "client-id" || youtube["client_secret"] != "client-secret" {
 				t.Fatalf("YouTube client credentials missing: %#v", youtube)
 			}
+			aiProvider := body["aiProvider"].(map[string]any)
+			if aiProvider["provider"] != "ollama" || aiProvider["model"] != "qwen3:4b" {
+				t.Fatalf("local AI provider missing from OAuth workspace update: %#v", aiProvider)
+			}
 		case "/api/workspaces/channel-science/tokens":
 			var body map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
@@ -198,7 +202,7 @@ func TestEngineClientStoresWorkspaceOAuthData(t *testing.T) {
 	defer server.Close()
 	client := newEngineClient(server.URL, "test-secret")
 	ctx := context.Background()
-	if err := client.configureWorkspaceYouTube(ctx, "channel-science", "client-id", "client-secret", "http://localhost/callback"); err != nil {
+	if err := client.configureWorkspaceYouTube(ctx, "channel-science", "client-id", "client-secret", "http://localhost/callback", "", ""); err != nil {
 		t.Fatalf("configureWorkspaceYouTube() error = %v", err)
 	}
 	if err := client.saveWorkspaceYouTubeTokens(ctx, "channel-science", map[string]any{
