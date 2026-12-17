@@ -50,6 +50,11 @@ func TestAutonomousMediaRightsVerified(t *testing.T) {
 			wantVerified: false,
 		},
 		{
+			name: "stock source host must match provider",
+			payload: `{"mediaProvenance":{"visualAssetCount":1,"assets":[{"origin":"stock","mediaType":"image","provider":"pexels","externalId":"123","sourceUrl":"https://example.com/photo/123","creator":"Creator","license":"Pexels License"}]}}`,
+			wantVerified: false,
+		},
+		{
 			name: "asset count mismatch",
 			payload: `{"mediaProvenance":{"visualAssetCount":2,"assets":[{"origin":"stock","mediaType":"image","provider":"pexels","externalId":"123","sourceUrl":"https://www.pexels.com/photo/123","creator":"Creator","license":"Pexels License"}]}}`,
 			wantVerified: false,
