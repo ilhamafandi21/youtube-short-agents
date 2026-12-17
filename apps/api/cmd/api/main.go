@@ -307,6 +307,23 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
 		`CREATE INDEX IF NOT EXISTS schedules_due_idx ON schedules (enabled, next_run_at)`,
+		`CREATE TABLE IF NOT EXISTS adaptive_cadence_adjustments (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			channel_id UUID NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+			schedule_id UUID NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+			previous_interval_minutes INTEGER NOT NULL,
+			new_interval_minutes INTEGER NOT NULL,
+			previous_median_score NUMERIC(8,3) NOT NULL,
+			current_median_score NUMERIC(8,3) NOT NULL,
+			sample_count INTEGER NOT NULL CHECK (sample_count >= 3),
+			previous_reporting_start DATE NOT NULL,
+			previous_reporting_end DATE NOT NULL,
+			current_reporting_start DATE NOT NULL,
+			current_reporting_end DATE NOT NULL,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			UNIQUE (schedule_id, previous_reporting_start, previous_reporting_end, current_reporting_start, current_reporting_end)
+		)`,
+		`CREATE INDEX IF NOT EXISTS adaptive_cadence_channel_history_idx ON adaptive_cadence_adjustments (channel_id, created_at DESC)`,
 		`CREATE TABLE IF NOT EXISTS channel_automation_policies (
 			channel_id UUID PRIMARY KEY REFERENCES channels(id) ON DELETE CASCADE,
 			enabled BOOLEAN NOT NULL DEFAULT false,
