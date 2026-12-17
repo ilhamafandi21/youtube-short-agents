@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -66,7 +67,7 @@ func autonomousMediaRightsVerified(raw json.RawMessage, allowAIGenerated bool) (
 			}
 			provider := strings.ToLower(strings.TrimSpace(asset.Provider))
 			if provider != "openai" && provider != "gemini" && provider != "replicate" {
-				return false, "provider AI-generated tidak dikenal pada asset " + itoa(index+1)
+				return false, "provider AI-generated tidak dikenal pada asset " + strconv.Itoa(index+1)
 			}
 			if strings.TrimSpace(asset.Model) == "" {
 				return false, "model AI-generated tidak tercatat"
@@ -81,15 +82,3 @@ func autonomousMediaRightsVerified(raw json.RawMessage, allowAIGenerated bool) (
 	return true, ""
 }
 
-func itoa(value int) string {
-	if value == 0 { return "0" }
-	const digits = "0123456789"
-	var buf [20]byte
-	i := len(buf)
-	for value > 0 {
-		i--
-		buf[i] = digits[value%10]
-		value /= 10
-	}
-	return string(buf[i:])
-}
