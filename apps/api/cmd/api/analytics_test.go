@@ -91,3 +91,55 @@ func TestChannelAnalyticsUsesIsolatedWorkspace(t *testing.T) {
 		t.Fatalf("invalid history limit returned %d, want 400", invalidLimitRec.Code)
 	}
 }
+
+func TestChannelVideoAnalyticsUsesIsolatedWorkspace(t *testing.T) {
+	databaseURL := os.Getenv("TEST_DATABASE_URL")
+	if databaseURL == "" {
+		t.Skip("TEST_DATABASE_URL is not set; skipping PostgreSQL integration test")
+	}
+	ctx := context.Background()
+	db, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		t.Fatalf("connect test database: %v", err)
+	}
+	defer db.Close()
+	if err := migrate(ctx, db); err != nil {
+		t.Fatalf("migrate test database: %v", err)
+	}
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE channel_analytics_snapshots, schedules, oauth_states, channels, jobs"); err != nil {
+		t.Fatalf("clear video analytics fixtures: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE channel_analytics_snapshots, schedules, oauth_states, channels, jobs")
+	})
+	var channelID string
+	if err := db.QueryRow(ctx, `INSERT INTO channels
+		(name, youtube_channel_id, status, engine_workspace_id, engine_workspace_status)
+		VALUES ('Video Analytics Channel','UC-video-test','active','video-analytics-workspace','ready')
+		RETURNING id::text`).Scan(&channelID); err != nil {
+		t.Fatalf("create video analytics channel: %v", err)
+	}
+	var calls int
+	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != http.MethodGet || r.URL.Path != "/analytics" {
+			t.Errorf("unexpected video analytics request: %s %s", r.Method, r.URL.String())
+		}
+		if r.Header.Get("x-workspace-id") != "video-analytics-workspace" {
+			t.Errorf("video analytics workspace header = %q", r.Header.Get("x-workspace-id"))
+		}
+		_, _ = w.Write([]byte(`{"success":true,"result":{"totalVideos":12,"topPerformers":[{"title":"Shorts topic A","views":9876,"videoId":"video-123"}],"insights":["Topic A is outperforming"]}}`))
+	}))
+	defer engineServer.Close()
+	s := &server{db: db, engine: newEngineClient(engineServer.URL, "test-secret")}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/channels/"+channelID+"/analytics/videos", nil)
+	req.SetPathValue("id", channelID)
+	rec := httptest.NewRecorder()
+	s.getChannelVideoAnalytics(rec, req)
+	if rec.Code != http.StatusOK || calls != 1 {
+		t.Fatalf("video analytics returned %d calls=%d: %s", rec.Code, calls, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "video-123") || !strings.Contains(rec.Body.String(), "9876") {
+		t.Fatalf("video analytics response missing video-level data: %s", rec.Body.String())
+	}
+}
