@@ -340,7 +340,7 @@ func (c *engineClient) createWorkspace(ctx context.Context, name, timezone, loca
 	body, err := json.Marshal(map[string]any{
 		"name": name,
 		"isolatedCredentials": true,
-		"approvalRequired": true,
+		"approvalRequired": false,
 		"automationPaused": true,
 		"timezone": timezone,
 		"credentials": localWorkspaceCredentials(localAIBaseURL, localAIModel, localTTSURL, localTTSVoice, localTTSModel),
