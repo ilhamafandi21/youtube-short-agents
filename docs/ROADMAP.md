@@ -111,6 +111,13 @@
 - [x] KPI ringkas per channel (total views, subscribers, jumlah video, views 28 hari) dengan perubahan terhadap snapshot sebelumnya.
 - [x] Grafik time series untuk total views, subscribers, dan views 28 hari berdasarkan riwayat snapshot tersimpan.
 - [x] Endpoint analytics performa video per channel melalui workspace terisolasi; dashboard menampilkan payload top performers dan insights.
-- [ ] KPI agregat lintas channel, metrik retention/CTR per video, eksperimen jadwal dan format, serta feedback performa ke strategi.
-- [ ] Eksperimen jadwal dan format.
-- [ ] Umpan balik performa ke strategi dan scheduler.
+- [x] Validasi envelope payload analytics video di Go API: object result, tipe array topPerformers/insights, totalVideos integer non-negatif, batas 4 MiB, dan penolakan trailing/malformed JSON.
+- [x] Unit test validator payload analytics video untuk respons valid/parsial dan kasus invalid.
+- [ ] CI untuk validator payload baru — menunggu hasil workflow setelah commit.
+- [ ] Normalisasi dan persistensi snapshot metrik per video dengan upsert idempotent.
+- [ ] Endpoint history video per channel, pagination, dan batas rentang tanggal.
+- [ ] Analysis service dengan reporting window sebanding, minimum sample, dan insufficient_data.
+- [ ] Draft rekomendasi, human review accept/reject, dan audit trail.
+- [ ] UI tabel performa video dan panel review rekomendasi menggantikan JSON mentah.
+- [ ] KPI agregat lintas channel, metrik retention/CTR per video (hanya jika tersedia dari API), eksperimen jadwal dan format.
+- [ ] Umpan balik performa ke strategi dan scheduler melalui draft yang disetujui manusia.
