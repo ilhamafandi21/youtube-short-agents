@@ -106,4 +106,19 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 	if deleted.Code != http.StatusNoContent {
 		t.Fatalf("delete returned %d, want 204: %s", deleted.Code, deleted.Body.String())
 	}
+	if _, err := db.Exec(ctx, `INSERT INTO channel_automation_policies
+		(channel_id, enabled, auto_research, auto_generate, auto_publish, publish_privacy, max_daily_uploads, require_fact_check)
+		VALUES ($1,true,true,true,true,'private',3,true)`, channelID); err != nil {
+		t.Fatalf("enable auto research policy: %v", err)
+	}
+	autoTopic := call(http.MethodPost, "/api/v1/schedules",
+		`{"channel_id":"`+channelID+`","interval_minutes":120,"enabled":true,"input":{"length":"short"}}`)
+	if autoTopic.Code != http.StatusCreated {
+		t.Fatalf("create auto-topic schedule returned %d: %s", autoTopic.Code, autoTopic.Body.String())
+	}
+	var automatic scheduleRecord
+	if err := json.Unmarshal(autoTopic.Body.Bytes(), &automatic); err != nil { t.Fatal(err) }
+	if automatic.Input["topic"] != nil || automatic.Input["length"] != "short" {
+		t.Fatalf("auto-topic schedule should leave topic to research agent: %#v", automatic.Input)
+	}
 }
