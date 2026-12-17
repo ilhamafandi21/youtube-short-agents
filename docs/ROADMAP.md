@@ -81,6 +81,8 @@
 - [x] Research fallback menjaga pipeline tetap berjalan tanpa mengarang URL/sumber ketika sinyal live tidak tersedia.
 - [x] Validasi source catalog: HTTPS saja, blokir localhost/private IP/internal host, wajibkan title dan publisher, deduplikasi URL, batasi jumlah sumber, dan buang tanggal invalid.
 - [x] CI menguji validator sumber dan Docker engine membawa validator ke runtime.
+- [x] Naskah menyimpan katalog bukti riset dan menghitung klaim yang tidak punya sumber tervalidasi.
+- [x] Naskah tanpa klaim terstruktur atau klaim tanpa sumber dipaksa masuk human review meskipun auto-approval disetel.
 - [x] API, scheduler, dan pipeline engine menggunakan durasi Shorts 1–3 menit.
 - [x] Konfigurasi strategi per channel melalui API/dashboard; hanya disimpan sebagai draft, tidak menyalakan autonomous operator.
 - [ ] Riset dan validasi sumber.
