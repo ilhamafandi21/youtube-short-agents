@@ -29,6 +29,9 @@ type server struct {
 	googleChannelsURL string
 	localAIBaseURL string
 	localAIModel string
+	localTTSURL string
+	localTTSVoice string
+	localTTSModel string
 }
 
 type jobRequest struct {
@@ -87,6 +90,8 @@ func main() {
 		log.Fatalf("migrasi database gagal: %v", err)
 	}
 
+	localTTSURL := strings.TrimSpace(os.Getenv("KOKORO_TTS_URL"))
+	if localTTSURL == "" { localTTSURL = strings.TrimSpace(os.Getenv("LOCAL_TTS_URL")) }
 	oauthRedirectURL := strings.TrimSpace(os.Getenv("GOOGLE_OAUTH_REDIRECT_URL"))
 	if oauthRedirectURL == "" {
 		oauthRedirectURL = "http://localhost:3000/api/v1/oauth/google/callback"
@@ -103,6 +108,9 @@ func main() {
 		googleChannelsURL: "https://www.googleapis.com/youtube/v3/channels",
 		localAIBaseURL: strings.TrimSpace(os.Getenv("LOCAL_AI_BASE_URL")),
 		localAIModel: strings.TrimSpace(os.Getenv("LOCAL_AI_MODEL")),
+		localTTSURL: localTTSURL,
+		localTTSVoice: strings.TrimSpace(os.Getenv("LOCAL_TTS_VOICE")),
+		localTTSModel: strings.TrimSpace(os.Getenv("LOCAL_TTS_MODEL")),
 	}
 	if s.artifactDir == "" { s.artifactDir = "/var/lib/youtube-short-agents/artifacts" }
 	if s.engine.enabled() {
