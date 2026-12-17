@@ -27,10 +27,10 @@ func TestPerChannelYouTubeOAuthFlow(t *testing.T) {
 	if err := migrate(ctx, db); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
-	if _, err := db.Exec(ctx, "TRUNCATE TABLE video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels"); err != nil {
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE channel_automation_policies, video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels"); err != nil {
 		t.Fatalf("clear OAuth test data: %v", err)
 	}
-	t.Cleanup(func() { _, _ = db.Exec(context.Background(), "TRUNCATE TABLE video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels") })
+	t.Cleanup(func() { _, _ = db.Exec(context.Background(), "TRUNCATE TABLE channel_automation_policies, video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels") })
 
 	var channelID string
 	if err := db.QueryRow(ctx, "INSERT INTO channels (name, status, engine_workspace_id, engine_workspace_status) VALUES ($1,$2,$3,$4) RETURNING id::text",
