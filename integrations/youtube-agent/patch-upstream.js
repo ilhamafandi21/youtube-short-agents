@@ -322,6 +322,119 @@ replaceExactlyOnce(
     if (action === 'resume' && (ctx.setupRequired || !ctx.scheduler)) {`
 );
 
+
+replaceExactlyOnce(
+  'routes/workspaces-routes.js',
+  \`      const privacyStatus = ['private', 'unlisted', 'public'].includes(req.body?.privacyStatus)
+        ? req.body.privacyStatus
+        : 'private';
+      await ctx.db.setSetting('approval_required', String(approvalRequired));
+      await ctx.db.setSetting('default_privacy_status', privacyStatus);
+      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus } });\`,
+  \`      const privacyStatus = ['private', 'unlisted', 'public'].includes(req.body?.privacyStatus)
+        ? req.body.privacyStatus
+        : 'private';
+      const allowAIGeneratedMedia = req.body?.allowAIGeneratedMedia === true;
+      await ctx.db.setSetting('approval_required', String(approvalRequired));
+      await ctx.db.setSetting('default_privacy_status', privacyStatus);
+      await ctx.db.setSetting('allow_ai_generated_media', String(allowAIGeneratedMedia));
+      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus, allowAIGeneratedMedia } });\`
+);
+
+replaceExactlyOnce(
+  'utils/ai-video-generator.js',
+  '    this.lastStockAssets = [];',
+  '    this.lastStockAssets = [];\\n    this.lastGeneratedAssets = [];\\n    this.lastImageProvider = null;'
+);
+
+replaceExactlyOnce(
+  'utils/ai-video-generator.js',
+  \`        await this.generateImage(enhancedPrompt, imagePath);
+        localPaths.push(imagePath);\`,
+  \`        await this.generateImage(enhancedPrompt, imagePath);
+        this.lastGeneratedAssets.push({
+          origin: 'ai_generated',
+          provider: this.lastImageProvider?.name || 'unknown',
+          model: this.lastImageProvider?.model || '',
+          localPath: imagePath
+        });
+        localPaths.push(imagePath);\`
+);
+
+replaceExactlyOnce(
+  'utils/ai-video-generator.js',
+  \`      try {
+        return await provider.run();
+      } catch (error) {\`,
+  \`      try {
+        const generatedPath = await provider.run();
+        this.lastImageProvider = { name: provider.name, model: provider.model };
+        return generatedPath;
+      } catch (error) {\`
+);
+
+replaceExactlyOnce(
+  'utils/ai-video-generator.js',
+  \`      paths.push(assetPath);
+    }
+
+    return paths;
+  }
+
+  async simulateVideoGeneration\`,
+  \`      this.lastGeneratedAssets.push({ origin: 'simulated', localPath: assetPath });
+      paths.push(assetPath);
+    }
+
+    return paths;
+  }
+
+  async simulateVideoGeneration\`
+);
+
+replaceExactlyOnce(
+  'agents/production-management-agent.js',
+  \`      this.logger.info('Processing content for production...');\`,
+  \`      this.logger.info('Processing content for production...');
+      this.aiVideoGenerator.lastStockAssets = [];
+      this.aiVideoGenerator.lastGeneratedAssets = [];
+      this.aiVideoGenerator.lastImageProvider = null;\`
+);
+
+replaceExactlyOnce(
+  'agents/production-management-agent.js',
+  \`      await this.sceneRepair.initializeProduction(productionData, this.aiVideoGenerator.lastVideoResult || {});
+
+      // Mark as ready — or simulated, when no real video could be produced\`,
+  \`      await this.sceneRepair.initializeProduction(productionData, this.aiVideoGenerator.lastVideoResult || {});
+      const stockImages = (this.aiVideoGenerator.lastStockAssets || []).map(asset => ({
+        origin: 'stock', mediaType: 'image', provider: asset.provider,
+        externalId: asset.externalId, sourceUrl: asset.sourceUrl,
+        creator: asset.creator, license: asset.license
+      }));
+      const generatedImages = (this.aiVideoGenerator.lastGeneratedAssets || []).map(asset => ({
+        origin: asset.origin, mediaType: 'image', provider: asset.provider || '',
+        model: asset.model || ''
+      }));
+      const stockVideos = (this.aiVideoGenerator.lastVideoResult?.stockAssets || []).map(asset => ({
+        origin: 'stock', mediaType: 'video', provider: asset.provider,
+        externalId: asset.externalId, sourceUrl: asset.sourceUrl,
+        creator: asset.creator, license: asset.license
+      }));
+      const videoResult = this.aiVideoGenerator.lastVideoResult || {};
+      const generatedVideo = videoResult.mode && !['slideshow', 'stock_broll'].includes(videoResult.mode) && videoResult.actualProvider
+        ? [{ origin: 'ai_generated', mediaType: 'video', provider: videoResult.actualProvider, model: videoResult.model || '' }]
+        : [];
+      productionData.mediaProvenance = {
+        version: 1,
+        assets: [...stockImages, ...generatedImages, ...stockVideos, ...generatedVideo],
+        visualAssetCount: Array.isArray(productionData.assets.video?.visualAssets) ? productionData.assets.video.visualAssets.length : 0,
+        capturedAt: new Date().toISOString()
+      };
+
+      // Mark as ready — or simulated, when no real video could be produced\`
+);
+
 const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
@@ -337,8 +450,11 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceRoutes.includes('youtubeAuthenticated') ||
     !workspaceRoutes.includes('router.put(\'/:workspaceId/automation-policy\'') ||
     !workspaceRoutes.includes('default_privacy_status') ||
+    !workspaceRoutes.includes('allow_ai_generated_media') ||
+    !productionManager.includes('productionData.mediaProvenance') ||
+    !videoGenerator.includes('lastGeneratedAssets.push') ||
     !publishingScheduling.includes("getSetting('default_privacy_status')") ||
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
-console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, and per-channel YouTube privacy settings.');
+console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, and per-channel YouTube privacy settings and media provenance capture.');
