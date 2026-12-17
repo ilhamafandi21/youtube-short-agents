@@ -41,6 +41,11 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 		RETURNING id::text`).Scan(&channelID); err != nil {
 		t.Fatalf("create scheduler channel: %v", err)
 	}
+	if _, err := db.Exec(ctx, `INSERT INTO channel_automation_policies
+		(channel_id, enabled, auto_research, auto_generate, auto_publish, publish_privacy, max_daily_uploads, require_fact_check)
+		VALUES ($1,true,true,true,true,'private',3,true)`, channelID); err != nil {
+		t.Fatalf("enable autonomous policy: %v", err)
+	}
 	if err := db.QueryRow(ctx, `INSERT INTO schedules
 		(channel_id, interval_minutes, enabled, input, next_run_at)
 		VALUES ($1,120,true,'{"topic":"scheduled test topic"}'::jsonb,NOW()-INTERVAL '1 minute')
@@ -119,11 +124,11 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 	if got := generateCalls.Load(); got != 1 {
 		t.Fatalf("concurrent workers sent %d engine requests, want exactly one", got)
 	}
-	var status, engineJobID, length string
-	if err := db.QueryRow(ctx, "SELECT status, input->>'engine_job_id', input->>'length' FROM jobs ORDER BY created_at DESC LIMIT 1").Scan(&status, &engineJobID, &length); err != nil {
+	var status, engineJobID, length, autoPublish, privacy string
+	if err := db.QueryRow(ctx, "SELECT status, input->>'engine_job_id', input->>'length', input->>'auto_publish', input->>'publish_privacy' FROM jobs ORDER BY created_at DESC LIMIT 1").Scan(&status, &engineJobID, &length, &autoPublish, &privacy); err != nil {
 		t.Fatalf("read dispatched job: %v", err)
 	}
-	if status != "dispatched" || engineJobID != "scheduled-engine-job" || length != "short" {
+	if status != "dispatched" || engineJobID != "scheduled-engine-job" || length != "short" || autoPublish != "true" || privacy != "private" {
 		t.Fatalf("unexpected scheduled job status=%q engine_job_id=%q", status, engineJobID)
 	}
 	var nextRunIsFuture bool
