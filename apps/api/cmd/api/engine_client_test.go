@@ -153,8 +153,8 @@ func TestEngineClientCreateWorkspace(t *testing.T) {
 		if r.Header.Get("x-api-key") != "test-secret" { t.Fatal("missing API key") }
 		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
-		if body["isolatedCredentials"] != true || body["approvalRequired"] != true || body["automationPaused"] != true {
-			t.Fatalf("workspace safety defaults missing: %#v", body)
+		if body["isolatedCredentials"] != true || body["approvalRequired"] != false || body["automationPaused"] != true {
+			t.Fatalf("workspace autonomous approval defaults missing: %#v", body)
 		}
 		credentials := body["credentials"].(map[string]any)
 		aiProvider := credentials["aiProvider"].(map[string]any)
