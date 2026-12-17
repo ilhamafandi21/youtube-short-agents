@@ -77,8 +77,9 @@
 
 ## Tahap 5 — YouTube
 - [ ] Multi-channel dan OAuth dengan scope minimal.
-- [ ] Upload privat untuk pengujian.
-- [ ] Approval manusia sebelum publikasi.
+- [x] Human approval melalui Go API dan dashboard sebelum upload.
+- [x] Upload manual via engine publish endpoint; privacy dipaksa `private`.
+- [ ] Live OAuth dan upload privat dengan akun channel uji.
 - [ ] Penjadwalan berdasarkan data audiens/channel.
 
 ## Tahap 6 — Analytics
