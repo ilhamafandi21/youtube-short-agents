@@ -272,11 +272,11 @@ replaceExactlyOnce(
 replaceExactlyOnce(
   'agents/publishing-scheduling-agent.js',
   `      if (!scheduleEntry) {
-        throw new Error(\`Content not found in queue: ${contentId}\`);
+        throw new Error(\`Content not found in queue: \${contentId}\`);
       }
       if (scheduleEntry.status === 'published') return scheduleEntry;`,
   `      if (!scheduleEntry) {
-        throw new Error(\`Content not found in queue: ${contentId}\`);
+        throw new Error(\`Content not found in queue: \${contentId}\`);
       }
       if (scheduleEntry.status === 'published') return scheduleEntry;
       if (['private', 'unlisted', 'public'].includes(options.privacyStatus)) {
