@@ -140,6 +140,8 @@ export default function App() {
     setChannels([]);
     setSchedules([]);
     setIdeas([]);
+    setAnalyticsData(null);
+    setAnalyticsHistory([]);
   }
 
   async function loadJob(jobId: string) {
