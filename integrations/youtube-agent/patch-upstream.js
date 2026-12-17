@@ -471,6 +471,23 @@ replaceExactlyOnce(
   `Approved performance learnings to apply: \${JSON.stringify(research.approvedLearnings)}`
 );
 
+
+replaceExactlyOnce(
+  'index.js',
+  `        return res.json({
+          success: true,
+          result: report.retentionSnapshot || null,
+          retention: report.retention
+        });`,
+  `        return res.json({
+          success: true,
+          result: report.retentionSnapshot || null,
+          retention: report.retention,
+          learning: report.learningSnapshot || null,
+          analytics: { simulated: report.analytics?.simulated === true }
+        });`
+);
+
 const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
@@ -491,6 +508,7 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceRoutes.includes('allow_autonomous_learning') ||
     !contentStrategy.includes('allow_autonomous_learning') ||
     !contentStrategy.includes('reviewLearningRecommendation') ||
+    !upstreamIndex.includes('learning: report.learningSnapshot || null') ||
     !productionManager.includes('productionData.mediaProvenance') ||
     !videoGenerator.includes('lastGeneratedAssets.push') ||
     !publishingScheduling.includes("getSetting('default_privacy_status')") ||
