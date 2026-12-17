@@ -29,7 +29,7 @@
 - [x] Implementasikan adapter HTTP internal untuk submit job produksi dari Go Control Plane.
 - [x] Implementasikan sinkronisasi status engine on-demand melalui endpoint detail job.
 - [x] Polling background status engine melalui worker Go.
-- [ ] Sinkronisasi artefak MP4.
+- [x] Sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
 - [x] Endpoint resume/cancel melalui Go adapter; resume tunduk pada Master Orchestrator ON.
 - [ ] Buktikan Master OFF memblokir seluruh dispatch.
 - [ ] Buktikan scheduler internal tidak bisa diaktifkan dari alur platform.
