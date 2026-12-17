@@ -22,10 +22,10 @@ func TestHumanApprovalRequiredBeforePrivatePublish(t *testing.T) {
 	if err != nil { t.Fatalf("connect test database: %v", err) }
 	defer db.Close()
 	if err := migrate(ctx, db); err != nil { t.Fatalf("migrate test database: %v", err) }
-	if _, err := db.Exec(ctx, "TRUNCATE TABLE schedules, oauth_states, jobs, channels"); err != nil {
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE channel_analytics_snapshots, schedules, oauth_states, jobs, channels"); err != nil {
 		t.Fatalf("clear publishing test data: %v", err)
 	}
-	t.Cleanup(func() { _, _ = db.Exec(context.Background(), "TRUNCATE TABLE schedules, oauth_states, jobs, channels") })
+	t.Cleanup(func() { _, _ = db.Exec(context.Background(), "TRUNCATE TABLE channel_analytics_snapshots, schedules, oauth_states, jobs, channels") })
 
 	var channelID, jobID string
 	if err := db.QueryRow(ctx, "INSERT INTO channels (name,status,youtube_channel_id,engine_workspace_id,engine_workspace_status) VALUES ($1,$2,$3,$4,$5) RETURNING id::text",
