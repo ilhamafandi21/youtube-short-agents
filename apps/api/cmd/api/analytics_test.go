@@ -25,11 +25,11 @@ func TestChannelAnalyticsUsesIsolatedWorkspace(t *testing.T) {
 	if err := migrate(ctx, db); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
-	if _, err := db.Exec(ctx, "TRUNCATE TABLE channel_analytics_snapshots, schedules, oauth_states, channels, jobs"); err != nil {
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels, jobs"); err != nil {
 		t.Fatalf("clear analytics fixtures: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE channel_analytics_snapshots, schedules, oauth_states, channels, jobs")
+		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels, jobs")
 	})
 	var channelID string
 	if err := db.QueryRow(ctx, `INSERT INTO channels
@@ -106,11 +106,11 @@ func TestChannelVideoAnalyticsUsesIsolatedWorkspace(t *testing.T) {
 	if err := migrate(ctx, db); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
-	if _, err := db.Exec(ctx, "TRUNCATE TABLE channel_analytics_snapshots, schedules, oauth_states, channels, jobs"); err != nil {
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels, jobs"); err != nil {
 		t.Fatalf("clear video analytics fixtures: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE channel_analytics_snapshots, schedules, oauth_states, channels, jobs")
+		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels, jobs")
 	})
 	var channelID string
 	if err := db.QueryRow(ctx, `INSERT INTO channels
