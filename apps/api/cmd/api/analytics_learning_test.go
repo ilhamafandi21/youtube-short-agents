@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -31,10 +32,12 @@ func TestAnalyticsLearningRefreshIsIdempotentAndBackedOff(t *testing.T) {
 		t.Fatalf("create channel: %v", err)
 	}
 	start, end := "2026-11-01", "2026-11-07"
+	startDate, _ := time.Parse("2006-01-02", start)
+	endDate, _ := time.Parse("2006-01-02", end)
 	for _, videoID := range []string{"video-success", "video-failure"} {
 		if _, err := db.Exec(ctx, `INSERT INTO video_analytics_snapshots
 			(channel_id,video_id,reporting_start,reporting_end,performance_score,raw_payload)
-			VALUES ($1,$2,$3,$4,55,'{}'::jsonb)`, channelID, videoID, start, end); err != nil {
+			VALUES ($1,$2,$3,$4,55,'{}'::jsonb)`, channelID, videoID, startDate, endDate); err != nil {
 			t.Fatalf("insert video snapshot %s: %v", videoID, err)
 		}
 	}
