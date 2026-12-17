@@ -50,6 +50,7 @@ type videoAnalyticsSnapshot struct {
 		Score *float64 `json:"score"`
 	} `json:"performance"`
 	AnalyzedAt string `json:"analyzedAt"`
+	RawPayload json.RawMessage `json:"-"`
 }
 
 func validNonNegativeFloat(value *float64) bool {
@@ -73,11 +74,12 @@ func normalizeVideoAnalyticsPayload(payload []byte) ([]videoAnalyticsSnapshot, e
 		return nil, err
 	}
 	snapshots := make([]videoAnalyticsSnapshot, 0, len(envelope.Result.TopPerformers))
-	for index, raw := range envelope.Result.TopPerformers {
+	for _, raw := range envelope.Result.TopPerformers {
 		var item videoAnalyticsSnapshot
 		if err := json.Unmarshal(raw, &item); err != nil {
 			return nil, err
 		}
+		item.RawPayload = append(json.RawMessage(nil), raw...)
 		if strings.TrimSpace(item.VideoID) == "" {
 			continue
 		}
@@ -124,7 +126,6 @@ func normalizeVideoAnalyticsPayload(payload []byte) ([]videoAnalyticsSnapshot, e
 				return nil, errors.New("invalid analyzedAt in topPerformers")
 			}
 		}
-		_ = index
 		snapshots = append(snapshots, item)
 	}
 	return snapshots, nil
@@ -138,9 +139,9 @@ func (s *server) storeVideoAnalyticsSnapshots(r *http.Request, channelID string,
 	for _, item := range items {
 		publishedAt := nullableRFC3339(item.VideoDetails.PublishedAt)
 		analyzedAt := nullableRFC3339(item.AnalyzedAt)
-		raw, err := json.Marshal(item)
-		if err != nil {
-			return err
+		raw := item.RawPayload
+		if len(raw) == 0 {
+			return errors.New("video analytics source payload is missing")
 		}
 		_, err = s.db.Exec(r.Context(), `INSERT INTO video_analytics_snapshots (
 			channel_id, video_id, title, published_at, reporting_start, reporting_end,
