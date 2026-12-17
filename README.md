@@ -114,7 +114,7 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 
 ## Setup YouTube OAuth
 
-1. Aktifkan **YouTube Data API v3** pada project Google Cloud.
+1. Aktifkan **YouTube Data API v3** dan **YouTube Analytics API** pada project Google Cloud.
 2. Konfigurasikan OAuth consent screen dan buat OAuth Client ID bertipe **Web application**.
 3. Tambahkan authorized redirect URI yang persis sama dengan `GOOGLE_OAUTH_REDIRECT_URL`:
    `http://localhost:3000/api/v1/oauth/google/callback`
