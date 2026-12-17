@@ -146,6 +146,8 @@ func main() {
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics/videos/history", s.getChannelVideoAnalyticsHistory)
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics/history", s.getChannelAnalyticsHistory)
 	mux.HandleFunc("GET /api/v1/channels/{id}/strategy", s.getChannelStrategy)
+	mux.HandleFunc("GET /api/v1/channels/{id}/automation-policy", s.getChannelAutomationPolicy)
+	mux.HandleFunc("PUT /api/v1/channels/{id}/automation-policy", s.updateChannelAutomationPolicy)
 	mux.HandleFunc("PUT /api/v1/channels/{id}/strategy", s.saveChannelStrategy)
 	mux.HandleFunc("GET /api/v1/channels/{id}/ideas", s.listChannelIdeas)
 	mux.HandleFunc("POST /api/v1/channels/{id}/ideas", s.createChannelIdea)
@@ -296,6 +298,17 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
 		`CREATE INDEX IF NOT EXISTS schedules_due_idx ON schedules (enabled, next_run_at)`,
+		`CREATE TABLE IF NOT EXISTS channel_automation_policies (
+			channel_id UUID PRIMARY KEY REFERENCES channels(id) ON DELETE CASCADE,
+			enabled BOOLEAN NOT NULL DEFAULT false,
+			auto_research BOOLEAN NOT NULL DEFAULT true,
+			auto_generate BOOLEAN NOT NULL DEFAULT true,
+			auto_publish BOOLEAN NOT NULL DEFAULT true,
+			publish_privacy TEXT NOT NULL DEFAULT 'private' CHECK (publish_privacy IN ('private','unlisted','public')),
+			max_daily_uploads INTEGER NOT NULL DEFAULT 3 CHECK (max_daily_uploads BETWEEN 1 AND 20),
+			require_fact_check BOOLEAN NOT NULL DEFAULT true,
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		)`,
 		`INSERT INTO app_settings (key, value)
 			VALUES ('orchestrator', '{"enabled": false}'::jsonb)
 			ON CONFLICT (key) DO NOTHING`,
