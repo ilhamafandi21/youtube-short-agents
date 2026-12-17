@@ -160,6 +160,8 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
+		`ALTER TABLE channels ADD COLUMN IF NOT EXISTS engine_workspace_id TEXT`,
+		`ALTER TABLE channels ADD COLUMN IF NOT EXISTS engine_workspace_status TEXT NOT NULL DEFAULT 'not_configured'`,
 		`INSERT INTO app_settings (key, value)
 			VALUES ('orchestrator', '{"enabled": false}'::jsonb)
 			ON CONFLICT (key) DO NOTHING`,
