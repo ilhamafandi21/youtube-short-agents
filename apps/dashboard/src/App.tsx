@@ -59,6 +59,8 @@ export default function App() {
   const [jobContent, setJobContent] = useState<Record<string, any> | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [analyticsChannelID, setAnalyticsChannelID] = useState("");
+  const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [channelAnalytics, setChannelAnalytics] = useState<ChannelAnalytics | null>(null);
   const [analyticsChannelName, setAnalyticsChannelName] = useState("");
@@ -322,6 +324,22 @@ export default function App() {
       setNotice("Ide dikirim ke pipeline produksi. Pantau job pada daftar pekerjaan.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Gagal memulai produksi dari ide");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadChannelAnalytics(forceRefresh = false) {
+    if (!analyticsChannelID) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const query = forceRefresh ? "?refresh=1" : "";
+      const data = await request<Record<string, unknown>>("/v1/channels/" + analyticsChannelID + "/analytics" + query);
+      setAnalyticsData(data);
+      setNotice(forceRefresh ? "Analytics channel berhasil diperbarui dari engine." : "Analytics channel berhasil dimuat.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal mengambil analytics channel");
     } finally {
       setBusy(false);
     }
@@ -697,7 +715,28 @@ export default function App() {
         </article>
       </section>
 
-
+      <section className="grid lower">
+        <article className="panel">
+          <p className="eyebrow">CHANNEL ANALYTICS</p><h2>Performa YouTube</h2>
+          <p className="muted">Ambil data analytics langsung melalui workspace channel yang terhubung. Permintaan refresh dapat memicu pengambilan data terbaru dari YouTube.</p>
+          <label>Channel
+            <select value={analyticsChannelID} onChange={(e) => { setAnalyticsChannelID(e.target.value); setAnalyticsData(null); }}>
+              <option value="">Pilih channel terhubung</option>
+              {channels.filter((channel) => Boolean(channel.youtube_channel_id) && channel.engine_workspace_status === "ready").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
+            </select>
+          </label>
+          <div className="row-actions">
+            <button className="refresh" onClick={() => void loadChannelAnalytics(false)} disabled={busy || !analyticsChannelID}>Muat data</button>
+            <button className="primary" onClick={() => void loadChannelAnalytics(true)} disabled={busy || !analyticsChannelID}>Refresh dari YouTube</button>
+          </div>
+        </article>
+        <article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">ANALYTICS SNAPSHOT</p><h2>Data channel</h2></div></div>
+          {!analyticsData ? <div className="empty">Pilih channel lalu muat analytics.</div> :
+            <pre className="review-json">{JSON.stringify(analyticsData, null, 2)}</pre>}
+          <small className="hint">Data bergantung pada izin YouTube Analytics API dan ketersediaan data pada channel.</small>
+        </article>
+      </section>
 
       </>}
       {notice && <div className="notice" role="status">{notice}</div>}
