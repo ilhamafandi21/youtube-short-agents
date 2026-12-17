@@ -11,7 +11,7 @@ import (
 func requireAPIToken(next http.Handler, configuredToken string) http.Handler {
 	configuredToken = strings.TrimSpace(configuredToken)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/healthz" {
+		if r.URL.Path == "/healthz" || r.URL.Path == "/api/v1/oauth/google/callback" {
 			next.ServeHTTP(w, r)
 			return
 		}
