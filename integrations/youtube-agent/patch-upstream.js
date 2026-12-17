@@ -375,17 +375,11 @@ replaceExactlyOnce(
 
 replaceExactlyOnce(
   'utils/ai-video-generator.js',
-  `      paths.push(assetPath);
-    }
-      
-    return paths;
+  `    return paths;
   }
 
   async simulateVideoGeneration`,
-  `      this.lastGeneratedAssets.push({ origin: 'simulated', localPath: assetPath });
-      paths.push(assetPath);
-    }
-
+  `    this.lastGeneratedAssets.push(...paths.map(localPath => ({ origin: 'simulated', localPath })));
     return paths;
   }
 
