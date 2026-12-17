@@ -45,9 +45,11 @@
 - [ ] Redis queue dan worker consumer.
 - [ ] Status job queued, running, waiting_approval, succeeded, failed, cancelled.
 - [ ] Retry, timeout, idempotency, dead-letter handling.
-- [ ] Scheduler berbasis waktu, event, kondisi, prioritas, kuota, dan stok.
-- [ ] Interval minimum produksi awal 2 jam, dapat dikonfigurasi.
-- [ ] Log, metrics, audit trail, notifikasi.
+- [x] Scheduler berbasis interval waktu per channel; event, kondisi, prioritas, kuota, dan stok masih direncanakan.
+- [x] Interval minimum produksi 2 jam, dapat dikonfigurasi per jadwal.
+- [ ] Log terstruktur, metrics, audit trail, dan notifikasi.
+
+- [x] Dashboard jadwal per channel: create, pause/aktifkan, delete, dan next-run display.
 
 ## Tahap 3C — Channel registry
 - [x] Tabel channel dengan metadata nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status.
