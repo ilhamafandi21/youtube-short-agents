@@ -241,6 +241,10 @@ func (s *server) getChannelVideoAnalyticsHistory(w http.ResponseWriter, r *http.
 	}
 	var from, to any
 	fromRaw, toRaw := strings.TrimSpace(r.URL.Query().Get("from")), strings.TrimSpace(r.URL.Query().Get("to"))
+	if (fromRaw == "") != (toRaw == "") {
+		writeError(w, http.StatusBadRequest, "from dan to harus diisi bersamaan")
+		return
+	}
 	if fromRaw != "" {
 		value, err := time.Parse("2006-01-02", fromRaw)
 		if err != nil { writeError(w, http.StatusBadRequest, "from harus berformat YYYY-MM-DD"); return }
