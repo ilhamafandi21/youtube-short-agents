@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func (s *server) runAnalyticsCollector(ctx context.Context, interval time.Duration) {
@@ -31,7 +34,7 @@ func (s *server) collectAnalyticsForEnabledChannels(ctx context.Context) {
 	}
 	rows, err := s.db.Query(ctx, `SELECT ch.id::text, COALESCE(ch.engine_workspace_id,'')
 		FROM channels ch JOIN channel_automation_policies p ON p.channel_id=ch.id
-		WHERE p.enabled=true AND ch.status='active' AND ch.engine_workspace_status='ready'
+		WHERE p.enabled=true AND p.auto_generate=true AND ch.status='active' AND ch.engine_workspace_status='ready'
 		  AND COALESCE(ch.engine_workspace_id,'') <> '' AND COALESCE(ch.youtube_channel_id,'') <> ''
 		ORDER BY ch.created_at`)
 	if err != nil {
@@ -83,5 +86,6 @@ func (s *server) collectChannelAnalytics(ctx context.Context, channelID, workspa
 		log.Printf("simpan analytics video gagal untuk %s: %v", channelID, err)
 		return
 	}
+	s.refreshAnalyticsLearning(req.Context(), channelID, workspaceID, validated)
 	s.applyAdaptiveCadence(req.Context(), channelID)
 }
