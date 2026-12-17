@@ -68,6 +68,6 @@ func TestAutomationPolicySynchronizesExistingWorkspaceApproval(t *testing.T) {
 		t.Fatalf("disable automation returned %d: %s", rec.Code, rec.Body.String())
 	}
 	if len(approvalRequired) != 2 || !approvalRequired[0] || approvalRequired[1] || privacyModes[0] != "private" || privacyModes[1] != "private" || !aiRightsModes[0] || !aiRightsModes[1] {
-		t.Fatalf("workspace policy updates approval=%#v privacy=%#v aiRights=%#v, want [false true], [private private], [true true]", approvalRequired, privacyModes, aiRightsModes)
+		t.Fatalf("workspace policy updates approval=%#v privacy=%#v aiRights=%#v, want approvalRequired=false then true, [private private], [true true]", approvalRequired, privacyModes, aiRightsModes)
 	}
 }
