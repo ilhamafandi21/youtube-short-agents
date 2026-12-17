@@ -83,6 +83,11 @@ func (s *server) collectChannelAnalytics(ctx context.Context, channelID, workspa
 		log.Printf("simpan analytics video gagal untuk %s: %v", channelID, err)
 		return
 	}
-	s.refreshAnalyticsLearning(req.Context(), channelID, workspaceID, validated)
+	normalizedVideos, err := normalizeVideoAnalyticsPayload(validated)
+	if err != nil {
+		log.Printf("normalisasi analytics learning gagal untuk %s: %v", channelID, err)
+		return
+	}
+	s.refreshAnalyticsLearning(req.Context(), channelID, workspaceID, normalizedVideos)
 	s.applyAdaptiveCadence(req.Context(), channelID)
 }
