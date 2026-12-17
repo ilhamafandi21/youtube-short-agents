@@ -29,11 +29,24 @@ func TestAnalyticsCollectorPersistsChannelAndVideoSnapshots(t *testing.T) {
 		(name, youtube_channel_id, status, engine_workspace_id, engine_workspace_status)
 		VALUES ('Analytics Collector Test','UC_ANALYTICS_TEST','active','analytics-collector-workspace','ready')
 		RETURNING id::text`).Scan(&channelID); err != nil { t.Fatalf("create channel: %v", err) }
+	if _, err := db.Exec(ctx, `INSERT INTO channel_automation_policies
+		(channel_id,enabled,auto_research,auto_generate,auto_publish,publish_privacy,max_daily_uploads,require_fact_check)
+		VALUES ($1,true,true,true,true,'private',3,true)`, channelID); err != nil {
+		t.Fatalf("create automation policy: %v", err)
+	}
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("x-workspace-id") != "analytics-collector-workspace" || r.Header.Get("x-api-key") != "test-secret" {
 			t.Errorf("analytics collector missing workspace/auth headers")
 		}
 		switch r.URL.Path {
+		case "/api/workspaces/analytics-collector-workspace/automation-policy":
+			if r.Method != http.MethodPut { t.Errorf("workspace policy method = %s, want PUT", r.Method) }
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Errorf("decode policy body: %v", err) }
+			if body["allowAutonomousLearning"] != true || body["approvalRequired"] != false {
+				t.Errorf("workspace policy body = %#v", body)
+			}
+			_, _ = w.Write([]byte(`{"success":true,"result":{"approvalRequired":false}}`))
 		case "/api/analytics/channel":
 			_, _ = w.Write([]byte(`{"success":true,"result":{"available":true,"fetchedAt":"2026-12-17T10:00:00Z","channel":{"views":1234,"subscribers":56,"videos":7},"recent":{"available":true,"views":321,"watchHours":12.5}}}`))
 		case "/analytics":
