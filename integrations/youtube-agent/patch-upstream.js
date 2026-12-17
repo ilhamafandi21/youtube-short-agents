@@ -325,20 +325,20 @@ replaceExactlyOnce(
 
 replaceExactlyOnce(
   'routes/workspaces-routes.js',
-  \`      const privacyStatus = ['private', 'unlisted', 'public'].includes(req.body?.privacyStatus)
+  `      const privacyStatus = ['private', 'unlisted', 'public'].includes(req.body?.privacyStatus)
         ? req.body.privacyStatus
         : 'private';
       await ctx.db.setSetting('approval_required', String(approvalRequired));
       await ctx.db.setSetting('default_privacy_status', privacyStatus);
-      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus } });\`,
-  \`      const privacyStatus = ['private', 'unlisted', 'public'].includes(req.body?.privacyStatus)
+      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus } });`,
+  `      const privacyStatus = ['private', 'unlisted', 'public'].includes(req.body?.privacyStatus)
         ? req.body.privacyStatus
         : 'private';
       const allowAIGeneratedMedia = req.body?.allowAIGeneratedMedia === true;
       await ctx.db.setSetting('approval_required', String(approvalRequired));
       await ctx.db.setSetting('default_privacy_status', privacyStatus);
       await ctx.db.setSetting('allow_ai_generated_media', String(allowAIGeneratedMedia));
-      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus, allowAIGeneratedMedia } });\`
+      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus, allowAIGeneratedMedia } });`
 );
 
 replaceExactlyOnce(
@@ -349,64 +349,64 @@ replaceExactlyOnce(
 
 replaceExactlyOnce(
   'utils/ai-video-generator.js',
-  \`        await this.generateImage(enhancedPrompt, imagePath);
-        localPaths.push(imagePath);\`,
-  \`        await this.generateImage(enhancedPrompt, imagePath);
+  `        await this.generateImage(enhancedPrompt, imagePath);
+        localPaths.push(imagePath);`,
+  `        await this.generateImage(enhancedPrompt, imagePath);
         this.lastGeneratedAssets.push({
           origin: 'ai_generated',
           provider: this.lastImageProvider?.name || 'unknown',
           model: this.lastImageProvider?.model || '',
           localPath: imagePath
         });
-        localPaths.push(imagePath);\`
+        localPaths.push(imagePath);`
 );
 
 replaceExactlyOnce(
   'utils/ai-video-generator.js',
-  \`      try {
+  `      try {
         return await provider.run();
-      } catch (error) {\`,
-  \`      try {
+      } catch (error) {`,
+  `      try {
         const generatedPath = await provider.run();
         this.lastImageProvider = { name: provider.name, model: provider.model };
         return generatedPath;
-      } catch (error) {\`
+      } catch (error) {`
 );
 
 replaceExactlyOnce(
   'utils/ai-video-generator.js',
-  \`      paths.push(assetPath);
+  `      paths.push(assetPath);
     }
 
     return paths;
   }
 
-  async simulateVideoGeneration\`,
-  \`      this.lastGeneratedAssets.push({ origin: 'simulated', localPath: assetPath });
+  async simulateVideoGeneration`,
+  `      this.lastGeneratedAssets.push({ origin: 'simulated', localPath: assetPath });
       paths.push(assetPath);
     }
 
     return paths;
   }
 
-  async simulateVideoGeneration\`
+  async simulateVideoGeneration`
 );
 
 replaceExactlyOnce(
   'agents/production-management-agent.js',
-  \`      this.logger.info('Processing content for production...');\`,
-  \`      this.logger.info('Processing content for production...');
+  `      this.logger.info('Processing content for production...');`,
+  `      this.logger.info('Processing content for production...');
       this.aiVideoGenerator.lastStockAssets = [];
       this.aiVideoGenerator.lastGeneratedAssets = [];
-      this.aiVideoGenerator.lastImageProvider = null;\`
+      this.aiVideoGenerator.lastImageProvider = null;`
 );
 
 replaceExactlyOnce(
   'agents/production-management-agent.js',
-  \`      await this.sceneRepair.initializeProduction(productionData, this.aiVideoGenerator.lastVideoResult || {});
+  `      await this.sceneRepair.initializeProduction(productionData, this.aiVideoGenerator.lastVideoResult || {});
 
-      // Mark as ready — or simulated, when no real video could be produced\`,
-  \`      await this.sceneRepair.initializeProduction(productionData, this.aiVideoGenerator.lastVideoResult || {});
+      // Mark as ready — or simulated, when no real video could be produced`,
+  `      await this.sceneRepair.initializeProduction(productionData, this.aiVideoGenerator.lastVideoResult || {});
       const stockImages = (this.aiVideoGenerator.lastStockAssets || []).map(asset => ({
         origin: 'stock', mediaType: 'image', provider: asset.provider,
         externalId: asset.externalId, sourceUrl: asset.sourceUrl,
@@ -432,7 +432,7 @@ replaceExactlyOnce(
         capturedAt: new Date().toISOString()
       };
 
-      // Mark as ready — or simulated, when no real video could be produced\`
+      // Mark as ready — or simulated, when no real video could be produced`
 );
 
 const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
