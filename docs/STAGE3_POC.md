@@ -16,16 +16,18 @@ API yang akan dipakai adapter Go:
 
 ## Temuan risiko scheduler — wajib ditangani
 
-Pada upstream yang dipatok, DailyAutomation menginisialisasi isEnabled = true. Saat workspace sudah memiliki provider lokal/valid, buildWorkspaceRuntime() menjalankan scheduler.initialize(), yang memulai cron tasks. Pengaturan automation_paused baru diperiksa sesudah inisialisasi. Artinya, sekadar menghubungkan Ollama dapat mengaktifkan scheduler internal secara otomatis.
+Pada upstream yang dipatok, DailyAutomation menginisialisasi scheduler aktif. Selain itu, upstream menyediakan endpoint `POST /api/automation/:action` dan kontrol automation per-workspace yang dapat memanggil `resumeAutomation()`. Patch startup saja tidak cukup: endpoint tersebut dapat mengaktifkan scheduler internal tanpa melewati Master Orchestrator Go.
 
-Karena Master Orchestrator Go harus menjadi satu-satunya pengendali, image POC menerapkan patch kecil sebelum build:
-- AUTOMATION_START_PAUSED=true membuat scheduler internal mulai dalam keadaan pause.
-- Tidak ada port engine yang dipublikasikan ke host.
-- Engine hanya tersedia di jaringan Docker internal.
-- Provider cloud/paid tidak diisi; video provider diset ke slideshow lokal.
-- API key engine disediakan melalui environment, bukan disimpan di Git.
+Karena Go harus menjadi satu-satunya pengendali, build image sekarang menjalankan `integrations/youtube-agent/patch-upstream.js` setelah checkout source yang dipatok. Patch tersebut:
+- Menginisialisasi `DailyAutomation.isEnabled = false` secara permanen.
+- Mengubah `resumeAutomation()` menjadi operasi yang ditolak.
+- Menolak seluruh request ke endpoint upstream `POST /api/automation/:action` dengan HTTP 403.
+- Menolak resume melalui `ChannelWorkspaceManager.setChannelAutomation()` dengan HTTP 403.
+- Gagal saat build jika bentuk source upstream berubah atau target patch tidak ditemukan tepat satu kali.
+- Tetap tidak mempublikasikan port engine ke host; engine hanya tersedia pada jaringan Docker internal.
+- Mempertahankan konfigurasi provider slideshow lokal dan API key melalui environment, bukan Git.
 
-Patch ini sengaja konservatif. Scheduler internal tidak boleh di-resume dari dashboard upstream. Semua dispatch otomatis menunggu adapter Go dan policy global selesai dibuat.
+Ini adalah hardening pada source image, bukan bukti runtime. Keberhasilan patch baru dinyatakan setelah Docker image berhasil dibangun dan endpoint diuji terhadap container nyata. Semua dispatch produksi tetap harus melalui Go Control Plane dan gerbang Master Orchestrator.
 
 ## Build dan jalankan POC
 
@@ -53,12 +55,10 @@ Test ini memverifikasi gerbang database dan perilaku adapter menggunakan engine 
 ## Batas tahap ini
 
 Belum dinyatakan lulus:
-- Build dan jalankan image POC pada Docker lokal.
+- Build image POC dan verifikasi patch scheduler pada Docker lokal.
+- Uji endpoint automation upstream dan endpoint automation per-workspace; keduanya harus menolak resume.
 - Uji integrasi dengan engine upstream nyata dan verifikasi hasil MP4.
 - Produksi MP4 lokal tanpa provider berbayar dengan Ollama + TTS lokal + FFmpeg.
-- Approval dan upload privat end-to-end.
-- Isolasi multi-channel dan resource baseline.
-- Produksi MP4 nyata dengan Ollama + TTS lokal + FFmpeg.
 - Approval dan upload privat end-to-end.
 - Isolasi multi-channel dan resource baseline.
 
