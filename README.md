@@ -2,7 +2,7 @@
 
 Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **free-first**, modular, dapat dijalankan lokal melalui Docker, dan nantinya mendukung beberapa channel serta beberapa paket orchestrator.
 
-> **Status:** Tahap 3 — Go API sudah dapat mengirim job produksi ke engine POC dan menyinkronkan status job saat detail job diminta. Build Docker dan uji runtime end-to-end masih belum diverifikasi.
+> **Status:** Tahap 3 — Go API sudah dapat mengirim job produksi ke engine POC dan menyinkronkan status job saat detail job diminta. Uji gerbang Master OFF sudah tercakup dalam integration test PostgreSQL di CI; build Docker dan uji runtime end-to-end masih belum diverifikasi.
 
 ## Tujuan
 
@@ -65,7 +65,7 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] Implementasikan kontrol resume/cancel job melalui Go API dengan gerbang Master ON untuk resume.
 - [x] Implementasikan worker polling status engine (default 15 detik, dapat dikonfigurasi).
 - [x] Implementasikan sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
-- [ ] Buktikan Master OFF memblokir dispatch engine.
+- [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap tersedia sebagai emergency stop.
 - [ ] Produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
 
@@ -112,7 +112,7 @@ Endpoint kontrol Tahap 1 belum dilindungi autentikasi. Gunakan hanya di lingkung
 
 1. **Tahap 1 — Fondasi:** selesai dibuat; perlu smoke test lokal.
 2. **Tahap 2 — Audit orchestrator:** selesai.
-3. **Tahap 3 — POC integrasi:** image engine dipatok dan scheduler dipaksa mulai pause; adapter submit Go dan sinkronisasi status job sudah dibuat; uji dispatch, artefak MP4, dan render lokal masih berjalan.
+3. **Tahap 3 — POC integrasi:** image engine dipatok dan scheduler dipaksa mulai pause; adapter submit Go, sinkronisasi status, dan pengujian gerbang Master OFF sudah dibuat; uji Docker, artefak MP4 nyata, dan render lokal masih berjalan.
 4. **Tahap 4 — Pipeline konten:** riset, strategi, script, visual, audio, FFmpeg, quality checks, asset storage.
 5. **Tahap 5 — YouTube:** multi-channel, OAuth, upload privat, approval, dan jadwal publikasi berbasis data.
 6. **Tahap 6 — Analytics:** evaluasi performa, eksperimen, dan optimasi strategi.
