@@ -78,6 +78,7 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] API registry channel: daftar, buat, dan perbarui channel.
 - [x] Integration test CRUD PostgreSQL lulus di CI.
 - [x] Dashboard channel management lulus build di CI.
+- [x] Dashboard menampilkan detail job, progress/stage engine, error sinkronisasi, dan tombol unduh MP4 saat artefak tersedia.
 
 ## Keamanan API — fondasi autentikasi
 
