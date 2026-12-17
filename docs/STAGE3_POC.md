@@ -40,13 +40,24 @@ docker compose logs -f youtube-agent
 
 Service tidak membuka port ke Windows host. Go API kini memiliki adapter HTTP internal untuk submit job produksi melalui `POST /generate`, mengirim `x-api-key` dan `x-workspace-id`, serta memeriksa Master Orchestrator di dalam transaksi sebelum dispatch. ID job engine disimpan pada input job platform. Endpoint `GET /api/v1/jobs/{id}` mengambil status terbaru dari `GET /api/jobs/:jobId`, memetakan status `queued`, `running`, `completed`, `failed`, `interrupted`, dan `cancelled` ke status platform, lalu menyimpan status/stage/progress/title/error ke PostgreSQL. Sinkronisasi juga berjalan otomatis melalui worker Go dengan interval `ENGINE_STATUS_POLL_INTERVAL` (default 15 detik); pembacaan detail job tetap melakukan refresh on-demand. Endpoint `POST /api/v1/jobs/{id}/resume` meneruskan resume ke engine hanya jika Master Orchestrator ON; `POST /api/v1/jobs/{id}/cancel` meneruskan permintaan pembatalan dan tetap diizinkan saat Master OFF agar pekerjaan berjalan dapat dihentikan. Worker juga mengunduh MP4 setelah status engine `completed`, menyimpannya pada volume `platform_artifacts`, dan menandai `artifact_available`; file tersedia melalui `GET /api/v1/jobs/{id}/artifact`. Unduhan dibatasi maksimum 2 GiB dan hanya menerima content type video atau octet-stream. Health check container hanya memeriksa proses engine; belum membuktikan alur produksi MP4.
 
+## Pengujian gerbang Master Orchestrator
+
+GitHub Actions menjalankan integration test Go dengan service PostgreSQL 16. Test tersebut membuktikan:
+- Saat Master OFF, pembuatan job produksi ditolak dengan HTTP 409, tidak ada row job yang dibuat, dan engine tidak menerima request generate.
+- Saat Master ON, job produksi dapat dikirim ke engine.
+- Setelah Master diubah OFF, permintaan resume ditolak dengan HTTP 409 dan engine tidak menerima request resume.
+- Cancel tetap dapat diteruskan saat Master OFF sebagai mekanisme emergency stop.
+
+Test ini memverifikasi gerbang database dan perilaku adapter menggunakan engine HTTP stub. Ini bukan pengganti uji Docker atau produksi MP4 nyata.
+
 ## Batas tahap ini
 
 Belum dinyatakan lulus:
-- Sinkronisasi status engine on-demand dan polling background sudah diimplementasikan. Worker juga menyinkronkan MP4 hasil produksi ke volume persisten platform; uji integrasi runtime masih diperlukan.
-- Resume/cancel melalui adapter Go sudah tersedia; uji integrasi runtime masih diperlukan.
-- Pengujian Master OFF terhadap dispatch engine.
-- Uji integrasi runtime dan verifikasi hasil MP4.
+- Build dan jalankan image POC pada Docker lokal.
+- Uji integrasi dengan engine upstream nyata dan verifikasi hasil MP4.
+- Produksi MP4 lokal tanpa provider berbayar dengan Ollama + TTS lokal + FFmpeg.
+- Approval dan upload privat end-to-end.
+- Isolasi multi-channel dan resource baseline.
 - Produksi MP4 nyata dengan Ollama + TTS lokal + FFmpeg.
 - Approval dan upload privat end-to-end.
 - Isolasi multi-channel dan resource baseline.
