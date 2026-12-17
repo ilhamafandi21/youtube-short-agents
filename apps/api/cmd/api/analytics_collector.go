@@ -2,12 +2,9 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log"
 	"net/http"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 )
 
 func (s *server) runAnalyticsCollector(ctx context.Context, interval time.Duration) {
