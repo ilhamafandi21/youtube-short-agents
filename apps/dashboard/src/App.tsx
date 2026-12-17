@@ -63,6 +63,9 @@ export default function App() {
   const [ideaChannelID, setIdeaChannelID] = useState("");
   const [ideaTopic, setIdeaTopic] = useState("");
   const [ideaStyle, setIdeaStyle] = useState("educational");
+  const [ideaLength, setIdeaLength] = useState("medium");
+  const [editingIdeaID, setEditingIdeaID] = useState("");
+  const [editingIdeaTopic, setEditingIdeaTopic] = useState("");
   const [ideasChannelID, setIdeasChannelID] = useState("");
   const [channelIdeas, setChannelIdeas] = useState<ChannelIdea[]>([]);
   const [ideaTopic, setIdeaTopic] = useState("");
@@ -272,6 +275,26 @@ export default function App() {
     }
   }
 
+  async function saveIdeaEdit(idea: Idea) {
+    const topic = editingIdeaTopic.trim();
+    if (!topic || topic.length > 200) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await request("/v1/channels/" + ideaChannelID + "/ideas/" + idea.id, {
+        method: "PATCH",
+        body: JSON.stringify({ topic }),
+      });
+      setIdeas(await request<Idea[]>("/v1/channels/" + ideaChannelID + "/ideas"));
+      setEditingIdeaID("");
+      setEditingIdeaTopic("");
+      setNotice("Ide berhasil diperbarui.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal memperbarui ide");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function generateIdea(idea: Idea) {
     if (!ideaChannelID) return;
     setBusy(true);
@@ -279,7 +302,7 @@ export default function App() {
     try {
       await request("/v1/channels/" + ideaChannelID + "/ideas/" + idea.id + "/generate", {
         method: "POST",
-        body: JSON.stringify({ length: "medium" }),
+        body: JSON.stringify({ length: ideaLength }),
       });
       await refresh();
       setIdeas(await request<Idea[]>("/v1/channels/" + ideaChannelID + "/ideas"));
@@ -654,6 +677,10 @@ export default function App() {
               <select value={ideaStyle} onChange={(e) => setIdeaStyle(e.target.value)}>
                 <option value="educational">Edukasi</option><option value="storytelling">Storytelling</option><option value="list">Listicle</option><option value="documentary">Dokumenter</option>
               </select>
+            </label>            <label>Panjang video
+              <select value={ideaLength} onChange={(e) => setIdeaLength(e.target.value)}>
+                <option value="short">Pendek</option><option value="medium">Menengah</option><option value="long">Panjang</option>
+              </select>
             </label>
             <button className="primary" type="submit" disabled={busy || !ideaChannelID || !ideaTopic.trim()}>Simpan ide</button>
           </form>
@@ -662,7 +689,16 @@ export default function App() {
           <div className="panel-heading"><div><p className="eyebrow">IDEA BACKLOG</p><h2>Ide tersimpan</h2></div><span className="pill queued">{ideas.length} ide</span></div>
           {ideas.length === 0 ? <div className="empty">Belum ada ide pada workspace ini.</div> :
             <div className="job-list">{ideas.map((idea) => <div className="job" key={idea.id}>
-              <div><strong>{idea.topic}</strong><small>{idea.style || "Gaya belum diatur"} · {idea.status || "idea"}</small></div>
+              <div className="idea-entry">
+                {editingIdeaID === idea.id ? <>
+                  <input value={editingIdeaTopic} maxLength={200} onChange={(e) => setEditingIdeaTopic(e.target.value)} aria-label="Edit topik ide" />
+                  <button className="refresh" onClick={() => void saveIdeaEdit(idea)} disabled={busy || !editingIdeaTopic.trim()}>Simpan</button>
+                  <button className="refresh" onClick={() => setEditingIdeaID("")} disabled={busy}>Batal</button>
+                </> : <>
+                  <strong>{idea.topic}</strong><small>{idea.style || "Gaya belum diatur"} · {idea.status || "idea"}</small>
+                  <button className="refresh" onClick={() => { setEditingIdeaID(idea.id); setEditingIdeaTopic(idea.topic); }} disabled={busy}>Edit topik</button>
+                </>}
+              </div>
               <button className="refresh" onClick={() => void generateIdea(idea)} disabled={busy || !status?.orchestrator_enabled || !channels.some((channel) => channel.id === ideaChannelID && channel.status === "active" && channel.engine_workspace_status === "ready")}>Buat video</button>
             </div>)}</div>}
           {!status?.orchestrator_enabled && <small className="hint">Master Orchestrator OFF: ide dapat dilihat, tetapi produksi diblokir.</small>}
