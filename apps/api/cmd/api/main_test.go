@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -35,7 +36,17 @@ func TestMasterOrchestratorDispatchAndResumeGate(t *testing.T) {
 	if _, err := db.Exec(ctx, "TRUNCATE TABLE jobs"); err != nil {
 		t.Fatalf("clear jobs: %v", err)
 	}
-	t.Cleanup(func() { _, _ = db.Exec(context.Background(), "TRUNCATE TABLE jobs") })
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE channels"); err != nil {
+		t.Fatalf("clear channels: %v", err)
+	}
+	var channelID string
+	if err := db.QueryRow(ctx, "INSERT INTO channels (name, status, engine_workspace_id, engine_workspace_status) VALUES ($1,$2,$3,$4) RETURNING id::text", "Test Channel", "active", "test-workspace", "ready").Scan(&channelID); err != nil {
+		t.Fatalf("create test channel: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE jobs")
+		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE channels")
+	})
 
 	var generateCalls, resumeCalls, cancelCalls int
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -73,7 +84,7 @@ func TestMasterOrchestratorDispatchAndResumeGate(t *testing.T) {
 
 	// Master OFF must reject production before an engine request or job insert.
 	setOrchestrator(false)
-	blockedCreate := post(s.createJob, "/api/v1/jobs", `{"kind":"production","input":{"topic":"test topic"}}`)
+	blockedCreate := post(s.createJob, "/api/v1/jobs", fmt.Sprintf(`{"kind":"production","channel_id":"%s","input":{"topic":"test topic"}}`, channelID))
 	if blockedCreate.Code != http.StatusConflict {
 		t.Fatalf("create while OFF returned %d, want %d: %s", blockedCreate.Code, http.StatusConflict, blockedCreate.Body.String())
 	}
@@ -90,7 +101,7 @@ func TestMasterOrchestratorDispatchAndResumeGate(t *testing.T) {
 
 	// Turn ON, dispatch once, then turn OFF and prove resume is blocked.
 	setOrchestrator(true)
-	created := post(s.createJob, "/api/v1/jobs", `{"kind":"production","input":{"topic":"test topic"}}`)
+	created := post(s.createJob, "/api/v1/jobs", fmt.Sprintf(`{"kind":"production","channel_id":"%s","input":{"topic":"test topic"}}`, channelID))
 	if created.Code != http.StatusCreated {
 		t.Fatalf("create while ON returned %d, want %d: %s", created.Code, http.StatusCreated, created.Body.String())
 	}
