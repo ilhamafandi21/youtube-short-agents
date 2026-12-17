@@ -179,6 +179,18 @@ export default function App() {
     }
   }
 
+  async function connectYouTube(channel: Channel) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await request<{ authorization_url: string }>("/v1/channels/" + channel.id + "/oauth/start", { method: "POST" });
+      window.location.assign(result.authorization_url);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal memulai OAuth YouTube");
+      setBusy(false);
+    }
+  }
+
   async function provisionChannel(channel: Channel) {
     setBusy(true);
     setNotice("");
@@ -346,8 +358,8 @@ export default function App() {
           <div className="panel-heading"><div><p className="eyebrow">CHANNEL PORTFOLIO</p><h2>Channel terdaftar</h2></div><span className="pill queued">{channels.length} channel</span></div>
           {channels.length === 0 ? <div className="empty">Belum ada channel terdaftar.</div> :
             <div className="job-list">{channels.map((channel) => <div className="job" key={channel.id}>
-              <div><strong>{channel.name}</strong><small>{channel.niche || "Niche belum diatur"} · {channel.timezone}</small><small>{channel.youtube_channel_id || "YouTube belum dikoneksikan"}</small><small>Engine workspace: {channel.engine_workspace_status}</small></div>
-              <div><span className="pill queued">{channel.status}</span>{channel.engine_workspace_status !== "ready" && <button className="refresh" onClick={() => void provisionChannel(channel)} disabled={busy}>Siapkan engine</button>}{channel.status !== "archived" && <button className="refresh" onClick={() => void changeChannelStatus(channel)} disabled={busy}>{channel.status === "active" ? "Pause" : "Aktifkan"}</button>}</div>
+              <div><strong>{channel.name}</strong><small>{channel.niche || "Niche belum diatur"} · {channel.timezone}</small><small>{channel.youtube_channel_id ? "YouTube terhubung · " + channel.youtube_channel_id : "YouTube belum dikoneksikan"}</small><small>Engine workspace: {channel.engine_workspace_status}</small></div>
+              <div><span className="pill queued">{channel.status}</span>{channel.engine_workspace_status !== "ready" && <button className="refresh" onClick={() => void provisionChannel(channel)} disabled={busy}>Siapkan engine</button>}{channel.engine_workspace_status === "ready" && !channel.youtube_channel_id && <button className="refresh" onClick={() => void connectYouTube(channel)} disabled={busy}>Connect YouTube</button>}{channel.status !== "archived" && <button className="refresh" onClick={() => void changeChannelStatus(channel)} disabled={busy}>{channel.status === "active" ? "Pause" : "Aktifkan"}</button>}</div>
             </div>)}</div>}
         </article>
       </section>
