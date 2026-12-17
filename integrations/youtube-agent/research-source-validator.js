@@ -61,4 +61,20 @@ function sanitizeResearchSources(sources, limit = 30) {
   return [...unique.values()];
 }
 
-module.exports = { isPublicSourceUrl, sanitizeResearchSources };
+function evaluateScriptEvidence(script, sources) {
+  const catalog = Array.isArray(sources) ? sources : [];
+  const allowedUrls = new Set(catalog.map(source => source?.url).filter(Boolean));
+  const claims = Array.isArray(script?.claims) ? script.claims : [];
+  const unverifiedClaimCount = claims.filter(claim => {
+    const urls = Array.isArray(claim?.sourceUrls) ? claim.sourceUrls : [];
+    return urls.length === 0 || urls.some(url => !allowedUrls.has(url));
+  }).length;
+  return {
+    factCheckRequired: claims.length === 0 || unverifiedClaimCount > 0,
+    claimCount: claims.length,
+    unverifiedClaimCount,
+    evidenceCount: catalog.length
+  };
+}
+
+module.exports = { isPublicSourceUrl, sanitizeResearchSources, evaluateScriptEvidence };
