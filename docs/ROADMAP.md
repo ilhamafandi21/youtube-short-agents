@@ -34,7 +34,8 @@
 - [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap diizinkan sebagai emergency stop.
 - [x] Tambahkan build-time patch yang mematikan scheduler internal dan menolak resume melalui endpoint global maupun workspace.
 - [ ] Build image dan verifikasi seluruh jalur scheduler upstream benar-benar menolak resume pada runtime Docker.
-- [ ] Uji produksi MP4 lokal tanpa provider berbayar.
+- [x] Tambahkan service Ollama internal, volume model persisten, dan konfigurasi Qwen3 4B untuk text generation lokal.
+- [ ] Pull model dan uji produksi MP4 nyata pada Docker runtime lokal.
 - [ ] Uji approval, resume, status job, secrets, dan isolasi channel.
 - [ ] Catat resource baseline CPU/RAM/VRAM/disk dan hasil tes.
 
@@ -50,6 +51,7 @@
 - [ ] Riset dan validasi sumber.
 - [ ] Strategi channel, ide, naskah, storyboard.
 - [ ] Visual/audio melalui adapter.
+- [ ] Server TTS lokal Kokoro/Piper dan uji audio narasi end-to-end.
 - [ ] Rendering FFmpeg, quality checks, asset library.
 
 ## Tahap 5 — YouTube
