@@ -528,12 +528,12 @@ replaceExactlyOnce(
         try {
           await this.analyzeVideoPerformance(videoId, { measurementWindow: '7d' });
         } catch (error) {
-          this.logger.warn(`Automatic analytics analysis failed for \${videoId}: \${error.message}`);
+          this.logger.warn('Automatic analytics analysis failed for ' + videoId + ': ' + error.message);
         }
       }
       return videoIds;
     } catch (error) {
-      this.logger.warn(`Automatic recent-video discovery unavailable: \${error.message}`);
+      this.logger.warn('Automatic recent-video discovery unavailable: ' + error.message);
       return [];
     }
   }
