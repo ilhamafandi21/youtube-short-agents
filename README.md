@@ -83,7 +83,10 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Provisioning workspace engine terisolasi per channel; credential store terpisah, approval diwajibkan, scheduler internal tetap pause.
 - [x] Job produksi memilih channel aktif dan semua operasi submit/status/resume/cancel/unduh diarahkan ke workspace channel tersebut.
 - [x] Endpoint provisioning ulang untuk channel yang dibuat sebelum engine tersedia.
-- [ ] OAuth dan koneksi akun YouTube (tahap terpisah).
+- [x] Google OAuth authorization-code flow per channel dengan state sekali pakai dan masa berlaku 10 menit.
+- [x] Scope minimal `youtube.upload` dan `youtube.readonly`; verifikasi channel melalui YouTube Data API.
+- [x] Client secret dan refresh token disimpan pada credential/token store workspace terisolasi, bukan di database platform.
+- [ ] Uji live OAuth dengan Google Cloud Client ID milik operator.
 
 ## Keamanan API — fondasi autentikasi
 
@@ -92,6 +95,18 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Dashboard menyediakan sesi token dan tombol keluar.
 - [x] Unit test middleware autentikasi.
 - [ ] Role/permission scope, audit log, rate limiting, dan TLS untuk deployment publik.
+
+## Setup YouTube OAuth
+
+1. Aktifkan **YouTube Data API v3** pada project Google Cloud.
+2. Konfigurasikan OAuth consent screen dan buat OAuth Client ID bertipe **Web application**.
+3. Tambahkan authorized redirect URI yang persis sama dengan `GOOGLE_OAUTH_REDIRECT_URL`:
+   `http://localhost:3000/api/v1/oauth/google/callback`
+4. Isi `GOOGLE_OAUTH_CLIENT_ID` dan `GOOGLE_OAUTH_CLIENT_SECRET` pada file `.env`.
+5. Pastikan engine POC aktif dan channel sudah memiliki status engine workspace `ready`.
+6. Buka dashboard, pilih **Connect YouTube** pada channel yang ingin dihubungkan, lalu selesaikan consent Google.
+
+OAuth hanya meminta scope upload dan read-only. State callback bersifat sekali pakai dan kedaluwarsa dalam 10 menit. Access/refresh token dikirim langsung ke endpoint internal engine dan disimpan pada token store workspace channel dengan permission file owner-only; token tidak disimpan dalam tabel platform. Untuk VPS, ubah redirect URI ke alamat HTTPS publik yang persis didaftarkan pada Google Cloud.
 
 ## Yang tersedia pada Tahap 1
 
