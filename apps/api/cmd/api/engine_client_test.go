@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -58,3 +59,34 @@ func TestPlatformJobStatus(t *testing.T) {
 		}
 	}
 }
+
+func TestEngineClientJobActions(t *testing.T) {
+	seen := map[string]bool{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-api-key") != "test-secret" || r.Header.Get("x-workspace-id") != "default" {
+			t.Errorf("missing engine authentication/workspace headers")
+		}
+		if r.Method != http.MethodPost { t.Errorf("method = %s, want POST", r.Method) }
+		if r.URL.Path == "/api/jobs/job-1/resume" {
+			var body map[string]string
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Errorf("decode resume body: %v", err) }
+			if body["stage"] != "script" { t.Errorf("resume stage = %q, want script", body["stage"]) }
+			seen["resume"] = true
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte(`{"success":true,"result":{"status":"queued"}}`))
+			return
+		}
+		if r.URL.Path == "/api/jobs/job-1/cancel" {
+			seen["cancel"] = true
+			_, _ = w.Write([]byte(`{"success":true,"result":{"cancelRequested":true}}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+	client := newEngineClient(server.URL, "test-secret")
+	if err := client.resume(context.Background(), "job-1", "script"); err != nil { t.Fatalf("resume() error = %v", err) }
+	if err := client.cancel(context.Background(), "job-1", "stop"); err != nil { t.Fatalf("cancel() error = %v", err) }
+	if !seen["resume"] || !seen["cancel"] { t.Fatalf("actions not received: %#v", seen) }
+}
+
