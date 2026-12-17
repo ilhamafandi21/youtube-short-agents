@@ -30,6 +30,7 @@ func (s *server) storeChannelAnalyticsSnapshot(r *http.Request, channelID string
 	var payload struct {
 		Success bool `json:"success"`
 		Result struct {
+			FetchedAt string `json:"fetchedAt"`
 			Available bool `json:"available"`
 			Channel struct {
 				Subscribers *int64 `json:"subscribers"`
@@ -53,6 +54,13 @@ func (s *server) storeChannelAnalyticsSnapshot(r *http.Request, channelID string
 	}
 	if !payload.Success || !payload.Result.Available {
 		return nil
+	}
+	if payload.Result.FetchedAt != "" {
+		var exists bool
+		if err := s.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT 1 FROM channel_analytics_snapshots WHERE channel_id=$1 AND source->'result'->>'fetchedAt'=$2)", channelID, payload.Result.FetchedAt).Scan(&exists); err != nil {
+			return err
+		}
+		if exists { return nil }
 	}
 	_, err := s.db.Exec(r.Context(), `INSERT INTO channel_analytics_snapshots
 		(channel_id, channel_views, subscribers, subscribers_hidden, video_count,
