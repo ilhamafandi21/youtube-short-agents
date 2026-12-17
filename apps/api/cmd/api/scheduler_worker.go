@@ -109,7 +109,7 @@ func (s *server) dispatchDueSchedules(ctx context.Context) error {
 		if _, err := tx.Exec(ctx, "UPDATE jobs SET status='dispatched', input=$1::jsonb WHERE id=$2", string(updatedInput), platformJobID); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE schedules SET last_run_at=NOW(), next_run_at=NOW()+($1 * INTERVAL '1 minute'),
+		if _, err := tx.Exec(ctx, `UPDATE schedules SET last_run_at=NOW(), next_run_at=NOW()+make_interval(mins => $1),
 			last_job_id=$2, last_error=NULL, updated_at=NOW() WHERE id=$3`,
 			item.IntervalMinutes, platformJobID, item.ID); err != nil {
 			return err
@@ -120,7 +120,7 @@ func (s *server) dispatchDueSchedules(ctx context.Context) error {
 
 func (s *server) deferSchedule(ctx context.Context, tx pgx.Tx, item dueSchedule, reason string) error {
 	_, err := tx.Exec(ctx, `UPDATE schedules SET last_run_at=NOW(),
-		next_run_at=NOW()+($1 * INTERVAL '1 minute'), last_error=$2, updated_at=NOW()
+		next_run_at=NOW()+make_interval(mins => $1), last_error=$2, updated_at=NOW()
 		WHERE id=$3`, item.IntervalMinutes, reason, item.ID)
 	return err
 }
