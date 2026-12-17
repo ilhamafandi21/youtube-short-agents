@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isPublicSourceUrl, sanitizeResearchSources } = require('./research-source-validator');
+const { isPublicSourceUrl, sanitizeResearchSources, evaluateScriptEvidence } = require('./research-source-validator');
 
 test('accepts HTTPS public sources', () => {
   assert.equal(isPublicSourceUrl('https://www.youtube.com/watch?v=abc123'), true);
@@ -36,4 +36,18 @@ test('sanitizes, deduplicates, and caps source catalog entries', () => {
   assert.equal(result[0].title, 'Valid source');
   assert.equal(result[0].publishedAt, '2026-12-01T00:00:00.000Z');
   assert.equal(result[1].publishedAt, null);
+});
+
+test('requires human fact-check when claims are missing or unsupported', () => {
+  const sources = [{ url: 'https://example.org/fact', title: 'Fact', publisher: 'Publisher' }];
+  const verified = evaluateScriptEvidence({ claims: [{ text: 'Claim', sourceUrls: ['https://example.org/fact'] }] }, sources);
+  assert.equal(verified.factCheckRequired, false);
+  assert.equal(verified.unverifiedClaimCount, 0);
+
+  const unsupported = evaluateScriptEvidence({ claims: [{ text: 'Unsupported', sourceUrls: ['https://evil.example/fake'] }] }, sources);
+  assert.equal(unsupported.factCheckRequired, true);
+  assert.equal(unsupported.unverifiedClaimCount, 1);
+
+  const noClaims = evaluateScriptEvidence({ claims: [] }, sources);
+  assert.equal(noClaims.factCheckRequired, true);
 });
