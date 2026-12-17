@@ -96,6 +96,7 @@ func main() {
 	mux.HandleFunc("GET /api/v1/channels", s.listChannels)
 	mux.HandleFunc("POST /api/v1/channels", s.createChannel)
 	mux.HandleFunc("PUT /api/v1/channels/{id}", s.updateChannel)
+	mux.HandleFunc("POST /api/v1/channels/{id}/provision", s.provisionChannel)
 	mux.HandleFunc("GET /api/v1/jobs", s.listJobs)
 	mux.HandleFunc("GET /api/v1/jobs/{id}", s.getJob)
 	mux.HandleFunc("GET /api/v1/jobs/{id}/artifact", s.getJobArtifact)
