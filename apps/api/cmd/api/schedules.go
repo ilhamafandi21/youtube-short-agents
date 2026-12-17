@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -85,8 +86,8 @@ func (s *server) createSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	request.Input["length"] = "short"
-	if strings.TrimSpace(stringValue(request.Input, "topic")) == "" {
-		writeError(w, http.StatusBadRequest, "input.topic wajib diisi")
+	if strings.TrimSpace(stringValue(request.Input, "topic")) == "" && !s.channelAutoResearchEnabled(r.Context(), request.ChannelID) {
+		writeError(w, http.StatusBadRequest, "input.topic wajib diisi kecuali auto_research aktif pada channel")
 		return
 	}
 	var channelStatus, workspaceStatus string
@@ -143,8 +144,13 @@ func (s *server) updateSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	request.Input["length"] = "short"
-	if strings.TrimSpace(stringValue(request.Input, "topic")) == "" {
-		writeError(w, http.StatusBadRequest, "input.topic wajib diisi")
+	var channelID string
+	if err := s.db.QueryRow(r.Context(), "SELECT channel_id::text FROM schedules WHERE id=$1", r.PathValue("id")).Scan(&channelID); err != nil {
+		writeError(w, http.StatusNotFound, "jadwal tidak ditemukan")
+		return
+	}
+	if strings.TrimSpace(stringValue(request.Input, "topic")) == "" && !s.channelAutoResearchEnabled(r.Context(), channelID) {
+		writeError(w, http.StatusBadRequest, "input.topic wajib diisi kecuali auto_research aktif pada channel")
 		return
 	}
 	raw, err := json.Marshal(request.Input)
@@ -191,4 +197,10 @@ func (s *server) getSchedule(r *http.Request, id string) (scheduleRecord, error)
 	if lastRun.Valid { item.LastRunAt = &lastRun.Time }
 	if lastJob.Valid { item.LastJobID = &lastJob.String }
 	return item, nil
+}
+
+func (s *server) channelAutoResearchEnabled(ctx context.Context, channelID string) bool {
+	var enabled bool
+	err := s.db.QueryRow(ctx, `SELECT enabled AND auto_research FROM channel_automation_policies WHERE channel_id=$1`, channelID).Scan(&enabled)
+	return err == nil && enabled
 }
