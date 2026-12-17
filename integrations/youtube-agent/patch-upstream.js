@@ -38,13 +38,13 @@ replaceExactlyOnce(
   `      const channelStrategy = await this.db.getChannelStrategy() || {};
       const job = await this.startGenerationJob({
         topic: idea.topic,
-        style: idea.style || channelStrategy.defaultFormat,
-        length: req.body?.length || channelStrategy.defaultLength || 'medium',
+        style: idea.style || channelStrategy.default_format,
+        length: req.body?.length || channelStrategy.default_length || 'medium',
         source: 'idea',
         strategyContext: {
           objective: channelStrategy.objective,
           audience: channelStrategy.audience,
-          valueProposition: channelStrategy.valueProposition,
+          valueProposition: channelStrategy.value_proposition,
           constraints: channelStrategy.constraints,
           pillar: channelStrategy.contentPillars?.[0] || null
         }
@@ -155,7 +155,7 @@ const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
 const workspaceManager = fs.readFileSync(path.join(root, 'utils/channel-workspace-manager.js'), 'utf8');
-if (!upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') ||
+if (!upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') ||
     !scheduler.includes('this.isEnabled = false;') ||
     !scheduler.includes('Internal scheduler resume is disabled') ||
     !workspaceRoutes.includes('Internal scheduler is disabled; use the platform Master Orchestrator') ||
