@@ -42,6 +42,32 @@ replaceExactlyOnce(
 );
 
 replaceExactlyOnce(
+  'utils/ai-video-generator.js',
+  'scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black',
+  'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black'
+);
+replaceExactlyOnce(
+  'utils/ai-video-generator.js',
+  '      await page.setViewportSize({ width: 1920, height: 1080 });',
+  '      await page.setViewportSize({ width: 1080, height: 1920 });'
+);
+replaceExactlyOnce(
+  'utils/ai-video-generator.js',
+  '            width: 1920px;\n            height: 1080px;',
+  '            width: 1080px;\n            height: 1920px;'
+);
+replaceExactlyOnce(
+  'utils/ai-video-generator.js',
+  '    let width = 1920;\n    let height = 1080;',
+  '    let width = 1080;\n    let height = 1920;'
+);
+replaceExactlyOnce(
+  'agents/production-management-agent.js',
+  "        resolution: '1920x1080',",
+  "        resolution: '1080x1920',"
+);
+
+replaceExactlyOnce(
   'schedules/daily-automation.js',
   '    this.scheduledTasks = new Map();\n    this.isEnabled = true;',
   '    this.scheduledTasks = new Map();\n    this.isEnabled = false;'
@@ -223,7 +249,9 @@ const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
 const workspaceManager = fs.readFileSync(path.join(root, 'utils/channel-workspace-manager.js'), 'utf8');
-if (!upstreamIndex.includes('sanitizeResearchSources') || !upstreamIndex.includes('evaluateScriptEvidence') || !upstreamIndex.includes('factCheckRequired') || !upstreamIndex.includes('validatedSourceCatalog') || !upstreamIndex.includes('researchAndPlanChannel') || !upstreamIndex.includes("'research', 5") || !upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') || !upstreamIndex.includes("short: '1-3 minutes'") ||
+const videoGenerator = fs.readFileSync(path.join(root, 'utils/ai-video-generator.js'), 'utf8');
+const productionManager = fs.readFileSync(path.join(root, 'agents/production-management-agent.js'), 'utf8');
+if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('width: 1080, height: 1920') || !productionManager.includes("resolution: '1080x1920'") || !upstreamIndex.includes('sanitizeResearchSources') || !upstreamIndex.includes('evaluateScriptEvidence') || !upstreamIndex.includes('factCheckRequired') || !upstreamIndex.includes('validatedSourceCatalog') || !upstreamIndex.includes('researchAndPlanChannel') || !upstreamIndex.includes("'research', 5") || !upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') || !upstreamIndex.includes("short: '1-3 minutes'") ||
     !scheduler.includes('this.isEnabled = false;') ||
     !scheduler.includes('Internal scheduler resume is disabled') ||
     !workspaceRoutes.includes('Internal scheduler is disabled; use the platform Master Orchestrator') ||
@@ -232,4 +260,4 @@ if (!upstreamIndex.includes('sanitizeResearchSources') || !upstreamIndex.include
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
-console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, and channel strategy context for idea generation.');
+console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation.');
