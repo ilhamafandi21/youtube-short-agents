@@ -99,6 +99,8 @@
 - [x] Adapter API analytics read-only per channel melalui workspace engine.
 - [x] Dashboard untuk memuat dan me-refresh snapshot analytics channel.
 - [x] Normalisasi snapshot metrik channel dan penyimpanan riwayat di PostgreSQL.
-- [ ] KPI agregat, metrik video-level, grafik time series, dan tren.
+- [x] KPI ringkas per channel (total views, subscribers, jumlah video, views 28 hari) dengan perubahan terhadap snapshot sebelumnya.
+- [x] Grafik time series untuk total views, subscribers, dan views 28 hari berdasarkan riwayat snapshot tersimpan.
+- [ ] KPI agregat lintas channel, metrik video-level, eksperimen jadwal dan format, serta feedback performa ke strategi.
 - [ ] Eksperimen jadwal dan format.
 - [ ] Umpan balik performa ke strategi dan scheduler.
