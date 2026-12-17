@@ -42,7 +42,7 @@ func TestChannelAutomationPolicyDefaultsAndValidation(t *testing.T) {
 		t.Fatalf("get default policy returned %d: %s", getRec.Code, getRec.Body.String())
 	}
 	if defaults.Enabled || !defaults.AutoResearch || !defaults.AutoGenerate || !defaults.AutoPublish ||
-		defaults.PublishPrivacy != "private" || defaults.MaxDailyUploads != 3 || !defaults.RequireFactCheck {
+		defaults.PublishPrivacy != "private" || defaults.MaxDailyUploads != 3 || !defaults.RequireFactCheck || defaults.AllowAIGeneratedMedia {
 		t.Fatalf("unexpected safe autonomous defaults: %#v", defaults)
 	}
 	invalidReq := httptest.NewRequest(http.MethodPut, "/api/v1/channels/"+channelID+"/automation-policy",
@@ -62,7 +62,7 @@ func TestChannelAutomationPolicyDefaultsAndValidation(t *testing.T) {
 		t.Fatalf("disabling fact-check with auto-publish returned %d: %s", unsafeRec.Code, unsafeRec.Body.String())
 	}
 	putReq := httptest.NewRequest(http.MethodPut, "/api/v1/channels/"+channelID+"/automation-policy",
-		bytes.NewBufferString(`{"enabled":true,"auto_research":true,"auto_generate":true,"auto_publish":true,"publish_privacy":"private","max_daily_uploads":5,"require_fact_check":true}`))
+		bytes.NewBufferString(`{"enabled":true,"auto_research":true,"auto_generate":true,"auto_publish":true,"publish_privacy":"private","max_daily_uploads":5,"require_fact_check":true,"allow_ai_generated_media":true}`))
 	putReq.SetPathValue("id", channelID)
 	putRec := httptest.NewRecorder()
 	s.updateChannelAutomationPolicy(putRec, putReq)
@@ -71,7 +71,7 @@ func TestChannelAutomationPolicyDefaultsAndValidation(t *testing.T) {
 	}
 	var saved channelAutomationPolicy
 	if err := json.Unmarshal(putRec.Body.Bytes(), &saved); err != nil { t.Fatalf("decode saved policy: %v", err) }
-	if !saved.Enabled || !saved.AutoPublish || saved.PublishPrivacy != "private" || saved.MaxDailyUploads != 5 {
+	if !saved.Enabled || !saved.AutoPublish || saved.PublishPrivacy != "private" || saved.MaxDailyUploads != 5 || !saved.AllowAIGeneratedMedia {
 		t.Fatalf("saved policy mismatch: %#v", saved)
 	}
 	publicReq := httptest.NewRequest(http.MethodPut, "/api/v1/channels/"+channelID+"/automation-policy",
