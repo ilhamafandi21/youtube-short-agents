@@ -80,7 +80,7 @@ func (s *server) collectChannelAnalytics(ctx context.Context, channelID, workspa
 	if err := s.storeChannelAnalyticsSnapshot(req, channelID, channelPayload); err != nil {
 		log.Printf("simpan analytics channel gagal untuk %s: %v", channelID, err)
 	}
-	videoPayload, err := s.engine.getWorkspaceVideoAnalytics(ctx, workspaceID)
+	videoPayload, err := s.engine.getWorkspaceVideoAnalytics(ctx, workspaceID, true)
 	if err != nil {
 		log.Printf("analytics video gagal untuk %s: %v", channelID, err)
 		return
