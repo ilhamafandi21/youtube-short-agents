@@ -119,8 +119,8 @@ func (s *server) dispatchDueSchedules(ctx context.Context) error {
 }
 
 func (s *server) deferSchedule(ctx context.Context, tx pgx.Tx, item dueSchedule, reason string) error {
-	_, err := tx.Exec(ctx, `UPDATE schedules SET last_run_at=NOW(),
-		next_run_at=NOW()+make_interval(mins => $1), last_error=$2, updated_at=NOW()
+	_, err := tx.Exec(ctx, `UPDATE schedules SET next_run_at=NOW()+make_interval(mins => $1),
+		last_error=$2, updated_at=NOW()
 		WHERE id=$3`, item.IntervalMinutes, reason, item.ID)
 	return err
 }
