@@ -75,14 +75,18 @@ func (s *server) syncEngineStatus(ctx context.Context, platformJobID, engineJobI
 	if err != nil { return engineJobStatus{}, "", err }
 	mapped, ok := platformJobStatus(status.Status, status.CancelRequested)
 	if !ok { return status, "", nil }
-	patch, err := json.Marshal(map[string]any{
+	patchValues := map[string]any{
 		"engine_status": status.Status,
 		"engine_stage": status.Stage,
 		"engine_progress": status.Progress,
 		"engine_title": status.Title,
 		"engine_error": status.Error,
 		"cancel_requested": status.CancelRequested,
-	})
+	}
+	if status.ProductionID != "" {
+		patchValues["production_id"] = status.ProductionID
+	}
+	patch, err := json.Marshal(patchValues)
 	if err != nil { return engineJobStatus{}, "", err }
 	_, err = s.db.Exec(ctx,
 		"UPDATE jobs SET status=$1, input=input || $2::jsonb WHERE id=$3",
