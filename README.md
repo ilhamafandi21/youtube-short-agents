@@ -95,7 +95,7 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Generate job produksi dari ide melalui Go Control Plane; Master OFF memblokir generate.
 - [x] Strategi channel draft diteruskan ke tahap strategy pipeline saat generate dari ide.
 - [x] Produksi dipatok ke format Shorts 1–3 menit; API menolak durasi long-form.
-- [x] Dashboard backlog ide per channel dengan edit topik dan pemilihan panjang produksi.
+- [x] Dashboard backlog ide per channel dengan edit topik dan panjang produksi terkunci pada Shorts 1–3 menit.
 - [x] API dan dashboard konfigurasi strategi channel (objective, audience, content pillars, cadence, format, KPI) disimpan sebagai draft.
 - [x] Autonomous operator start tidak diekspos; dispatch otomatis tetap melalui Go Master Orchestrator.
 
