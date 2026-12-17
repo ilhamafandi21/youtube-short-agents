@@ -13,10 +13,12 @@ func TestAutonomousContentPublishable(t *testing.T) {
 		unverified int
 		wantErr bool
 	}{
-		{"approved and sourced", `{"review_status":"approved","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`, true, false, 0, false},
-		{"needs review", `{"review_status":"needs_review","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`, false, false, 0, false},
-		{"fact check required", `{"review_status":"approved","script":{"factCheckRequired":true,"unverifiedClaimCount":1}}`, true, true, 1, false},
-		{"camel status", `{"reviewStatus":"approved","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`, true, false, 0, false},
+		{"approved and sourced", `{"status":"ready","review_status":"approved","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`, true, false, 0, false},
+		{"needs review", `{"status":"ready","review_status":"needs_review","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`, false, false, 0, false},
+		{"fact check required", `{"status":"ready","review_status":"approved","script":{"factCheckRequired":true,"unverifiedClaimCount":1}}`, true, true, 1, false},
+		{"camel status", `{"status":"ready","reviewStatus":"approved","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`, true, false, 0, false},
+		{"simulated assets", `{"status":"simulated","review_status":"approved","assets":{"finalVideo":{"simulated":true}},"script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`, false, false, 0, false},
+		{"missing production status", `{"review_status":"approved","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`, false, false, 0, false},
 		{"invalid json", `{"review_status":`, false, false, 0, true},
 	}
 	for _, test := range tests {
