@@ -25,13 +25,13 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Integration test untuk default policy, validasi privacy, dan penyimpanan policy ditambahkan; CI untuk commit ini belum dijalankan.
 - [x] Worker autonomous publishing dipanggil setelah job selesai dan artefak tersinkron; hanya mempublikasikan bundle yang sudah `review_status=approved`, lolos evidence gate, channel aktif/terhubung, Master ON, dan daily cap belum tercapai.
 - [x] Upload di-reserve sebelum side effect; hasil tidak pasti masuk `reconciliation_required` dan tidak di-retry otomatis untuk mencegah duplikasi.
-- [x] Konten yang belum approved atau memiliki klaim yang butuh fact-check masuk `blocked_review`, bukan dipaksa publish.
+- [x] Konten yang belum `ready`/approved, masih `simulated`, atau memiliki klaim yang butuh fact-check masuk `blocked_review`; placeholder MP4 tidak dapat lolos autonomous publisher.
 - [ ] Retry/recovery aman untuk kegagalan sebelum side effect, audit trail terstruktur, dan rekonsiliasi otomatis masih belum selesai.
 - [ ] Hak media/rights confirmation perlu automatic verifier yang nyata sebelum jalur publishing bisa dianggap sepenuhnya hands-off; gate tidak boleh dilewati hanya demi auto-upload.
 - [ ] Autonomous cadence yang mengatur jumlah produksi berdasarkan kapasitas channel, quota, dan hasil analytics belum selesai.
 - [x] Go integration tests dan `go vet` lulus pada commit implementasi terbaru; dashboard build, Python compile, dan engine patch check juga lulus.
 - [ ] Engine runtime Docker build/health verification untuk patch privacy masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
-- [x] Adaptive cadence otomatis: membandingkan median performance score pada dua reporting window setara, minimal 3 video yang sama; mengubah interval +/-30 menit dalam rentang 2 jam–30 hari dan mencatat audit history. Master OFF atau data tidak cukup tidak mengubah jadwal.
+- [x] Adaptive cadence otomatis: membandingkan median performance score pada dua reporting window setara, minimal 3 video yang sama; mengubah interval +/-30 menit dalam rentang 2 jam–30 hari dan mencatat audit history. Dashboard menampilkan riwayat perubahan; Master OFF atau data tidak cukup tidak mengubah jadwal.
 - [ ] Analytics feedback yang mengubah strategi konten/topik berdasarkan bukti, live OAuth, dan verifikasi upload nyata masih harus diselesaikan.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
