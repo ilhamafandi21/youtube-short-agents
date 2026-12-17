@@ -25,7 +25,7 @@ func TestEngineClientGetStatus(t *testing.T) {
 			t.Fatalf("x-workspace-id = %q, want default", got)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":"engine-job-123","status":"running","stage":"rendering","progress":42,"title":"Demo","error":null}`))
+		_, _ = w.Write([]byte(`{"id":"engine-job-123","status":"running","stage":"rendering","progress":42,"title":"Demo","error":null,"cancelRequested":true,"production_id":"production-789"}`))
 	}))
 	defer server.Close()
 
@@ -36,6 +36,9 @@ func TestEngineClientGetStatus(t *testing.T) {
 	}
 	if got.Status != "running" || got.Stage != "rendering" || got.Progress == nil || *got.Progress != 42 || got.Title != "Demo" {
 		t.Fatalf("unexpected status payload: %#v", got)
+	}
+	if !got.CancelRequested || got.ProductionID != "production-789" {
+		t.Fatalf("cancel/production fields not decoded from upstream response: %#v", got)
 	}
 }
 
