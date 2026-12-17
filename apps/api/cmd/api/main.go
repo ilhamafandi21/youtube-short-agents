@@ -153,6 +153,7 @@ func main() {
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics", s.getChannelAnalytics)
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics/videos", s.getChannelVideoAnalytics)
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics/videos/history", s.getChannelVideoAnalyticsHistory)
+	mux.HandleFunc("GET /api/v1/channels/{id}/automation/cadence/history", s.getAdaptiveCadenceHistory)
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics/history", s.getChannelAnalyticsHistory)
 	mux.HandleFunc("GET /api/v1/channels/{id}/strategy", s.getChannelStrategy)
 	mux.HandleFunc("GET /api/v1/channels/{id}/automation-policy", s.getChannelAutomationPolicy)
