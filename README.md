@@ -16,6 +16,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Scheduler hanya dispatch ketika policy channel aktif dan `auto_generate=true`; metadata research/publish, privacy, batas harian, dan fact-check diteruskan ke job.
 - [x] Daily upload cap diperiksa sebelum dispatch job yang akan auto-publish.
 - [x] Jadwal dapat dibuat tanpa topik manual ketika auto_research channel aktif; engine menjalankan research/plan dan memilih topik hasil riset.
+- [x] Analytics collector berjalan otomatis tiap 6 jam (dapat dikonfigurasi), hanya untuk channel aktif dengan policy enabled dan Master ON; snapshot channel dan video disimpan ke PostgreSQL.
 - [x] Dashboard mendukung jadwal auto-topic dengan mengosongkan field topik.
 - [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
 - [x] CI dashboard build sukses; Go integration test sempat menemukan satu fixture cleanup yang belum ikut mengosongkan tabel policy dan sudah diperbaiki. CI terbaru sedang berjalan.
@@ -26,7 +27,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [ ] Retry/recovery aman untuk kegagalan sebelum side effect, audit trail terstruktur, dan rekonsiliasi otomatis masih belum selesai.
 - [ ] Autonomous cadence yang mengatur jumlah produksi berdasarkan kapasitas channel, quota, dan hasil analytics belum selesai.
 - [ ] CI untuk worker autonomous publishing terbaru sedang berjalan; jangan anggap upload end-to-end terverifikasi sebelum CI dan live OAuth test selesai.
-- [ ] Analytics feedback loop, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
+- [ ] Analytics feedback loop yang benar-benar mengubah strategi/cadence berdasarkan hasil aktual, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
 
