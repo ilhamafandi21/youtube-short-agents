@@ -40,7 +40,7 @@ The pinned engine's current analytics agent returns a limited set of recent top-
 - Evaluate topic, hook, duration, format, and audience signals only where the required YouTube metrics are available and comparable.
 - Feed validated insights into channel strategy and idea selection using bounded, reversible policy changes with an audit trail.
 - Add quota-aware scheduling, provider retry/backoff, dead-letter handling, and operational alerting.
-- Implement automated media-rights/provenance verification. Publishing must remain blocked when asset rights cannot be established.
+- Media provenance is now captured by the pinned engine and checked by the publisher: Pexels/Pixabay stock license metadata, or AI provider/model metadata with explicit per-channel consent. Unknown/simulated assets remain blocked.
 - Verify live OAuth, real analytics collection, and upload behavior using an operator-controlled test channel.
 
 ## Acceptance criteria
