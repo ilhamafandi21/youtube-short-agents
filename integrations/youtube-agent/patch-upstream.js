@@ -488,6 +488,64 @@ replaceExactlyOnce(
         });`
 );
 
+
+replaceExactlyOnce(
+  'agents/analytics-optimization-agent.js',
+  \`    this.performanceData = new Map();
+    this.learning = new ChannelLearningEngine(db);\`,
+  \`    this.performanceData = new Map();
+    this.lastDiscoveryAt = 0;
+    this.lastDiscoveryVideoIds = [];
+    this.learning = new ChannelLearningEngine(db);\`
+);
+
+replaceExactlyOnce(
+  'agents/analytics-optimization-agent.js',
+  \`  async getRecentAnalytics(days = 7) {
+    const recentReports = Array.from(this.performanceData.values())\`,
+  \`  async discoverAndAnalyzeRecentVideos(limit = 5) {
+    if (!this.youtube || !this.youtube.channels?.list || !this.youtube.playlistItems?.list) return [];
+    const now = Date.now();
+    if (now - this.lastDiscoveryAt < 6 * 60 * 60 * 1000) return this.lastDiscoveryVideoIds;
+    this.lastDiscoveryAt = now;
+    try {
+      const channelResponse = await this.youtube.channels.list({ part: 'contentDetails', mine: true });
+      const uploadsPlaylistId = channelResponse.data.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+      if (!uploadsPlaylistId) return [];
+      const playlistResponse = await this.youtube.playlistItems.list({
+        part: 'snippet,contentDetails',
+        playlistId: uploadsPlaylistId,
+        maxResults: Math.max(1, Math.min(10, Number(limit) || 5))
+      });
+      const videoIds = [...new Set((playlistResponse.data.items || [])
+        .map(item => item.contentDetails?.videoId || item.snippet?.resourceId?.videoId)
+        .filter(Boolean))].slice(0, Math.max(1, Math.min(10, Number(limit) || 5)));
+      this.lastDiscoveryVideoIds = videoIds;
+      for (const videoId of videoIds) {
+        const existing = this.performanceData.get(videoId);
+        const analyzedAt = existing?.analyzedAt ? new Date(existing.analyzedAt).getTime() : 0;
+        if (analyzedAt && now - analyzedAt < 24 * 60 * 60 * 1000) continue;
+        try {
+          await this.analyzeVideoPerformance(videoId, { measurementWindow: '7d' });
+        } catch (error) {
+          this.logger.warn(\`Automatic analytics analysis failed for \${videoId}: \${error.message}\`);
+        }
+      }
+      return videoIds;
+    } catch (error) {
+      this.logger.warn(\`Automatic recent-video discovery unavailable: \${error.message}\`);
+      return [];
+    }
+  }
+
+  async getRecentAnalytics(days = 7) {
+    const autonomousLearningEnabled = this.db.getSetting
+      ? (await this.db.getSetting('allow_autonomous_learning')) === 'true'
+      : false;
+    if (autonomousLearningEnabled) await this.discoverAndAnalyzeRecentVideos(5);
+    const recentReports = Array.from(this.performanceData.values())\`
+);
+
 const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
@@ -496,6 +554,7 @@ const publishingScheduling = fs.readFileSync(path.join(root, 'agents/publishing-
 const videoGenerator = fs.readFileSync(path.join(root, 'utils/ai-video-generator.js'), 'utf8');
 const productionManager = fs.readFileSync(path.join(root, 'agents/production-management-agent.js'), 'utf8');
 const contentStrategy = fs.readFileSync(path.join(root, 'agents/content-strategy-agent.js'), 'utf8');
+const analyticsAgent = fs.readFileSync(path.join(root, 'agents/analytics-optimization-agent.js'), 'utf8');
 if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('width: 1080, height: 1920') || !productionManager.includes("resolution: '1080x1920'") || !upstreamIndex.includes('sanitizeResearchSources') || !upstreamIndex.includes('evaluateScriptEvidence') || !upstreamIndex.includes('factCheckRequired') || !upstreamIndex.includes('validatedSourceCatalog') || !upstreamIndex.includes('researchAndPlanChannel') || !upstreamIndex.includes("'research', 5") || !upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') || !upstreamIndex.includes("short: '1-3 minutes'") ||
     !scheduler.includes('this.isEnabled = false;') ||
     !scheduler.includes('Internal scheduler resume is disabled') ||
@@ -508,6 +567,7 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceRoutes.includes('allow_autonomous_learning') ||
     !contentStrategy.includes('allow_autonomous_learning') ||
     !contentStrategy.includes('reviewLearningRecommendation') ||
+    !analyticsAgent.includes('discoverAndAnalyzeRecentVideos') ||
     !upstreamIndex.includes('learning: report.learningSnapshot || null') ||
     !productionManager.includes('productionData.mediaProvenance') ||
     !videoGenerator.includes('lastGeneratedAssets.push') ||
