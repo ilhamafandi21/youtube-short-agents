@@ -50,6 +50,9 @@
 - [ ] Log terstruktur, metrics, audit trail, dan notifikasi.
 
 - [x] Dashboard jadwal per channel: create, pause/aktifkan, delete, dan next-run display.
+- [x] Integration test PostgreSQL untuk CRUD jadwal dan batas interval.
+- [x] Integration test worker: Master OFF memblokir dispatch; Master ON mengirim job satu kali ke workspace channel.
+- [x] Jadwal channel nonaktif ditunda dan tidak mengubah waktu eksekusi terakhir.
 
 ## Tahap 3C — Channel registry
 - [x] Tabel channel dengan metadata nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status.
