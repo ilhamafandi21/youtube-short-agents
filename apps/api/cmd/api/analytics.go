@@ -1,7 +1,11 @@
 package main
 
 import (
+	"database/sql"
+	"encoding/json"
 	"net/http"
+	"strconv"
+	"time"
 	"strings"
 )
 
@@ -24,6 +28,10 @@ func (s *server) getChannelAnalytics(w http.ResponseWriter, r *http.Request) {
 	result, err := s.engine.getWorkspaceChannelAnalytics(r.Context(), workspaceID, refresh)
 	if err != nil {
 		writeError(w, http.StatusBadGateway, "gagal mengambil analytics channel dari YouTube")
+		return
+	}
+	if err := s.storeChannelAnalyticsSnapshot(r, r.PathValue("id"), result); err != nil {
+		writeError(w, http.StatusInternalServerError, "analytics berhasil diambil tetapi gagal disimpan sebagai snapshot")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
