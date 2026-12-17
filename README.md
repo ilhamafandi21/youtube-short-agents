@@ -2,7 +2,7 @@
 
 Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **free-first**, modular, dapat dijalankan lokal melalui Docker, dan nantinya mendukung beberapa channel serta beberapa paket orchestrator.
 
-> **Status:** Tahap 3 — Go API sudah dapat mengirim job produksi ke engine POC dan menyinkronkan status job. Integration test PostgreSQL untuk gerbang Master OFF lulus di CI. Docker build dan smoke test container CI sudah lulus untuk health serta endpoint resume global. Verifikasi endpoint resume per-workspace sedang dijalankan di CI.
+> **Status:** Tahap 3 — Go API sudah dapat mengirim job produksi ke engine POC dan menyinkronkan status job. Integration test PostgreSQL untuk gerbang Master OFF lulus di CI. Docker build dan smoke test container CI sudah lulus untuk health serta endpoint resume global. CI seluruh job lulus, termasuk build container dan verifikasi endpoint resume global serta per-workspace.
 
 ## Tujuan
 
@@ -67,7 +67,7 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] Implementasikan sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
 - [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap tersedia sebagai emergency stop.
 - [x] CI build Docker, memeriksa health, dan memverifikasi endpoint resume scheduler global ditolak HTTP 403.
-- [ ] Verifikasi runtime endpoint resume scheduler per-workspace (CI sedang berjalan).
+- [x] CI membangun container dan memverifikasi endpoint resume scheduler global serta per-workspace ditolak HTTP 403.
 - [ ] Produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
 
