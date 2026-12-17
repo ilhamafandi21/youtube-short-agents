@@ -85,7 +85,6 @@ services:
       PORT: 3456
       API_KEY: ${YOUTUBE_AGENT_API_KEY:-}
       ALLOW_UNAUTHENTICATED_NETWORK: "0"
-      AUTOMATION_START_PAUSED: "true"
       DEFAULT_PRIVACY_STATUS: private
       VIDEO_PROVIDER: slideshow
       DEMO_MODE: "0"
