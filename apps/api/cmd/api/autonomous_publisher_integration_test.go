@@ -51,7 +51,7 @@ func TestAutonomousPublisherPublishesOnlyEngineApprovedContent(t *testing.T) {
 		}
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/api/content/production-autonomous-1":
-			_, _ = w.Write([]byte(`{"review_status":"approved","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`))
+			_, _ = w.Write([]byte(`{"status":"ready","review_status":"approved","assets":{"finalVideo":{"simulated":false}},"script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/publish/production-autonomous-1":
 			var body map[string]string
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Errorf("decode publish request: %v", err) }
