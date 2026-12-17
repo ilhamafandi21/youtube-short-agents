@@ -46,6 +46,20 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 		t.Fatalf("create due schedule: %v", err)
 	}
 
+	var pausedChannelID, deferredScheduleID string
+	if err := db.QueryRow(ctx, `INSERT INTO channels
+		(name, status, engine_workspace_id, engine_workspace_status)
+		VALUES ('Paused Scheduler Channel','paused','paused-workspace','ready')
+		RETURNING id::text`).Scan(&pausedChannelID); err != nil {
+		t.Fatalf("create paused channel: %v", err)
+	}
+	if err := db.QueryRow(ctx, `INSERT INTO schedules
+		(channel_id, interval_minutes, enabled, input, next_run_at)
+		VALUES ($1,120,true,'{"topic":"must defer"}'::jsonb,NOW()-INTERVAL '1 minute')
+		RETURNING id::text`, pausedChannelID).Scan(&deferredScheduleID); err != nil {
+		t.Fatalf("create deferred schedule: %v", err)
+	}
+
 	var generateCalls int
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/generate" {
@@ -104,5 +118,13 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 	}
 	if !nextRunIsFuture || lastJobID == "" {
 		t.Fatalf("schedule was not advanced after dispatch: next_run_future=%v last_job_id=%q", nextRunIsFuture, lastJobID)
+	}
+	var deferredHasNoRun bool
+	var deferredError string
+	if err := db.QueryRow(ctx, "SELECT last_run_at IS NULL, COALESCE(last_error,'') FROM schedules WHERE id=$1", deferredScheduleID).Scan(&deferredHasNoRun, &deferredError); err != nil {
+		t.Fatalf("read deferred schedule: %v", err)
+	}
+	if !deferredHasNoRun || deferredError == "" {
+		t.Fatalf("deferred schedule should retain empty last_run_at and explain deferral; null=%v error=%q", deferredHasNoRun, deferredError)
 	}
 }
