@@ -400,7 +400,18 @@ func (c *engineClient) refreshWorkspaceVideoLearning(ctx context.Context, worksp
 		"/api/retention/"+url.PathEscape(videoID)+"/refresh",
 		workspaceID, map[string]string{"measurementWindow": "7d"})
 	if err != nil { return err }
-	return checkEngineSuccess(result)
+	if err := checkEngineSuccess(result); err != nil { return err }
+	var response struct {
+		Learning json.RawMessage `json:"learning"`
+		Analytics struct {
+			Simulated bool `json:"simulated"`
+		} `json:"analytics"`
+	}
+	if err := json.Unmarshal(result, &response); err != nil { return err }
+	if response.Analytics.Simulated || len(response.Learning) == 0 || string(response.Learning) == "null" {
+		return errors.New("engine did not produce a real analytics learning snapshot")
+	}
+	return nil
 }
 
 func (c *engineClient) getWorkspaceDashboard(ctx context.Context, workspaceID string) (json.RawMessage, error) {
