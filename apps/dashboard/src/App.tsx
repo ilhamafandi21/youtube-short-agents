@@ -112,7 +112,7 @@ export default function App() {
     setBusy(true);
     try {
       const token = sessionStorage.getItem("api_token") ?? "";
-      const response = await fetch(API + jobDetail.artifact_url, {
+      const response = await fetch(jobDetail.artifact_url, {
         headers: { Authorization: "Bearer " + token },
       });
       if (!response.ok) throw new Error("Video belum tersedia atau unduhan gagal");
