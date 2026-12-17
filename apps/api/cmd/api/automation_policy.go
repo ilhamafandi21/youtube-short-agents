@@ -2,9 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type channelAutomationPolicy struct {
@@ -40,6 +43,10 @@ func (s *server) getChannelAutomationPolicy(w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusOK, policy)
 		return
 	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusInternalServerError, "gagal membaca automation policy")
+		return
+	}
 	var exists bool
 	if checkErr := s.db.QueryRow(r.Context(), "SELECT EXISTS(SELECT 1 FROM channels WHERE id=$1)", channelID).Scan(&exists); checkErr != nil || !exists {
 		writeError(w, http.StatusNotFound, "channel tidak ditemukan")
@@ -71,8 +78,8 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 	if request.PublishPrivacy == "" {
 		request.PublishPrivacy = "private"
 	}
-	if request.PublishPrivacy != "private" && request.PublishPrivacy != "unlisted" && request.PublishPrivacy != "public" {
-		writeError(w, http.StatusBadRequest, "publish_privacy harus private, unlisted, atau public")
+	if request.PublishPrivacy != "private" {
+		writeError(w, http.StatusBadRequest, "saat ini engine hanya mendukung publikasi otomatis dengan privacy private")
 		return
 	}
 	if request.MaxDailyUploads == 0 {
