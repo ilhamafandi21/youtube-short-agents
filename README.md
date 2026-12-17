@@ -210,3 +210,8 @@ Detail teknis: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) dan [docs/ROADMAP.md
 ## Lisensi
 
 MIT. Lihat [LICENSE](LICENSE).
+
+
+## Validasi riset sumber
+
+Research source catalog divalidasi sebelum diteruskan ke penulis naskah. Hanya URL HTTPS publik yang diterima; localhost, alamat IP privat, host internal, URL malformed, entri tanpa judul/publisher, dan duplikasi ditolak. Klaim AI hanya dapat merujuk URL yang ada pada katalog sumber tervalidasi. Jika riset live tidak tersedia, pipeline menggunakan fallback strategi tanpa mengarang sumber.
