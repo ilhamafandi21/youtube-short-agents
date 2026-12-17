@@ -119,11 +119,11 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 	if got := generateCalls.Load(); got != 1 {
 		t.Fatalf("concurrent workers sent %d engine requests, want exactly one", got)
 	}
-	var status, engineJobID string
-	if err := db.QueryRow(ctx, "SELECT status, input->>'engine_job_id' FROM jobs ORDER BY created_at DESC LIMIT 1").Scan(&status, &engineJobID); err != nil {
+	var status, engineJobID, length string
+	if err := db.QueryRow(ctx, "SELECT status, input->>'engine_job_id', input->>'length' FROM jobs ORDER BY created_at DESC LIMIT 1").Scan(&status, &engineJobID, &length); err != nil {
 		t.Fatalf("read dispatched job: %v", err)
 	}
-	if status != "dispatched" || engineJobID != "scheduled-engine-job" {
+	if status != "dispatched" || engineJobID != "scheduled-engine-job" || length != "short" {
 		t.Fatalf("unexpected scheduled job status=%q engine_job_id=%q", status, engineJobID)
 	}
 	var nextRunIsFuture bool
