@@ -43,7 +43,7 @@ func TestChannelRegistryCRUD(t *testing.T) {
 	if err := json.Unmarshal(create.Body.Bytes(), &channel); err != nil {
 		t.Fatalf("decode create response: %v", err)
 	}
-	if channel.ID == "" || channel.Status != "draft" || channel.Language != "id" || channel.Timezone != "Asia/Jakarta" {
+	if channel.ID == "" || channel.Status != "draft" || channel.Language != "id" || channel.Timezone != "Asia/Jakarta" || channel.EngineWorkspaceStatus != "not_configured" {
 		t.Fatalf("unexpected channel defaults: %#v", channel)
 	}
 
@@ -73,5 +73,31 @@ func TestChannelRegistryCRUD(t *testing.T) {
 	}
 	if len(channels) != 1 || channels[0].ID != channel.ID {
 		t.Fatalf("unexpected channel list: %#v", channels)
+	}
+
+	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/workspaces" {
+			t.Fatalf("unexpected engine request: %s %s", r.Method, r.URL.Path)
+		}
+		if r.Header.Get("x-api-key") != "engine-secret" {
+			t.Fatal("engine API key missing")
+		}
+		_, _ = w.Write([]byte(`{"success":true,"result":{"id":"channel-science"}}`))
+	}))
+	defer engineServer.Close()
+	s.engine = newEngineClient(engineServer.URL, "engine-secret")
+	provisioned := httptest.NewRecorder()
+	provisionReq := httptest.NewRequest(http.MethodPost, "/api/v1/channels", bytes.NewBufferString(
+		`{"name":"Science Channel","niche":"science"}`))
+	s.createChannel(provisioned, provisionReq)
+	if provisioned.Code != http.StatusCreated {
+		t.Fatalf("provisioned channel create returned %d: %s", provisioned.Code, provisioned.Body.String())
+	}
+	var provisionedChannel channelRecord
+	if err := json.Unmarshal(provisioned.Body.Bytes(), &provisionedChannel); err != nil {
+		t.Fatalf("decode provisioned channel: %v", err)
+	}
+	if provisionedChannel.EngineWorkspaceID != "channel-science" || provisionedChannel.EngineWorkspaceStatus != "ready" {
+		t.Fatalf("engine workspace was not recorded: %#v", provisionedChannel)
 	}
 }
