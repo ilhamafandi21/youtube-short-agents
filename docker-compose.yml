@@ -41,8 +41,11 @@ services:
       YOUTUBE_AGENT_URL: ${YOUTUBE_AGENT_URL:-http://youtube-agent:3456}
       YOUTUBE_AGENT_API_KEY: ${YOUTUBE_AGENT_API_KEY:-}
       ENGINE_STATUS_POLL_INTERVAL: ${ENGINE_STATUS_POLL_INTERVAL:-15s}
+      ARTIFACTS_DIR: /var/lib/youtube-short-agents/artifacts
     ports:
       - "${API_PORT:-8080}:8080"
+    volumes:
+      - platform_artifacts:/var/lib/youtube-short-agents/artifacts
     depends_on:
       postgres:
         condition: service_healthy
@@ -99,3 +102,4 @@ volumes:
   youtube_agent_config:
   youtube_agent_logs:
   youtube_agent_uploads:
+  platform_artifacts:
