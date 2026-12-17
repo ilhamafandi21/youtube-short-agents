@@ -40,14 +40,14 @@ func TestChannelAnalyticsUsesIsolatedWorkspace(t *testing.T) {
 	}
 	var calls int
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || r.URL.Path != "/api/analytics/channel" || r.URL.Query().Get("refresh") != "1" {
+		if r.Method != http.MethodGet || r.URL.Path != "/api/analytics/channel" {
 			t.Errorf("unexpected analytics request: %s %s", r.Method, r.URL.String())
 		}
 		if r.Header.Get("x-workspace-id") != "analytics-workspace" {
 			t.Errorf("analytics workspace header = %q", r.Header.Get("x-workspace-id"))
 		}
 		calls++
-		_, _ = w.Write([]byte(`{"success":true,"result":{"available":true,"channel":{"title":"Analytics Test Channel","views":1234},"recent":{"available":false,"reason":"Analytics API not enabled"}}}`))
+		_, _ = w.Write([]byte(`{"success":true,"result":{"available":true,"fetchedAt":"2026-12-17T10:00:00Z","channel":{"title":"Analytics Test Channel","views":1234},"recent":{"available":false,"reason":"Analytics API not enabled"}}}`))
 	}))
 	defer engineServer.Close()
 	s := &server{db: db, engine: newEngineClient(engineServer.URL, "test-secret")}
@@ -57,6 +57,14 @@ func TestChannelAnalyticsUsesIsolatedWorkspace(t *testing.T) {
 	s.getChannelAnalytics(rec, req)
 	if rec.Code != http.StatusOK || calls != 1 {
 		t.Fatalf("analytics returned %d calls=%d: %s", rec.Code, calls, rec.Body.String())
+	}
+	// A second read of the same engine cache must not create a duplicate snapshot.
+	secondReq := httptest.NewRequest(http.MethodGet, "/api/v1/channels/"+channelID+"/analytics", nil)
+	secondReq.SetPathValue("id", channelID)
+	secondRec := httptest.NewRecorder()
+	s.getChannelAnalytics(secondRec, secondReq)
+	if secondRec.Code != http.StatusOK || calls != 2 {
+		t.Fatalf("cached analytics read returned %d calls=%d: %s", secondRec.Code, calls, secondRec.Body.String())
 	}
 	if !strings.Contains(rec.Body.String(), "1234") {
 		t.Fatalf("analytics response missing channel metrics: %s", rec.Body.String())
