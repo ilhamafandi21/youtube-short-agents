@@ -98,6 +98,7 @@
 ## Tahap 6 — Analytics
 - [x] Adapter API analytics read-only per channel melalui workspace engine.
 - [x] Dashboard untuk memuat dan me-refresh snapshot analytics channel.
-- [ ] Normalisasi metrik channel/video menjadi KPI, time series, dan tren.
+- [x] Normalisasi snapshot metrik channel dan penyimpanan riwayat di PostgreSQL.
+- [ ] KPI agregat, metrik video-level, grafik time series, dan tren.
 - [ ] Eksperimen jadwal dan format.
 - [ ] Umpan balik performa ke strategi dan scheduler.
