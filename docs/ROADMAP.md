@@ -80,7 +80,8 @@
 - [x] Default fail-closed: policy disabled sampai diaktifkan; target publikasi private; batas upload harian; fact-check wajib.
 - [x] Integration test default policy, validasi privacy, dan penyimpanan policy ditambahkan.
 - [x] Dashboard untuk mengatur policy per channel.
-- [x] Sinkronisasi `approval_required` ke workspace engine existing saat policy disimpan.
+- [x] Sinkronisasi `approval_required` dan `default_privacy_status` ke workspace engine existing saat policy disimpan.
+- [x] Publishing schedule memakai privacy channel (`private`, `unlisted`, `public`) saat upload YouTube.
 - [ ] Dashboard untuk memantau autonomous runs, blocked review, publishing, dan reconciliation.
 - [x] Enforcement policy pada scheduler dispatch: channel policy aktif dan auto_generate wajib; policy, publish mode, daily cap, dan fact-check flag diteruskan ke job.
 - [x] Autonomous publisher worker untuk konten engine-approved dengan evidence gate, channel/master guard, daily cap, private-only mode, dan idempotent upload reservation.
