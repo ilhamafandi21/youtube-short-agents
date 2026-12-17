@@ -41,6 +41,41 @@ type Channel = {
   engine_workspace_status: string;
 };
 
+function AnalyticsTrend({ title, snapshots, metric }: { title: string; snapshots: AnalyticsSnapshot[]; metric: "channel_views" | "subscribers" | "recent_views" }) {
+  const points = snapshots.slice().reverse()
+    .map((snapshot) => ({ date: snapshot.captured_at, value: snapshot[metric] }))
+    .filter((point): point is { date: string; value: number } => point.value !== null);
+  if (points.length < 2) {
+    return <div className="analytics-chart"><strong>{title}</strong><div className="empty">Minimal 2 snapshot diperlukan untuk grafik tren.</div></div>;
+  }
+  const values = points.map((point) => point.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const coordinates = points.map((point, index) => {
+    const x = 12 + (index / (points.length - 1)) * 576;
+    const y = 112 - ((point.value - min) / range) * 96;
+    return x + "," + y;
+  }).join(" ");
+  return <div className="analytics-chart">
+    <strong>{title}</strong>
+    <svg viewBox="0 0 600 128" role="img" aria-label={title + " berdasarkan riwayat snapshot"}>
+      <line x1="12" y1="112" x2="588" y2="112" stroke="#344962" strokeWidth="1" />
+      <polyline points={coordinates} fill="none" stroke="#68c9e9" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+    <div className="chart-range"><span>{new Date(points[0].date).toLocaleDateString("id-ID")}</span><span>{new Date(points[points.length - 1].date).toLocaleDateString("id-ID")}</span></div>
+  </div>;
+}
+
+function analyticsChange(current: number | null | undefined, previous: number | null | undefined) {
+  if (current == null || previous == null) return null;
+  return current - previous;
+}
+
+function formatMetric(value: number | null | undefined) {
+  return value == null ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(value);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API}${path}`, {
     ...init,
@@ -542,6 +577,16 @@ export default function App() {
   const platformApproved = jobDetail?.input?.platform_approved === true;
   const alreadyPublished = jobDetail?.input?.published === true;
 
+  const latestAnalytics = analyticsHistory[0];
+  const previousAnalytics = analyticsHistory[1];
+  const analyticsMetrics = latestAnalytics ? [
+    { label: "Total views", value: formatMetric(latestAnalytics.channel_views), change: analyticsChange(latestAnalytics.channel_views, previousAnalytics?.channel_views) },
+    { label: "Subscribers", value: latestAnalytics.subscribers_hidden ? "Hidden" : formatMetric(latestAnalytics.subscribers), change: latestAnalytics.subscribers_hidden ? null : analyticsChange(latestAnalytics.subscribers, previousAnalytics?.subscribers) },
+    { label: "Video count", value: formatMetric(latestAnalytics.video_count), change: analyticsChange(latestAnalytics.video_count, previousAnalytics?.video_count) },
+    { label: "Views 28 hari", value: latestAnalytics.recent_available ? formatMetric(latestAnalytics.recent_views) : "N/A", change: latestAnalytics.recent_available ? analyticsChange(latestAnalytics.recent_views, previousAnalytics?.recent_views) : null },
+  ] : [];
+  const renderMetricChange = (change: number | null) => change == null ? "Belum ada pembanding" : (change > 0 ? "+" : "") + formatMetric(change) + " vs snapshot sebelumnya";
+
   return (
     <main className="shell">
       <header className="topbar">
@@ -806,6 +851,16 @@ export default function App() {
           <div className="panel-heading"><div><p className="eyebrow">ANALYTICS SNAPSHOT</p><h2>Data channel</h2></div></div>
           {!analyticsData ? <div className="empty">Pilih channel lalu muat analytics.</div> :
             <pre className="review-json">{JSON.stringify(analyticsData, null, 2)}</pre>}
+          {latestAnalytics && <>
+            <div className="analytics-kpis">{analyticsMetrics.map((metric) => <div className="analytics-kpi" key={metric.label}>
+              <span>{metric.label}</span><strong>{metric.value}</strong><small>{renderMetricChange(metric.change)}</small>
+            </div>)}</div>
+            <div className="analytics-trends">
+              <AnalyticsTrend title="Tren total views" snapshots={analyticsHistory} metric="channel_views" />
+              {!latestAnalytics.subscribers_hidden && <AnalyticsTrend title="Tren subscribers" snapshots={analyticsHistory} metric="subscribers" />}
+              {latestAnalytics.recent_available && <AnalyticsTrend title="Tren views 28 hari" snapshots={analyticsHistory} metric="recent_views" />}
+            </div>
+          </>}
           <div className="panel-heading"><div><p className="eyebrow">SNAPSHOT HISTORY</p><h2>Riwayat 30 pengambilan</h2></div><span className="pill queued">{analyticsHistory.length} snapshot</span></div>
           {analyticsHistory.length === 0 ? <div className="empty">Belum ada snapshot tersimpan.</div> :
             <div className="job-list">{analyticsHistory.map((snapshot) => <div className="job" key={snapshot.id}>
