@@ -120,8 +120,8 @@ services:
       DEMO_MODE: "0"
       OLLAMA_BASE_URL: http://ollama:11434/v1
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
-      KOKORO_TTS_URL: ${KOKORO_TTS_URL:-}
-      LOCAL_TTS_URL: ${LOCAL_TTS_URL:-}
+      KOKORO_TTS_URL: ${KOKORO_TTS_URL:-http://kokoro:8880/v1}
+      LOCAL_TTS_URL: ${LOCAL_TTS_URL:-http://kokoro:8880/v1}
       LOCAL_TTS_VOICE: ${LOCAL_TTS_VOICE:-af_heart}
       LOCAL_TTS_MODEL: ${LOCAL_TTS_MODEL:-kokoro}
       TTS_PROVIDER: ${TTS_PROVIDER:-local}
