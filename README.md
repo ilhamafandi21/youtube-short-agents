@@ -241,3 +241,5 @@ CI engine runtime juga membuat dan memeriksa MP4 vertikal dengan audio track men
 
 
 **Format Shorts:** slideshow dan hybrid render dinormalisasi ke kanvas vertikal 1080×1920 (9:16). Thumbnail tetap memakai format landscape terpisah. CI memeriksa toolchain FFmpeg dengan sampel vertikal; pipeline AI penuh tetap perlu uji runtime.
+
+Analytics dashboard juga menyediakan pengambilan data performa video per channel melalui endpoint analytics workspace, terpisah dari snapshot metrik channel. Cakupan video-level bergantung pada data yang dikembalikan agent dan izin YouTube API.
