@@ -49,6 +49,13 @@
 - [ ] Interval minimum produksi awal 2 jam, dapat dikonfigurasi.
 - [ ] Log, metrics, audit trail, notifikasi.
 
+## Tahap 3C — Channel registry
+- [x] Tabel channel dengan metadata nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status.
+- [x] API daftar, buat, dan perbarui channel.
+- [x] Integration test CRUD PostgreSQL di CI.
+- [ ] UI dashboard untuk mengelola channel.
+- [ ] OAuth dan koneksi channel YouTube dengan scope minimal.
+
 ## Tahap 4 — Pipeline konten orisinal
 - [ ] Riset dan validasi sumber.
 - [ ] Strategi channel, ide, naskah, storyboard.
