@@ -79,6 +79,8 @@
 - [x] Strategy context channel (objective, audience, value proposition, constraints, content pillar) diteruskan ke pipeline saat generate dari ide.
 - [x] Research stage memanggil trend/competitor research agent dan meneruskan source catalog ke strategy stage.
 - [x] Research fallback menjaga pipeline tetap berjalan tanpa mengarang URL/sumber ketika sinyal live tidak tersedia.
+- [x] Validasi source catalog: HTTPS saja, blokir localhost/private IP/internal host, wajibkan title dan publisher, deduplikasi URL, batasi jumlah sumber, dan buang tanggal invalid.
+- [x] CI menguji validator sumber dan Docker engine membawa validator ke runtime.
 - [x] API, scheduler, dan pipeline engine menggunakan durasi Shorts 1–3 menit.
 - [x] Konfigurasi strategi per channel melalui API/dashboard; hanya disimpan sebagai draft, tidak menyalakan autonomous operator.
 - [ ] Riset dan validasi sumber.
