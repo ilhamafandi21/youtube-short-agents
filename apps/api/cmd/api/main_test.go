@@ -108,7 +108,7 @@ func TestMasterOrchestratorDispatchAndResumeGate(t *testing.T) {
 	if err := json.Unmarshal(created.Body.Bytes(), &response); err != nil {
 		t.Fatalf("decode create response: %v", err)
 	}
-	if response.ID == "" || response.Status != "dispatched" || generateCalls != 1 {
+	if response.ID == "" || response.Status != "dispatched" || response.Input["length"] != "short" || generateCalls != 1 {
 		t.Fatalf("unexpected dispatch result: response=%#v generateCalls=%d", response, generateCalls)
 	}
 
