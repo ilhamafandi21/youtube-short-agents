@@ -143,6 +143,7 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/channels/{id}", s.updateChannel)
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics", s.getChannelAnalytics)
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics/videos", s.getChannelVideoAnalytics)
+	mux.HandleFunc("GET /api/v1/channels/{id}/analytics/videos/history", s.getChannelVideoAnalyticsHistory)
 	mux.HandleFunc("GET /api/v1/channels/{id}/analytics/history", s.getChannelAnalyticsHistory)
 	mux.HandleFunc("GET /api/v1/channels/{id}/strategy", s.getChannelStrategy)
 	mux.HandleFunc("PUT /api/v1/channels/{id}/strategy", s.saveChannelStrategy)
@@ -245,6 +246,35 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 			source JSONB NOT NULL DEFAULT '{}'::jsonb
 		)`,
 		`CREATE INDEX IF NOT EXISTS channel_analytics_history_idx ON channel_analytics_snapshots (channel_id, captured_at DESC)`,
+		`CREATE TABLE IF NOT EXISTS video_analytics_snapshots (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			channel_id UUID NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+			video_id TEXT NOT NULL,
+			title TEXT,
+			published_at TIMESTAMPTZ,
+			reporting_start DATE NOT NULL,
+			reporting_end DATE NOT NULL CHECK (reporting_end >= reporting_start),
+			collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			analyzed_at TIMESTAMPTZ,
+			views BIGINT,
+			impressions BIGINT,
+			average_ctr NUMERIC(12,6),
+			total_watch_time_minutes NUMERIC(16,2),
+			average_view_duration_seconds NUMERIC(14,3),
+			average_view_percentage NUMERIC(12,6),
+			engagement_rate NUMERIC(12,6),
+			likes BIGINT,
+			comments BIGINT,
+			subscribers_gained BIGINT,
+			subscribers_lost BIGINT,
+			net_subscribers BIGINT,
+			performance_score NUMERIC(8,3),
+			raw_payload JSONB NOT NULL,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			UNIQUE (channel_id, video_id, reporting_start, reporting_end)
+		)`,
+		`CREATE INDEX IF NOT EXISTS video_analytics_history_idx ON video_analytics_snapshots (channel_id, reporting_end DESC, collected_at DESC)`,
 		`CREATE TABLE IF NOT EXISTS oauth_states (
 			state_hash TEXT PRIMARY KEY,
 			channel_id UUID NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
