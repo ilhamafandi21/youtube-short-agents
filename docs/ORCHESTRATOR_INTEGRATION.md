@@ -83,3 +83,13 @@ Paket tidak boleh diaktifkan untuk produksi sebelum:
 6. approval publikasi diuji dari awal sampai akhir;
 7. isolasi channel, secrets, log, dan artefak diuji;
 8. hasil uji dan resource baseline dicatat di repository.
+
+
+## Review dan publishing
+
+Platform menyediakan:
+- `GET /api/v1/jobs/{id}/content` untuk mengambil content bundle dari workspace channel.
+- `POST /api/v1/jobs/{id}/approve` untuk approval manusia yang diteruskan ke engine dan dicatat pada job platform.
+- `POST /api/v1/jobs/{id}/publish` hanya menerima job yang sudah disetujui, channel aktif, workspace sesuai, dan YouTube account terhubung.
+
+Upload menggunakan endpoint publish engine dengan `DEFAULT_PRIVACY_STATUS=private` yang dikunci pada Docker Compose. Tidak ada kontrol public publishing pada dashboard. Live upload masih harus diuji pada channel milik operator.
