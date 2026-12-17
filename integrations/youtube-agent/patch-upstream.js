@@ -434,10 +434,10 @@ replaceExactlyOnce(
 
 replaceExactlyOnce(
   'agents/content-strategy-agent.js',
-  \`    const approvedLearnings = this.db.listLearningRecommendations
+  `    const approvedLearnings = this.db.listLearningRecommendations
       ? await this.db.listLearningRecommendations({ status: 'approved', limit: 10 })
-      : [];\`,
-  \`    const autonomousLearningEnabled = this.db.getSetting
+      : [];`,
+  `    const autonomousLearningEnabled = this.db.getSetting
       ? (await this.db.getSetting('allow_autonomous_learning')) === 'true'
       : false;
     if (autonomousLearningEnabled && this.db.listLearningRecommendations && this.db.reviewLearningRecommendation) {
@@ -456,19 +456,19 @@ replaceExactlyOnce(
     }
     const approvedLearnings = this.db.listLearningRecommendations
       ? await this.db.listLearningRecommendations({ status: 'approved', limit: 10 })
-      : [];\`
+      : [];`
 );
 
 replaceExactlyOnce(
   'agents/content-strategy-agent.js',
-  \`...(approvedLearnings.length ? ['Operator-approved channel performance learnings'] : [])\`,
-  \`...(approvedLearnings.length ? ['Approved channel performance learnings'] : [])\`
+  `...(approvedLearnings.length ? ['Operator-approved channel performance learnings'] : [])`,
+  `...(approvedLearnings.length ? ['Approved channel performance learnings'] : [])`
 );
 
 replaceExactlyOnce(
   'agents/content-strategy-agent.js',
-  \`Operator-approved performance learnings to apply: \${JSON.stringify(research.approvedLearnings)}\`,
-  \`Approved performance learnings to apply: \${JSON.stringify(research.approvedLearnings)}\`
+  `Operator-approved performance learnings to apply: \${JSON.stringify(research.approvedLearnings)}`,
+  `Approved performance learnings to apply: \${JSON.stringify(research.approvedLearnings)}`
 );
 
 const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
