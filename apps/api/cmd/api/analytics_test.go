@@ -61,4 +61,25 @@ func TestChannelAnalyticsUsesIsolatedWorkspace(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), "1234") {
 		t.Fatalf("analytics response missing channel metrics: %s", rec.Body.String())
 	}
+	var snapshotCount int
+	if err := db.QueryRow(ctx, "SELECT COUNT(*) FROM channel_analytics_snapshots WHERE channel_id=$1", channelID).Scan(&snapshotCount); err != nil {
+		t.Fatalf("count analytics snapshots: %v", err)
+	}
+	if snapshotCount != 1 {
+		t.Fatalf("stored %d analytics snapshots, want 1", snapshotCount)
+	}
+	historyReq := httptest.NewRequest(http.MethodGet, "/api/v1/channels/"+channelID+"/analytics/history?limit=10", nil)
+	historyReq.SetPathValue("id", channelID)
+	historyRec := httptest.NewRecorder()
+	s.getChannelAnalyticsHistory(historyRec, historyReq)
+	if historyRec.Code != http.StatusOK || !strings.Contains(historyRec.Body.String(), "\"channel_views\":1234") {
+		t.Fatalf("analytics history returned %d: %s", historyRec.Code, historyRec.Body.String())
+	}
+	invalidLimitReq := httptest.NewRequest(http.MethodGet, "/api/v1/channels/"+channelID+"/analytics/history?limit=100", nil)
+	invalidLimitReq.SetPathValue("id", channelID)
+	invalidLimitRec := httptest.NewRecorder()
+	s.getChannelAnalyticsHistory(invalidLimitRec, invalidLimitReq)
+	if invalidLimitRec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid history limit returned %d, want 400", invalidLimitRec.Code)
+	}
 }
