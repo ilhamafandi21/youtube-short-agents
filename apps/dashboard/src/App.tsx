@@ -65,7 +65,7 @@ export default function App() {
   const [ideaChannelID, setIdeaChannelID] = useState("");
   const [ideaTopic, setIdeaTopic] = useState("");
   const [ideaStyle, setIdeaStyle] = useState("explainer");
-  const [ideaLength, setIdeaLength] = useState("medium");
+  const [ideaLength, setIdeaLength] = useState("short");
   const [editingIdeaID, setEditingIdeaID] = useState("");
   const [editingIdeaTopic, setEditingIdeaTopic] = useState("");
   const [strategyForm, setStrategyForm] = useState({ objective: "", audience: "", contentPillars: "", cadencePerWeek: "1", videosPerRun: "1", defaultFormat: "explainer", defaultLength: "medium", primaryKpi: "views", targetWindowDays: "28" });
@@ -667,7 +667,7 @@ export default function App() {
               </select>
             </label>            <label>Panjang video
               <select value={ideaLength} onChange={(e) => setIdeaLength(e.target.value)}>
-                <option value="short">Pendek</option><option value="medium">Menengah</option><option value="long">Panjang</option>
+                <option value="short">Shorts · 1–3 menit</option>
               </select>
             </label>
             <button className="primary" type="submit" disabled={busy || !ideaChannelID || !ideaTopic.trim()}>Simpan ide</button>
