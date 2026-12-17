@@ -78,6 +78,7 @@ type engineJobStatus struct {
 	Progress *int   `json:"progress"`
 	Title    string `json:"title"`
 	Error    string `json:"error"`
+	CancelRequested bool `json:"cancelRequested"`
 }
 
 func (c *engineClient) getStatus(ctx context.Context, jobID string) (engineJobStatus, error) {
@@ -111,6 +112,45 @@ func (c *engineClient) getStatus(ctx context.Context, jobID string) (engineJobSt
 		return engineJobStatus{}, errors.New("engine tidak mengembalikan status job")
 	}
 	return status, nil
+}
+
+func (c *engineClient) resume(ctx context.Context, jobID, stage string) error {
+	body := map[string]string{}
+	if stage != "" { body["stage"] = stage }
+	return c.postJobAction(ctx, jobID, "resume", body)
+}
+
+func (c *engineClient) cancel(ctx context.Context, jobID, reason string) error {
+	if reason == "" { reason = "Cancelled through platform control API" }
+	return c.postJobAction(ctx, jobID, "cancel", map[string]string{"reason": reason})
+}
+
+func (c *engineClient) postJobAction(ctx context.Context, jobID, action string, body any) error {
+	if !c.enabled() { return errors.New("YouTube agent belum dikonfigurasi") }
+	payload, err := json.Marshal(body)
+	if err != nil { return err }
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		c.baseURL+"/api/jobs/"+url.PathEscape(jobID)+"/"+action, bytes.NewReader(payload))
+	if err != nil { return err }
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", c.apiKey)
+	req.Header.Set("x-workspace-id", "default")
+	resp, err := c.client.Do(req)
+	if err != nil { return fmt.Errorf("engine %s request gagal: %w", action, err) }
+	defer resp.Body.Close()
+	responseBody, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil { return err }
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("engine %s HTTP %d: %s", action, resp.StatusCode, strings.TrimSpace(string(responseBody)))
+	}
+	var envelope struct { Success *bool `json:"success"`; Error string `json:"error"` }
+	if err := json.Unmarshal(responseBody, &envelope); err != nil {
+		return fmt.Errorf("respons engine %s tidak valid: %w", action, err)
+	}
+	if envelope.Success != nil && !*envelope.Success {
+		return fmt.Errorf("engine %s ditolak: %s", action, envelope.Error)
+	}
+	return nil
 }
 
 func stringValue(values map[string]any, key string) string {
