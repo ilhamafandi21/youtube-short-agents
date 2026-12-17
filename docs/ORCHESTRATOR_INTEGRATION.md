@@ -22,8 +22,8 @@ Belum menambahkan submodule, source code, image container, atau credential paket
 4. Jika ON, Go mengirim job ke adapter paket.
 5. Adapter mengembalikan ID job engine dan memetakan statusnya ke model job platform.
 6. Artefak hasil disimpan/ditautkan ke asset storage platform.
-7. Video menunggu pemeriksaan fakta, hak media, kualitas, dan persetujuan manusia.
-8. Upload/publikasi hanya dapat dilakukan setelah approval eksplisit.
+7. Engine menjalankan quality/evidence gate otomatis. Konten yang gagal pemeriksaan atau memiliki klaim tanpa bukti masuk exception/review queue; konten yang lolos gate dapat bergerak otomatis sesuai channel policy.
+8. Publishing worker platform hanya boleh mengunggah job yang policy-nya mengizinkan, channel masih aktif/terhubung, Master ON, batas harian belum tercapai, dan status engine menunjukkan review approved. Privacy default saat ini private.
 
 Tidak boleh ada akses langsung dari UI ke endpoint engine yang dapat melewati pemeriksaan Go.
 
@@ -39,7 +39,7 @@ Tidak boleh ada akses langsung dari UI ke endpoint engine yang dapat melewati pe
 | `resume(engineJobId)` | Melanjutkan job yang dapat dipulihkan jika engine mendukungnya. |
 | `collectArtifacts(engineJobId)` | Mengambil video, thumbnail, naskah, metadata, sumber, dan bukti pemeriksaan. |
 
-Adapter Go kini membuat workspace engine terpisah untuk setiap channel melalui `POST /api/workspaces` dengan `isolatedCredentials=true`, `approvalRequired=true`, dan `automationPaused=true`. Job produksi wajib memilih channel berstatus active dengan workspace siap. Header `x-workspace-id` yang sama digunakan secara konsisten untuk submit, status, resume, cancel, dan pengambilan artefak. Workspace ID disimpan bersama metadata job; scheduler internal tetap dinonaktifkan. Dispatch produksi dilakukan di dalam transaksi yang mengunci row pengaturan Master Orchestrator sehingga perubahan OFF tidak dapat menyelinap di antara pemeriksaan policy dan pengiriman request. Endpoint publik paket yang terdokumentasi mencakup health, `POST /generate`, dan pembacaan status job. Rute pembatalan/resume, event streaming, serta detail channel harus diverifikasi dari API source dan tes integrasi sebelum kontrak ini dianggap lengkap.
+Adapter Go kini membuat workspace engine terpisah untuk setiap channel melalui `POST /api/workspaces` dengan `isolatedCredentials=true`, `approvalRequired=false` (auto-approval hanya untuk konten yang lolos quality/evidence gate upstream), dan `automationPaused=true`. Job produksi wajib memilih channel berstatus active dengan workspace siap. Header `x-workspace-id` yang sama digunakan secara konsisten untuk submit, status, resume, cancel, dan pengambilan artefak. Workspace ID disimpan bersama metadata job; scheduler internal tetap dinonaktifkan. Dispatch produksi dilakukan di dalam transaksi yang mengunci row pengaturan Master Orchestrator sehingga perubahan OFF tidak dapat menyelinap di antara pemeriksaan policy dan pengiriman request. Endpoint publik paket yang terdokumentasi mencakup health, `POST /generate`, dan pembacaan status job. Rute pembatalan/resume, event streaming, serta detail channel harus diverifikasi dari API source dan tes integrasi sebelum kontrak ini dianggap lengkap.
 
 ## Aturan model dan biaya
 
@@ -89,7 +89,10 @@ Paket tidak boleh diaktifkan untuk produksi sebelum:
 
 Platform menyediakan:
 - `GET /api/v1/jobs/{id}/content` untuk mengambil content bundle dari workspace channel.
-- `POST /api/v1/jobs/{id}/approve` untuk approval manusia yang diteruskan ke engine dan dicatat pada job platform.
-- `POST /api/v1/jobs/{id}/publish` hanya menerima job yang sudah disetujui, channel aktif, workspace sesuai, dan YouTube account terhubung.
+- `POST /api/v1/jobs/{id}/approve` tetap tersedia sebagai override/review manual untuk exception yang sudah diperiksa operator.
+- `POST /api/v1/jobs/{id}/publish` tetap memiliki pemeriksaan Master ON, review status platform, channel aktif, workspace sesuai, dan YouTube account terhubung.
+- `GET/PUT /api/v1/channels/{id}/automation-policy` untuk mengatur enablement, auto research/generate/publish, batas upload harian, dan fact-check requirement per channel.
+
+Catatan implementasi: policy kini sudah dipersistenkan, ditampilkan di dashboard, dan ditegakkan pada dispatch scheduler. Auto-publish end-to-end, autonomous topic discovery, serta feedback loop analytics belum selesai; `auto_publish` saat ini diteruskan sebagai metadata job dan belum boleh dianggap sebagai bukti upload otomatis aktif.
 
 Upload menggunakan endpoint publish engine dengan `DEFAULT_PRIVACY_STATUS=private` yang dikunci pada Docker Compose. Tidak ada kontrol public publishing pada dashboard. Live upload masih harus diuji pada channel milik operator.
