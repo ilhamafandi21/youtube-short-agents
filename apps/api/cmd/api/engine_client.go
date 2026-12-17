@@ -404,6 +404,10 @@ func (c *engineClient) generateWorkspaceIdea(ctx context.Context, workspaceID, i
 	return c.workspaceJSON(ctx, http.MethodPost, "/api/ideas/"+url.PathEscape(ideaID)+"/generate", workspaceID, map[string]string{"length": length})
 }
 
+func (c *engineClient) getWorkspaceVideoAnalytics(ctx context.Context, workspaceID string) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodGet, "/analytics", workspaceID, nil)
+}
+
 func (c *engineClient) getWorkspaceChannelAnalytics(ctx context.Context, workspaceID string, refresh bool) (json.RawMessage, error) {
 	path := "/api/analytics/channel"
 	if refresh { path += "?refresh=1" }
