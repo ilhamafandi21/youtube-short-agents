@@ -9,6 +9,8 @@ ENV NODE_ENV=production \
     AUTOMATION_START_PAUSED=true
 
 WORKDIR /opt
+COPY patch-upstream.js /opt/patch-upstream.js
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates git curl ffmpeg fonts-liberation fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
@@ -18,8 +20,7 @@ RUN git init /opt/youtube-agent \
     && git remote add origin https://github.com/darkzOGx/youtube-automation-agent.git \
     && git fetch --depth 1 origin ${UPSTREAM_COMMIT} \
     && git checkout --detach FETCH_HEAD \
-    && sed -i "s/this.isEnabled = true;/this.isEnabled = process.env.AUTOMATION_START_PAUSED !== 'true';/" schedules/daily-automation.js \
-    && grep -F "this.isEnabled = process.env.AUTOMATION_START_PAUSED !== 'true';" schedules/daily-automation.js \
+    && node /opt/patch-upstream.js \
     && npm ci --omit=dev \
     && npx playwright install chromium --with-deps \
     && mkdir -p data config logs uploads temp \
