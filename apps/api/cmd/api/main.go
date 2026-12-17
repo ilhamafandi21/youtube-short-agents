@@ -132,6 +132,15 @@ func main() {
 			}
 		}
 		go s.runEngineStatusPoller(ctx, pollInterval)
+		analyticsInterval := 6 * time.Hour
+		if configured := strings.TrimSpace(os.Getenv("ANALYTICS_COLLECTION_INTERVAL")); configured != "" {
+			if parsed, parseErr := time.ParseDuration(configured); parseErr == nil && parsed > 0 {
+				analyticsInterval = parsed
+			} else {
+				log.Printf("ANALYTICS_COLLECTION_INTERVAL tidak valid; menggunakan default %s", analyticsInterval)
+			}
+		}
+		go s.runAnalyticsCollector(ctx, analyticsInterval)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
