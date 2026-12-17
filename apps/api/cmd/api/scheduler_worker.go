@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"log"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 type dueSchedule struct {
