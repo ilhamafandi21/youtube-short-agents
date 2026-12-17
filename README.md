@@ -238,3 +238,6 @@ Research source catalog divalidasi sebelum diteruskan ke penulis naskah. Hanya U
 Naskah yang belum memiliki klaim terstruktur atau memiliki klaim tanpa sumber tervalidasi otomatis ditahan pada status human review. Operator tetap harus mengonfirmasi fact-check dan hak media sebelum approval.
 
 CI engine runtime juga membuat dan memeriksa MP4 vertikal dengan audio track menggunakan FFmpeg/ffprobe di dalam image engine. Ini memvalidasi toolchain media, bukan bukti bahwa seluruh pipeline AI telah menghasilkan video end-to-end.
+
+
+**Format Shorts:** slideshow dan hybrid render dinormalisasi ke kanvas vertikal 1080×1920 (9:16). Thumbnail tetap memakai format landscape terpisah. CI memeriksa toolchain FFmpeg dengan sampel vertikal; pipeline AI penuh tetap perlu uji runtime.
