@@ -97,6 +97,7 @@ export default function App() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [analyticsChannelID, setAnalyticsChannelID] = useState("");
   const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
+  const [videoAnalyticsData, setVideoAnalyticsData] = useState<Record<string, unknown> | null>(null);
   const [analyticsHistory, setAnalyticsHistory] = useState<AnalyticsSnapshot[]>([]);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [ideaChannelID, setIdeaChannelID] = useState("");
@@ -176,6 +177,7 @@ export default function App() {
     setSchedules([]);
     setIdeas([]);
     setAnalyticsData(null);
+    setVideoAnalyticsData(null);
     setAnalyticsHistory([]);
   }
 
@@ -416,6 +418,21 @@ export default function App() {
       setNotice(forceRefresh ? "Analytics channel berhasil diperbarui dari engine." : "Analytics channel berhasil dimuat.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Gagal mengambil analytics channel");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadVideoAnalytics() {
+    if (!analyticsChannelID) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const data = await request<Record<string, unknown>>("/v1/channels/" + analyticsChannelID + "/analytics/videos");
+      setVideoAnalyticsData(data);
+      setNotice("Performa video channel berhasil dimuat.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal mengambil performa video");
     } finally {
       setBusy(false);
     }
@@ -840,7 +857,7 @@ export default function App() {
           <p className="eyebrow">CHANNEL ANALYTICS</p><h2>Performa YouTube</h2>
           <p className="muted">Ambil data analytics langsung melalui workspace channel yang terhubung. Permintaan refresh dapat memicu pengambilan data terbaru dari YouTube.</p>
           <label>Channel
-            <select value={analyticsChannelID} onChange={(e) => { setAnalyticsChannelID(e.target.value); setAnalyticsData(null); setAnalyticsHistory([]); }}>
+            <select value={analyticsChannelID} onChange={(e) => { setAnalyticsChannelID(e.target.value); setAnalyticsData(null); setVideoAnalyticsData(null); setAnalyticsHistory([]); }}>
               <option value="">Pilih channel terhubung</option>
               {channels.filter((channel) => Boolean(channel.youtube_channel_id) && channel.engine_workspace_status === "ready").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
             </select>
@@ -848,12 +865,16 @@ export default function App() {
           <div className="row-actions">
             <button className="refresh" onClick={() => void loadChannelAnalytics(false)} disabled={busy || !analyticsChannelID}>Muat data</button>
             <button className="primary" onClick={() => void loadChannelAnalytics(true)} disabled={busy || !analyticsChannelID}>Refresh dari YouTube</button>
+            <button className="refresh" onClick={() => void loadVideoAnalytics()} disabled={busy || !analyticsChannelID}>Muat performa video</button>
           </div>
         </article>
         <article className="panel">
           <div className="panel-heading"><div><p className="eyebrow">ANALYTICS SNAPSHOT</p><h2>Data channel</h2></div></div>
           {!analyticsData ? <div className="empty">Pilih channel lalu muat analytics.</div> :
             <pre className="review-json">{JSON.stringify(analyticsData, null, 2)}</pre>}
+          <div className="panel-heading"><div><p className="eyebrow">VIDEO PERFORMANCE</p><h2>Performa konten</h2></div></div>
+          {!videoAnalyticsData ? <div className="empty">Muat performa video untuk melihat top performers dan insight dari workspace channel.</div> :
+            <pre className="review-json">{JSON.stringify(videoAnalyticsData, null, 2)}</pre>}
           {latestAnalytics && <>
             <div className="analytics-kpis">{analyticsMetrics.map((metric) => <div className="analytics-kpi" key={metric.label}>
               <span>{metric.label}</span><strong>{metric.value}</strong><small>{renderMetricChange(metric.change)}</small>
