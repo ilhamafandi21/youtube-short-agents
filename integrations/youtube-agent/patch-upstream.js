@@ -344,7 +344,7 @@ replaceExactlyOnce(
 replaceExactlyOnce(
   'utils/ai-video-generator.js',
   '    this.lastStockAssets = [];',
-  '    this.lastStockAssets = [];\\n    this.lastGeneratedAssets = [];\\n    this.lastImageProvider = null;'
+  '    this.lastStockAssets = [];\n    this.lastGeneratedAssets = [];\n    this.lastImageProvider = null;'
 );
 
 replaceExactlyOnce(
