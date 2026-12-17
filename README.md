@@ -26,10 +26,11 @@ Dokumen desain dan batasan data: [Analytics Feedback Loop](docs/ANALYTICS_FEEDBA
 **Tahap berikutnya:**
 1. Jalankan dan perbaiki seluruh Go test/CI termasuk PostgreSQL integration test.
 2. Tambahkan API contract tests untuk reporting period, metrik NULL, dan pagination/date boundary.
-3. Bangun analysis service dengan perbandingan reporting window sebanding dan hasil `insufficient_data`.
-4. Tambahkan recommendation draft, accept/reject human review, dan audit trail.
-5. Bangun dashboard tabel performa video dan panel review rekomendasi.
-6. Verifikasi live menggunakan OAuth channel operator sebelum collection terjadwal diaktifkan.
+3. Perluas engine agar menginventarisasi video terpublikasi dan menganalisisnya dalam batch terbatas; endpoint upstream saat ini hanya menyediakan maksimal lima report terbaru.
+4. Bangun analysis service dengan perbandingan reporting window sebanding dan hasil `insufficient_data`.
+5. Tambahkan recommendation draft, accept/reject human review, dan audit trail.
+6. Bangun dashboard tabel performa video dan panel review rekomendasi.
+7. Verifikasi live menggunakan OAuth channel operator sebelum collection terjadwal diaktifkan.
 
 ## Tujuan
 
