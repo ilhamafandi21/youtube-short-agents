@@ -59,6 +59,17 @@ func (s *server) collectAnalyticsForEnabledChannels(ctx context.Context) {
 }
 
 func (s *server) collectChannelAnalytics(ctx context.Context, channelID, workspaceID string) {
+	var policyEnabled, autoGenerate, autoPublish, allowAIGeneratedMedia bool
+	var privacy string
+	if err := s.db.QueryRow(ctx, `SELECT enabled, auto_generate, auto_publish, publish_privacy, allow_ai_generated_media
+		FROM channel_automation_policies WHERE channel_id=$1`, channelID).Scan(
+		&policyEnabled, &autoGenerate, &autoPublish, &privacy, &allowAIGeneratedMedia); err != nil || !policyEnabled || !autoGenerate {
+		return
+	}
+	if err := s.engine.updateWorkspaceAutomationPolicy(ctx, workspaceID, !autoPublish, privacy, allowAIGeneratedMedia, true); err != nil {
+		log.Printf("sinkronisasi autonomous workspace policy gagal untuk %s: %v", channelID, err)
+		return
+	}
 	channelPayload, err := s.engine.getWorkspaceChannelAnalytics(ctx, workspaceID, true)
 	if err != nil {
 		log.Printf("analytics channel gagal untuk %s: %v", channelID, err)
