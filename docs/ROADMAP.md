@@ -85,7 +85,8 @@
 - [x] Autonomous publisher worker untuk konten engine-approved dengan evidence gate, channel/master guard, daily cap, private-only mode, dan idempotent upload reservation.
 - [x] Job yang belum lolos review diblokir; hasil upload tidak pasti masuk reconciliation_required tanpa retry berisiko duplikasi.
 - [x] Schedule tanpa topik manual ketika auto_research aktif; engine menjalankan research/plan dan memilih topik dari hasil riset.
-- [ ] Autonomous cadence berdasarkan kapasitas, quota, performa, recovery/retry aman, audit trail terstruktur, dan analytics feedback.
+- [x] Analytics collector background dengan interval default 6 jam, menghormati Master ON dan channel automation policy, menyimpan snapshot channel/video.
+- [ ] Autonomous cadence berdasarkan kapasitas, quota, performa, recovery/retry aman, audit trail terstruktur, dan analytics feedback yang mengubah strategi.
 - [ ] Retry/backoff, idempotency end-to-end, quota enforcement, audit log, dan alerting.
 
 ## Tahap 4 — Pipeline konten orisinal
