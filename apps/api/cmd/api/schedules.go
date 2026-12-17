@@ -101,7 +101,7 @@ func (s *server) createSchedule(w http.ResponseWriter, r *http.Request) {
 	}
 	var id string
 	err = s.db.QueryRow(r.Context(), `INSERT INTO schedules (channel_id, interval_minutes, enabled, input, next_run_at)
-		VALUES ($1,$2,$3,$4::jsonb,NOW()+($2 * INTERVAL '1 minute'))
+		VALUES ($1,$2,$3,$4::jsonb,NOW()+make_interval(mins => $2))
 		RETURNING id::text`, request.ChannelID, request.IntervalMinutes, request.Enabled, string(raw)).Scan(&id)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "gagal menyimpan jadwal")
@@ -139,7 +139,7 @@ func (s *server) updateSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tag, err := s.db.Exec(r.Context(), `UPDATE schedules SET interval_minutes=$1, enabled=$2, input=$3::jsonb,
-		next_run_at=NOW()+($1 * INTERVAL '1 minute'), last_error=NULL, updated_at=NOW()
+		next_run_at=NOW()+make_interval(mins => $1), last_error=NULL, updated_at=NOW()
 		WHERE id=$4`, *request.IntervalMinutes, *request.Enabled, string(raw), r.PathValue("id"))
 	if err != nil || tag.RowsAffected() == 0 {
 		writeError(w, http.StatusNotFound, "jadwal tidak ditemukan atau gagal diperbarui")
