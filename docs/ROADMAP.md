@@ -32,7 +32,8 @@
 - [x] Sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
 - [x] Endpoint resume/cancel melalui Go adapter; resume tunduk pada Master Orchestrator ON.
 - [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap diizinkan sebagai emergency stop.
-- [ ] Buktikan scheduler internal tidak bisa diaktifkan dari alur platform.
+- [x] Tambahkan build-time patch yang mematikan scheduler internal dan menolak resume melalui endpoint global maupun workspace.
+- [ ] Build image dan verifikasi seluruh jalur scheduler upstream benar-benar menolak resume pada runtime Docker.
 - [ ] Uji produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, resume, status job, secrets, dan isolasi channel.
 - [ ] Catat resource baseline CPU/RAM/VRAM/disk dan hasil tes.
