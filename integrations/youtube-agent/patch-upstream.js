@@ -81,6 +81,47 @@ replaceExactlyOnce(
 );
 
 replaceExactlyOnce(
+  'routes/workspaces-routes.js',
+  `  router.post('/:workspaceId/automation/:action', protect, async (_req, res) => {
+    return res.status(403).json({
+      success: false,
+      error: 'Internal scheduler is disabled; use the platform Master Orchestrator'
+    });
+  });`,
+  `  router.put('/:workspaceId/tokens', protect, async (req, res) => {
+    try {
+      if (agent.demoMode) {
+        return res.status(403).json({ success: false, error: 'Credential updates are disabled in demo mode' });
+      }
+      if (!agent.workspaces) {
+        return res.status(503).json({ success: false, error: 'Multi-channel workspace manager is not initialized' });
+      }
+      const workspaceId = req.params.workspaceId;
+      const ctx = agent.workspaces.requireContext(workspaceId);
+      const incoming = req.body?.youtube;
+      if (!incoming || typeof incoming !== 'object' || !incoming.access_token || !incoming.refresh_token) {
+        return res.status(400).json({ success: false, error: 'A YouTube access token and refresh token are required' });
+      }
+      const allowed = ['access_token', 'refresh_token', 'scope', 'token_type', 'expiry_date', 'id_token'];
+      const youtube = Object.fromEntries(allowed.filter(key => incoming[key] !== undefined).map(key => [key, incoming[key]]));
+      ctx.credentials.tokens = { ...(ctx.credentials.tokens || {}), youtube };
+      await ctx.credentials.saveTokens();
+      await agent.workspaces.reloadWorkspaceRuntime(workspaceId);
+      const refreshed = agent.workspaces.requireContext(workspaceId);
+      return res.json({ success: true, result: { youtubeAuthenticated: Boolean(refreshed.credentials?.tokens?.youtube?.refresh_token) } });
+    } catch (error) {
+      return res.status(error.status || 400).json({ success: false, error: error.message, code: error.code });
+    }
+  });
+  router.post('/:workspaceId/automation/:action', protect, async (_req, res) => {
+    return res.status(403).json({
+      success: false,
+      error: 'Internal scheduler is disabled; use the platform Master Orchestrator'
+    });
+  });`
+);
+
+replaceExactlyOnce(
   'utils/channel-workspace-manager.js',
   `    if (action === 'resume' && (ctx.setupRequired || !ctx.scheduler)) {`,
   `    if (action === 'resume') {
@@ -97,6 +138,8 @@ const workspaceManager = fs.readFileSync(path.join(root, 'utils/channel-workspac
 if (!scheduler.includes('this.isEnabled = false;') ||
     !scheduler.includes('Internal scheduler resume is disabled') ||
     !workspaceRoutes.includes('Internal scheduler is disabled; use the platform Master Orchestrator') ||
+    !workspaceRoutes.includes('router.put(\'/:workspaceId/tokens\'') ||
+    !workspaceRoutes.includes('youtubeAuthenticated') ||
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
