@@ -68,6 +68,7 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap tersedia sebagai emergency stop.
 - [x] CI build Docker, memeriksa health, dan memverifikasi endpoint resume scheduler global ditolak HTTP 403.
 - [x] CI membangun container dan memverifikasi endpoint resume scheduler global serta per-workspace ditolak HTTP 403.
+- [x] Dashboard menampilkan detail job, progress/stage engine, error sinkronisasi, dan tombol unduh MP4 saat artefak tersedia.
 - [ ] Produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
 
@@ -76,9 +77,10 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 ## Manajemen channel — fondasi awal
 
 - [x] API registry channel: daftar, buat, dan perbarui channel.
-- [x] Integration test CRUD PostgreSQL lulus di CI.
-- [x] Dashboard channel management lulus build di CI.
-- [x] Dashboard menampilkan detail job, progress/stage engine, error sinkronisasi, dan tombol unduh MP4 saat artefak tersedia.
+- [x] Metadata dasar: nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status draft/active/paused/archived.
+- [x] PostgreSQL migration dan integration test CRUD di CI.
+- [x] Dashboard channel management: registrasi, daftar, aktivasi, dan pause.
+- [ ] OAuth dan koneksi akun YouTube (tahap terpisah).
 
 ## Keamanan API — fondasi autentikasi
 
@@ -87,10 +89,6 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Dashboard menyediakan sesi token dan tombol keluar.
 - [x] Unit test middleware autentikasi.
 - [ ] Role/permission scope, audit log, rate limiting, dan TLS untuk deployment publik.
-- [x] Metadata dasar: nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status draft/active/paused/archived.
-- [x] PostgreSQL migration dan integration test CRUD di CI.
-- [x] Dashboard channel management: registrasi, daftar, aktivasi, dan pause.
-- [ ] OAuth dan koneksi akun YouTube (tahap terpisah).
 
 ## Yang tersedia pada Tahap 1
 
@@ -130,7 +128,31 @@ Model disimpan pada volume Docker `ollama_models` dan tidak perlu diunduh ulang 
 
 Jangan commit `.env`, API key, token, OAuth secret, atau kredensial channel. Provider cloud/paid tidak dikonfigurasi di profile POC. Default video provider adalah slideshow lokal. Engine hanya berada pada jaringan internal Docker dan API key wajib disetel saat menjalankan profile POC.
 
-Endpoint kontrol Tahap 1 belum dilindungi autentikasi. Gunakan hanya di lingkungan lokal tepercaya dan jangan expose API ke internet. Autentikasi, secret manager, permission scope, audit log, dan sandbox wajib disiapkan sebelum deployment VPS.
+Go API mewajibkan Bearer token pada seluruh endpoint `/api/*`; hanya `/healthz` yang dikecualikan. Middleware gagal-tertutup jika `API_AUTH_TOKEN` kosong. Dashboard meminta token dan menyimpannya di `sessionStorage` untuk sesi tab browser.
+
+Buat token sebelum menjalankan stack (PowerShell):
+```powershell
+$token = [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }))
+(Get-Content .env) -replace '^API_AUTH_TOKEN=.*
+
+## Roadmap
+
+1. **Tahap 1 — Fondasi:** selesai dibuat; perlu smoke test lokal.
+2. **Tahap 2 — Audit orchestrator:** selesai.
+3. **Tahap 3 — POC integrasi:** image engine dipatok dan scheduler dipaksa mulai pause; adapter submit Go, sinkronisasi status, dan pengujian gerbang Master OFF sudah dibuat; uji Docker, artefak MP4 nyata, dan render lokal masih berjalan.
+4. **Tahap 4 — Pipeline konten:** riset, strategi, script, visual, audio, FFmpeg, quality checks, asset storage.
+5. **Tahap 5 — YouTube:** multi-channel, OAuth, upload privat, approval, dan jadwal publikasi berbasis data.
+6. **Tahap 6 — Analytics:** evaluasi performa, eksperimen, dan optimasi strategi.
+
+Detail teknis: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) dan [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).
+, "API_AUTH_TOKEN=$token" | Set-Content .env
+```
+
+Jangan expose API ke internet sebelum TLS, rate limiting, role/permission scope, audit log, secret management, dan hardening deployment VPS disiapkan.
 
 ## Roadmap
 
