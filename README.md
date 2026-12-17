@@ -66,7 +66,8 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] Implementasikan worker polling status engine (default 15 detik, dapat dikonfigurasi).
 - [x] Implementasikan sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
 - [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap tersedia sebagai emergency stop.
-- [x] CI build Docker dan verifikasi runtime bahwa scheduler upstream tidak dapat diaktifkan kembali melalui endpoint global maupun per-workspace.\n- [ ] Produksi MP4 lokal tanpa provider berbayar.
+- [x] CI build Docker dan verifikasi runtime bahwa scheduler upstream tidak dapat diaktifkan kembali melalui endpoint global maupun per-workspace.
+- [ ] Produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
 
 Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
