@@ -10,6 +10,11 @@ type SystemStatus = {
   queue: string;
 };
 type Job = { id: string; kind: string; status: string; created_at: string };
+type Schedule = {
+  id: string; channel_id: string; channel_name: string;
+  interval_minutes: number; enabled: boolean; input: { topic?: string };
+  next_run_at: string; last_run_at?: string; last_job_id?: string; last_error?: string;
+};
 type JobDetail = Job & {
   input?: Record<string, unknown>;
   engine_status?: string;
@@ -51,6 +56,10 @@ export default function App() {
   const [jobDetail, setJobDetail] = useState<JobDetail | null>(null);
   const [jobContent, setJobContent] = useState<Record<string, any> | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [scheduleChannelID, setScheduleChannelID] = useState("");
+  const [scheduleTopic, setScheduleTopic] = useState("");
+  const [scheduleHours, setScheduleHours] = useState("2");
   const [channelName, setChannelName] = useState("");
   const [channelId, setChannelId] = useState("");
   const [channelNiche, setChannelNiche] = useState("");
@@ -62,14 +71,16 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [system, recentJobs, registeredChannels] = await Promise.all([
+      const [system, recentJobs, registeredChannels, registeredSchedules] = await Promise.all([
         request<SystemStatus>("/v1/system/status"),
         request<Job[]>("/v1/jobs"),
         request<Channel[]>("/v1/channels"),
+        request<Schedule[]>("/v1/schedules"),
       ]);
       setStatus(system);
       setJobs(recentJobs);
       setChannels(registeredChannels);
+      setSchedules(registeredSchedules);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "API tidak dapat dihubungi");
     }
@@ -97,6 +108,7 @@ export default function App() {
     setStatus(null);
     setJobs([]);
     setChannels([]);
+    setSchedules([]);
   }
 
   async function loadJob(jobId: string) {
@@ -285,6 +297,66 @@ export default function App() {
     }
   }
 
+  async function submitSchedule(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    try {
+      await request<Schedule>("/v1/schedules", {
+        method: "POST",
+        body: JSON.stringify({
+          channel_id: scheduleChannelID,
+          interval_minutes: Number(scheduleHours) * 60,
+          enabled: true,
+          input: { topic: scheduleTopic.trim() },
+        }),
+      });
+      setScheduleTopic("");
+      await refresh();
+      setNotice("Jadwal produksi tersimpan. Worker hanya menjalankan jadwal saat Master Orchestrator ON.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal membuat jadwal");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleSchedule(schedule: Schedule) {
+    setBusy(true);
+    setNotice("");
+    try {
+      await request<Schedule>("/v1/schedules/" + schedule.id, {
+        method: "PUT",
+        body: JSON.stringify({
+          interval_minutes: schedule.interval_minutes,
+          enabled: !schedule.enabled,
+          input: schedule.input,
+        }),
+      });
+      await refresh();
+      setNotice("Status jadwal diperbarui.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal memperbarui jadwal");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteSchedule(schedule: Schedule) {
+    if (!window.confirm("Hapus jadwal " + schedule.channel_name + "?")) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await request<void>("/v1/schedules/" + schedule.id, { method: "DELETE" });
+      await refresh();
+      setNotice("Jadwal dihapus.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal menghapus jadwal");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitJob(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -415,6 +487,38 @@ export default function App() {
             {platformApproved && !alreadyPublished && (!jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id) && <small className="hint">Aktifkan channel dan hubungkan akun YouTube sebelum upload.</small>}
             {alreadyPublished && <div className="health-row"><span>Upload</span><b className="good">PUBLISHED · PRIVATE</b></div>}
           </div>}
+        </article>
+      </section>
+
+      <section className="grid lower">
+        <article className="panel">
+          <p className="eyebrow">AUTOMATION SCHEDULE</p><h2>Jadwalkan produksi</h2>
+          <p className="muted">Buat produksi berulang untuk channel aktif dengan workspace siap. Interval minimum 2 jam.</p>
+          <form onSubmit={submitSchedule}>
+            <label>Channel
+              <select value={scheduleChannelID} onChange={(e) => setScheduleChannelID(e.target.value)} required>
+                <option value="">Pilih channel</option>
+                {channels.filter((channel) => channel.status === "active" && channel.engine_workspace_status === "ready").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
+              </select>
+            </label>
+            <label>Topik produksi
+              <input value={scheduleTopic} onChange={(e) => setScheduleTopic(e.target.value)} placeholder="Contoh: fakta sains yang jarang diketahui" required />
+            </label>
+            <label>Interval (jam)
+              <input type="number" min="2" max="720" step="1" value={scheduleHours} onChange={(e) => setScheduleHours(e.target.value)} required />
+            </label>
+            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled || !scheduleChannelID || !scheduleTopic.trim() || Number(scheduleHours) < 2 || Number(scheduleHours) > 720}>Simpan jadwal aktif</button>
+            {!status?.orchestrator_enabled && <small className="hint">Master Orchestrator OFF: jadwal tidak akan dieksekusi.</small>}
+          </form>
+        </article>
+        <article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">SCHEDULE CONTROL</p><h2>Jadwal channel</h2></div><span className="pill queued">{schedules.length} jadwal</span></div>
+          {schedules.length === 0 ? <div className="empty">Belum ada jadwal produksi.</div> :
+            <div className="job-list">{schedules.map((schedule) => <div className="job" key={schedule.id}>
+              <div><strong>{schedule.channel_name}</strong><small>{schedule.input.topic || "Topik belum tersedia"} · setiap {Math.floor(schedule.interval_minutes / 60)} jam</small><small>Berikutnya: {new Date(schedule.next_run_at).toLocaleString("id-ID")}</small>{schedule.last_run_at && <small>Terakhir: {new Date(schedule.last_run_at).toLocaleString("id-ID")}</small>}{schedule.last_error && <small className="bad">{schedule.last_error}</small>}</div>
+              <div><span className={schedule.enabled ? "pill online" : "pill offline"}>{schedule.enabled ? "AKTIF" : "PAUSE"}</span><button className="refresh" onClick={() => void toggleSchedule(schedule)} disabled={busy}>{schedule.enabled ? "Pause" : "Aktifkan"}</button><button className="refresh" onClick={() => void deleteSchedule(schedule)} disabled={busy}>Hapus</button></div>
+            </div>)}</div>}
+          <small className="hint">Jadwal berjalan hanya ketika Master Orchestrator ON, channel aktif, dan workspace engine siap.</small>
         </article>
       </section>
 
