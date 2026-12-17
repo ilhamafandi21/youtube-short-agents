@@ -96,6 +96,8 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] API ide per channel: daftar, simpan, dan perbarui ide pada workspace engine masing-masing.
 - [x] Generate job produksi dari ide melalui Go Control Plane; Master OFF memblokir generate.
 - [x] Strategi channel draft diteruskan ke tahap strategy pipeline saat generate dari ide.
+- [x] Research stage mengambil sinyal tren YouTube dan channel kompetitor yang dikonfigurasi; source catalog diteruskan ke strategy stage.
+- [x] Jika sinyal live tidak tersedia, pipeline melanjutkan dengan strategi channel dan fallback evergreen tanpa mengarang sumber.
 - [x] Produksi dipatok ke format Shorts 1–3 menit; API menolak durasi long-form.
 - [x] Dashboard backlog ide per channel dengan edit topik dan panjang produksi terkunci pada Shorts 1–3 menit.
 - [x] API dan dashboard konfigurasi strategi channel (objective, audience, content pillars, cadence, format, KPI) disimpan sebagai draft.
