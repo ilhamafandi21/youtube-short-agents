@@ -92,6 +92,9 @@ func main() {
 	mux.HandleFunc("GET /api/v1/system/status", s.systemStatus)
 	mux.HandleFunc("GET /api/v1/orchestrator", s.getOrchestrator)
 	mux.HandleFunc("PUT /api/v1/orchestrator", s.updateOrchestrator)
+	mux.HandleFunc("GET /api/v1/channels", s.listChannels)
+	mux.HandleFunc("POST /api/v1/channels", s.createChannel)
+	mux.HandleFunc("PUT /api/v1/channels/{id}", s.updateChannel)
 	mux.HandleFunc("GET /api/v1/jobs", s.listJobs)
 	mux.HandleFunc("GET /api/v1/jobs/{id}", s.getJob)
 	mux.HandleFunc("GET /api/v1/jobs/{id}/artifact", s.getJobArtifact)
@@ -145,6 +148,17 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 			status TEXT NOT NULL DEFAULT 'queued',
 			input JSONB NOT NULL DEFAULT '{}'::jsonb,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		)`,
+		`CREATE TABLE IF NOT EXISTS channels (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			name TEXT NOT NULL,
+			youtube_channel_id TEXT UNIQUE,
+			niche TEXT,
+			language TEXT NOT NULL DEFAULT 'id',
+			timezone TEXT NOT NULL DEFAULT 'Asia/Jakarta',
+			status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','paused','archived')),
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
 		`INSERT INTO app_settings (key, value)
 			VALUES ('orchestrator', '{"enabled": false}'::jsonb)
