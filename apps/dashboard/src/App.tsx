@@ -909,6 +909,7 @@ export default function App() {
           {policyChannelID && <div className="analytics-chart">
             <strong>Adaptive production cadence</strong>
             <p className="muted">Interval jadwal dapat berubah otomatis +/-30 menit berdasarkan median performance score dari minimal 3 video yang sama pada dua reporting window setara. Batas interval 2 jam–30 hari; Master OFF menghentikan penyesuaian.</p>
+            <p className="muted">Autonomous strategy learning aktif bersama auto_generate: hanya rekomendasi high-confidence dengan minimal 4 video per grup pembanding yang dipakai pada future plans. Rekomendasi tanpa bukti cukup tetap pending.</p>
             {cadenceHistory.length === 0
               ? <div className="empty">Belum ada penyesuaian. Sistem menunggu dua reporting window dengan minimal 3 video yang cocok.</div>
               : <div className="job-list">{cadenceHistory.slice(0, 5).map((item) => <div className="job" key={item.id}>
