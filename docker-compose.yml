@@ -124,4 +124,5 @@ volumes:
   youtube_agent_config:
   youtube_agent_logs:
   youtube_agent_uploads:
-  platform_artifacts:\n  ollama_models:
+  platform_artifacts:
+  ollama_models:
