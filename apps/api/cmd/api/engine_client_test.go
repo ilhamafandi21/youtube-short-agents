@@ -153,11 +153,16 @@ func TestEngineClientCreateWorkspace(t *testing.T) {
 		if body["isolatedCredentials"] != true || body["approvalRequired"] != true || body["automationPaused"] != true {
 			t.Fatalf("workspace safety defaults missing: %#v", body)
 		}
+		credentials := body["credentials"].(map[string]any)
+		aiProvider := credentials["aiProvider"].(map[string]any)
+		if aiProvider["provider"] != "ollama" || aiProvider["model"] != "qwen3:4b" {
+			t.Fatalf("isolated workspace local model config missing: %#v", aiProvider)
+		}
 		_, _ = w.Write([]byte(`{"success":true,"result":{"id":"science-channel"}}`))
 	}))
 	defer server.Close()
 	client := newEngineClient(server.URL, "test-secret")
-	id, err := client.createWorkspace(context.Background(), "Science Channel", "Asia/Jakarta")
+	id, err := client.createWorkspace(context.Background(), "Science Channel", "Asia/Jakarta", "", "")
 	if err != nil { t.Fatalf("createWorkspace() error = %v", err) }
 	if id != "science-channel" { t.Fatalf("workspace ID = %q", id) }
 }
