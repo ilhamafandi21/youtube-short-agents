@@ -18,12 +18,13 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Jadwal dapat dibuat tanpa topik manual ketika auto_research channel aktif; engine menjalankan research/plan dan memilih topik hasil riset.
 - [x] Analytics collector berjalan otomatis tiap 6 jam (dapat dikonfigurasi), hanya untuk channel aktif dengan policy enabled dan Master ON; snapshot channel dan video disimpan ke PostgreSQL.
 - [x] Engine menemukan hingga 5 upload terbaru dari uploads playlist setiap 6 jam dan menganalisis video baru maksimal sekali per 24 jam; collector memakai fallback learning refresh dengan backoff untuk laporan lama tanpa learning snapshot.
-- [x] Strategy agent memakai learning high-confidence secara otomatis untuk format/length/hook/title pada future plans jika kedua grup pembanding memiliki minimal 4 video; auto_generate aktif menjadi izin autonomous learning.
+- [x] Strategy agent otomatis menerapkan learning high-confidence untuk format/length/hook/title dan alokasi content pillar yang selaras dengan primary KPI; kedua grup pembanding wajib memiliki minimal 4 video. auto_generate aktif menjadi izin autonomous learning.
 - [x] Dashboard mendukung jadwal auto-topic dengan mengosongkan field topik.
+- [x] Dashboard menampilkan status autonomous learning per video (pending/running/failed/completed), jumlah percobaan, waktu terakhir, dan error terakhir.
 - [x] Privacy upload per channel mendukung `private`, `unlisted`, dan `public`; setting diteruskan ke workspace engine dan dipakai saat schedule/upload dibuat.
 - [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
 - [x] Endpoint policy menyinkronkan `approval_required` ke workspace engine yang sudah ada, sehingga channel lama tidak harus dibuat ulang untuk memakai autonomous approval.
-- [x] CI run #50071185433 sukses pada seluruh job: Go tests/vet, dashboard build, Python compile, engine patch checks, Docker engine build, health check, dan scheduler safety verification setelah integrasi media provenance dan consent AI-generated.
+- [x] CI baseline #50071185433 sebelumnya lulus seluruh job; validasi lanjutan setelah analytics learning, status dashboard, dan KPI-aligned pillar learning sedang berjalan.
 - [x] Integration test untuk default policy, validasi privacy, dan penyimpanan policy ditambahkan; CI untuk commit ini belum dijalankan.
 - [x] Worker autonomous publishing dipanggil setelah job selesai dan artefak tersinkron; hanya mempublikasikan bundle yang sudah `review_status=approved`, lolos evidence gate, channel aktif/terhubung, Master ON, dan daily cap belum tercapai.
 - [x] Upload di-reserve sebelum side effect; hasil tidak pasti masuk `reconciliation_required` dan tidak di-retry otomatis untuk mencegah duplikasi.
@@ -31,10 +32,10 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [ ] Retry/recovery aman untuk kegagalan sebelum side effect, audit trail terstruktur, dan rekonsiliasi otomatis masih belum selesai.
 - [x] Media-rights provenance gate memvalidasi Pexels/Pixabay (HTTPS, external ID, creator, license) dan AI-generated (provider/model); AI media memerlukan consent awal per channel. Asset simulasi/tanpa provenance diblokir.
 - [ ] Autonomous cadence yang mengatur jumlah produksi berdasarkan kapasitas channel, quota, dan hasil analytics belum selesai.
-- [x] Go integration tests dan `go vet` lulus pada commit implementasi terbaru; dashboard build, Python compile, dan engine patch check juga lulus.
-- [ ] Engine runtime Docker build/health verification untuk patch privacy masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
+- [x] Go integration tests/`go vet`, dashboard build, Python compile, dan engine patch check lulus pada run #50075873371; engine runtime verification masih berjalan pada saat dokumentasi ini diperbarui.
+- [ ] Engine runtime Docker build/health verification untuk patch terbaru masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
 - [x] Adaptive cadence otomatis: membandingkan median performance score pada dua reporting window setara, minimal 3 video yang sama; mengubah interval +/-30 menit dalam rentang 2 jam–30 hari dan mencatat audit history. Dashboard menampilkan riwayat perubahan; Master OFF atau data tidak cukup tidak mengubah jadwal.
-- [ ] Perluas learning ke topic/pillar selection dan audience-demand signals setelah inventory video lengkap; live OAuth dan verifikasi upload nyata masih memerlukan kredensial operator.
+- [ ] Perluas learning ke pemilihan topik dan audience-demand signals setelah inventory video lengkap; live OAuth dan verifikasi upload nyata masih memerlukan kredensial operator.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
 
