@@ -97,3 +97,8 @@ jobs:
             -X POST http://127.0.0.1:3456/api/automation/resume \
             -H "x-api-key: ci-test-key" -H "Content-Type: application/json" -d '{}')
           test "$status" = "403"
+          workspace_status=$(curl -sS -o /tmp/workspace-automation-response.json -w "%{http_code}" \
+            -X POST http://127.0.0.1:3456/api/workspaces/default/automation/resume \
+            -H "x-api-key: ci-test-key" -H "x-workspace-id: default" \
+            -H "Content-Type: application/json" -d '{}')
+          test "$workspace_status" = "403"
