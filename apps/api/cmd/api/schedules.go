@@ -201,6 +201,6 @@ func (s *server) getSchedule(r *http.Request, id string) (scheduleRecord, error)
 
 func (s *server) channelAutoResearchEnabled(ctx context.Context, channelID string) bool {
 	var enabled bool
-	err := s.db.QueryRow(ctx, `SELECT enabled AND auto_research FROM channel_automation_policies WHERE channel_id=$1`, channelID).Scan(&enabled)
+	err := s.db.QueryRow(ctx, `SELECT enabled AND auto_research AND auto_generate FROM channel_automation_policies WHERE channel_id=$1`, channelID).Scan(&enabled)
 	return err == nil && enabled
 }
