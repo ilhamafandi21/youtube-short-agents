@@ -104,6 +104,10 @@ func TestChannelIdeasProxyAndMasterGatedGeneration(t *testing.T) {
 			t.Fatalf("set Master Orchestrator: %v", err)
 		}
 	}
+	invalidLength := makeRequest(http.MethodPost, "/api/v1/channels/"+channelID+"/ideas/idea-123/generate", `{"length":"medium"}`)
+	if invalidLength.Code != http.StatusBadRequest || generateCalls != 0 {
+		t.Fatalf("non-Shorts generation length returned %d and calls=%d: %s", invalidLength.Code, generateCalls, invalidLength.Body.String())
+	}
 	setMaster(false)
 	blocked := makeRequest(http.MethodPost, "/api/v1/channels/"+channelID+"/ideas/idea-123/generate", `{"length":"short"}`)
 	if blocked.Code != http.StatusConflict || generateCalls != 0 {
