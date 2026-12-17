@@ -54,6 +54,9 @@
 - [x] API daftar, buat, dan perbarui channel.
 - [x] Integration test CRUD PostgreSQL di CI.
 - [x] UI dashboard untuk mengelola channel: registrasi, daftar, aktivasi, dan pause.
+- [x] Provisioning workspace engine terisolasi per channel dengan credential store terpisah dan scheduler tetap pause.
+- [x] Job produksi diarahkan ke workspace channel yang dipilih pada submit, polling, resume, cancel, dan pengambilan artefak.
+- [x] Provisioning ulang untuk channel yang dibuat saat engine belum aktif.
 - [ ] OAuth dan koneksi channel YouTube dengan scope minimal.
 
 ## Tahap 3D — Keamanan API
