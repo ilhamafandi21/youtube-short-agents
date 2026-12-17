@@ -271,14 +271,18 @@ replaceExactlyOnce(
 
 replaceExactlyOnce(
   'index.js',
-  `      privacyStatus: editorData.privacyStatus || process.env.DEFAULT_PRIVACY_STATUS || 'private',`,
-  `      privacyStatus: editorData.privacyStatus || await this.db.getSetting('default_privacy_status') || process.env.DEFAULT_PRIVACY_STATUS || 'private',`
+  `      estimatedDuration: bundle.estimated_duration,
+      privacyStatus: editorData.privacyStatus || process.env.DEFAULT_PRIVACY_STATUS || 'private',`,
+  `      estimatedDuration: bundle.estimated_duration,
+      privacyStatus: editorData.privacyStatus || await this.db.getSetting('default_privacy_status') || process.env.DEFAULT_PRIVACY_STATUS || 'private',`
 );
 
 replaceExactlyOnce(
   'index.js',
-  `        privacyStatus: editorData.privacyStatus || process.env.DEFAULT_PRIVACY_STATUS || 'private',`,
-  `        privacyStatus: editorData.privacyStatus || await this.db.getSetting('default_privacy_status') || process.env.DEFAULT_PRIVACY_STATUS || 'private',`
+  `        captions: productionData.assets.captions,
+        privacyStatus: editorData.privacyStatus || process.env.DEFAULT_PRIVACY_STATUS || 'private',`,
+  `        captions: productionData.assets.captions,
+        privacyStatus: editorData.privacyStatus || await this.db.getSetting('default_privacy_status') || process.env.DEFAULT_PRIVACY_STATUS || 'private',`
 );
 
 replaceExactlyOnce(
