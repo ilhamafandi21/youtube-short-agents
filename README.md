@@ -21,7 +21,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Privacy upload per channel mendukung `private`, `unlisted`, dan `public`; setting diteruskan ke workspace engine dan dipakai saat schedule/upload dibuat.
 - [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
 - [x] Endpoint policy menyinkronkan `approval_required` ke workspace engine yang sudah ada, sehingga channel lama tidak harus dibuat ulang untuk memakai autonomous approval.
-- [x] CI dashboard build sukses; Go integration test sempat menemukan satu fixture cleanup yang belum ikut mengosongkan tabel policy dan sudah diperbaiki. CI terbaru sedang berjalan.
+- [x] CI run #50052174341 sukses pada seluruh job: Go tests/vet, dashboard build, Python compile, engine patch checks, Docker engine build, health check, dan scheduler safety verification. CI untuk adaptive cadence terbaru sedang berjalan.
 - [x] Integration test untuk default policy, validasi privacy, dan penyimpanan policy ditambahkan; CI untuk commit ini belum dijalankan.
 - [x] Worker autonomous publishing dipanggil setelah job selesai dan artefak tersinkron; hanya mempublikasikan bundle yang sudah `review_status=approved`, lolos evidence gate, channel aktif/terhubung, Master ON, dan daily cap belum tercapai.
 - [x] Upload di-reserve sebelum side effect; hasil tidak pasti masuk `reconciliation_required` dan tidak di-retry otomatis untuk mencegah duplikasi.
@@ -31,7 +31,8 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [ ] Autonomous cadence yang mengatur jumlah produksi berdasarkan kapasitas channel, quota, dan hasil analytics belum selesai.
 - [x] Go integration tests dan `go vet` lulus pada commit implementasi terbaru; dashboard build, Python compile, dan engine patch check juga lulus.
 - [ ] Engine runtime Docker build/health verification untuk patch privacy masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
-- [ ] Analytics feedback loop yang benar-benar mengubah strategi/cadence berdasarkan hasil aktual, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
+- [x] Adaptive cadence otomatis: membandingkan median performance score pada dua reporting window setara, minimal 3 video yang sama; mengubah interval +/-30 menit dalam rentang 2 jam–30 hari dan mencatat audit history. Master OFF atau data tidak cukup tidak mengubah jadwal.
+- [ ] Analytics feedback yang mengubah strategi konten/topik berdasarkan bukti, live OAuth, dan verifikasi upload nyata masih harus diselesaikan.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
 
@@ -294,7 +295,7 @@ MIT. Lihat [LICENSE](LICENSE).
 Research source catalog divalidasi sebelum diteruskan ke penulis naskah. Hanya URL HTTPS publik yang diterima; localhost, alamat IP privat, host internal, URL malformed, entri tanpa judul/publisher, dan duplikasi ditolak. Klaim AI hanya dapat merujuk URL yang ada pada katalog sumber tervalidasi. Jika riset live tidak tersedia, pipeline menggunakan fallback strategi tanpa mengarang sumber.
 
 
-Naskah yang belum memiliki klaim terstruktur atau memiliki klaim tanpa sumber tervalidasi otomatis ditahan pada status human review. Operator tetap harus mengonfirmasi fact-check dan hak media sebelum approval.
+Naskah yang belum memiliki klaim terstruktur atau memiliki klaim tanpa sumber tervalidasi otomatis ditahan pada status `blocked_review`; jalur normal tidak memerlukan persetujuan per video, tetapi konten yang gagal evidence gate tidak boleh dipaksa publish. Automated media-rights verifier masih menjadi pekerjaan tersisa.
 
 CI engine runtime juga membuat dan memeriksa MP4 vertikal dengan audio track menggunakan FFmpeg/ffprobe di dalam image engine. Ini memvalidasi toolchain media, bukan bukti bahwa seluruh pipeline AI telah menghasilkan video end-to-end.
 
