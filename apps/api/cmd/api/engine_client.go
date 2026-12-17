@@ -38,7 +38,7 @@ func (c *engineClient) submit(ctx context.Context, input map[string]any, workspa
 	style := stringValue(input, "style")
 	if style == "" { style = "educational" }
 	length := stringValue(input, "length")
-	if length == "" { length = "medium" }
+	if length == "" { length = "short" }
 
 	body, err := json.Marshal(map[string]any{"topic": topic, "style": style, "length": length})
 	if err != nil { return "", err }
@@ -400,7 +400,7 @@ func (c *engineClient) updateWorkspaceIdea(ctx context.Context, workspaceID, ide
 }
 
 func (c *engineClient) generateWorkspaceIdea(ctx context.Context, workspaceID, ideaID, length string) (json.RawMessage, error) {
-	if length == "" { length = "medium" }
+	if length == "" { length = "short" }
 	return c.workspaceJSON(ctx, http.MethodPost, "/api/ideas/"+url.PathEscape(ideaID)+"/generate", workspaceID, map[string]string{"length": length})
 }
 
