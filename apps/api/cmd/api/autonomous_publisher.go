@@ -52,7 +52,7 @@ func (s *server) processAutonomousPublish(ctx context.Context, jobID string) {
 	}
 	if !policyEnabled || !policyAutoPublish || channelStatus != "active" ||
 		workspaceStatus != "ready" || youtubeChannelID == "" || channelWorkspaceID != workspaceID ||
-		privacy != "private" {
+		(privacy != "private" && privacy != "unlisted" && privacy != "public") {
 		return
 	}
 	var publishedToday int
@@ -92,7 +92,7 @@ func (s *server) processAutonomousPublish(ctx context.Context, jobID string) {
 	var publishResult any
 	_ = json.Unmarshal(result, &publishResult)
 	publishedPatch, _ := json.Marshal(map[string]any{
-		"published": true, "publish_state": "published", "published_privacy": "private",
+		"published": true, "publish_state": "published", "published_privacy": privacy,
 		"published_at": time.Now().UTC().Format(time.RFC3339), "publish_result": publishResult,
 		"platform_approved": true, "approval_mode": "autonomous_quality_gate",
 	})
