@@ -57,7 +57,9 @@
 - [x] Provisioning workspace engine terisolasi per channel dengan credential store terpisah dan scheduler tetap pause.
 - [x] Job produksi diarahkan ke workspace channel yang dipilih pada submit, polling, resume, cancel, dan pengambilan artefak.
 - [x] Provisioning ulang untuk channel yang dibuat saat engine belum aktif.
-- [ ] OAuth dan koneksi channel YouTube dengan scope minimal.
+- [x] OAuth authorization-code flow per channel dengan state sekali pakai dan scope upload/read-only.
+- [x] Penyimpanan credential client dan refresh token pada workspace engine yang terisolasi.
+- [ ] Live OAuth verification dengan Google Cloud credentials operator.
 
 ## Tahap 3D — Keamanan API
 - [x] Bearer token middleware untuk seluruh endpoint API selain health check.
