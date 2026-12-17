@@ -56,6 +56,13 @@
 - [x] UI dashboard untuk mengelola channel: registrasi, daftar, aktivasi, dan pause.
 - [ ] OAuth dan koneksi channel YouTube dengan scope minimal.
 
+## Tahap 3D — Keamanan API
+- [x] Bearer token middleware untuk seluruh endpoint API selain health check.
+- [x] Fail-closed jika API_AUTH_TOKEN belum disetel.
+- [x] Form token sesi browser pada dashboard.
+- [x] Unit test autentikasi.
+- [ ] Role-based access control, audit log, rate limiting, dan TLS deployment.
+
 ## Tahap 4 — Pipeline konten orisinal
 - [ ] Riset dan validasi sumber.
 - [ ] Strategi channel, ide, naskah, storyboard.
