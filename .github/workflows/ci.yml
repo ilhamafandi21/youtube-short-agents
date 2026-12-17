@@ -73,6 +73,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Validate Docker Compose configuration
+        run: docker compose --profile agent-poc config --quiet
       - name: Build pinned engine image and apply safety patches
         run: docker build -t youtube-agent-poc:ci ./integrations/youtube-agent
       - name: Verify engine health and reject internal scheduler resume
