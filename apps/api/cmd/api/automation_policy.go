@@ -78,8 +78,8 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 	if request.PublishPrivacy == "" {
 		request.PublishPrivacy = "private"
 	}
-	if request.PublishPrivacy != "private" {
-		writeError(w, http.StatusBadRequest, "saat ini engine hanya mendukung publikasi otomatis dengan privacy private")
+	if request.PublishPrivacy != "private" && request.PublishPrivacy != "unlisted" && request.PublishPrivacy != "public" {
+		writeError(w, http.StatusBadRequest, "publish_privacy harus private, unlisted, atau public")
 		return
 	}
 	if *request.AutoPublish && !*request.RequireFactCheck {
@@ -105,7 +105,7 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 	}
 	if workspaceID != "" && s.engine != nil && s.engine.enabled() {
 		approvalRequired := !(*request.Enabled && *request.AutoGenerate && *request.AutoPublish)
-		if err := s.engine.updateWorkspaceAutomationPolicy(r.Context(), workspaceID, approvalRequired); err != nil {
+		if err := s.engine.updateWorkspaceAutomationPolicy(r.Context(), workspaceID, approvalRequired, request.PublishPrivacy); err != nil {
 			writeError(w, http.StatusBadGateway, "gagal menerapkan autonomous policy pada workspace engine: "+err.Error())
 			return
 		}
