@@ -445,10 +445,12 @@ replaceExactlyOnce(
       for (const item of pendingLearnings) {
         const evidence = item.evidence || {};
         const proposed = item.proposedChange || {};
-        const allowedCategory = ['format', 'length', 'hookLength', 'titleLength'].includes(item.category);
+        const dimension = evidence.dimension || proposed.dimension;
+        const allowedDimension = ['format', 'length', 'hookLength', 'titleLength'].includes(item.category) ||
+          (item.category === 'outcome_alignment' && dimension === 'pillar' && Boolean(proposed.primaryKpi));
         const bestCount = Number(evidence.best?.count || 0);
         const weakestCount = Number(evidence.weakest?.count || 0);
-        if (item.confidence === 'high' && allowedCategory && proposed.target === 'future_plans' &&
+        if (item.confidence === 'high' && allowedDimension && proposed.target === 'future_plans' &&
             bestCount >= 4 && weakestCount >= 4) {
           await this.db.reviewLearningRecommendation(item.id, 'approved');
         }
@@ -575,4 +577,4 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
-console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, evidence-gated autonomous learning, per-channel YouTube privacy settings, and media provenance capture.');
+console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, evidence-gated autonomous learning (including KPI-aligned pillar allocation), per-channel YouTube privacy settings, and media provenance capture.');
