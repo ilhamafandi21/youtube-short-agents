@@ -88,7 +88,8 @@
 - [ ] Riset dan validasi sumber.
 - [x] Konfigurasi strategi channel dan backlog ide; naskah/storyboard otomatis masih perlu verifikasi end-to-end.
 - [ ] Visual/audio melalui adapter.
-- [ ] Server TTS lokal Kokoro/Piper dan uji audio narasi end-to-end.
+- [x] Service Kokoro FastAPI CPU v0.10.0 ditambahkan ke profile agent-poc, internal-only, terhubung ke engine melalui OpenAI-compatible API.
+- [ ] Verifikasi runtime audio narasi Kokoro dan MP4 hasil pipeline pada Docker.
 - [ ] Rendering FFmpeg, quality checks, asset library.
 
 ## Tahap 5 — YouTube
