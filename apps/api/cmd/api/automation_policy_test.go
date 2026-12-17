@@ -74,4 +74,17 @@ func TestChannelAutomationPolicyDefaultsAndValidation(t *testing.T) {
 	if !saved.Enabled || !saved.AutoPublish || saved.PublishPrivacy != "private" || saved.MaxDailyUploads != 5 {
 		t.Fatalf("saved policy mismatch: %#v", saved)
 	}
+	publicReq := httptest.NewRequest(http.MethodPut, "/api/v1/channels/"+channelID+"/automation-policy",
+		bytes.NewBufferString(`{"enabled":true,"auto_research":true,"auto_generate":true,"auto_publish":true,"publish_privacy":"public","max_daily_uploads":3,"require_fact_check":true}`))
+	publicReq.SetPathValue("id", channelID)
+	publicRec := httptest.NewRecorder()
+	s.updateChannelAutomationPolicy(publicRec, publicReq)
+	if publicRec.Code != http.StatusOK {
+		t.Fatalf("public privacy policy returned %d: %s", publicRec.Code, publicRec.Body.String())
+	}
+	var publicPolicy channelAutomationPolicy
+	if err := json.Unmarshal(publicRec.Body.Bytes(), &publicPolicy); err != nil { t.Fatal(err) }
+	if publicPolicy.PublishPrivacy != "public" {
+		t.Fatalf("public privacy policy saved as %q", publicPolicy.PublishPrivacy)
+	}
 }
