@@ -11,9 +11,9 @@ Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **fr
 - [x] Memastikan envelope `result` berupa object dan field `totalVideos` (jika tersedia) merupakan integer non-negatif.
 - [x] Memvalidasi `topPerformers` dan `insights` sebagai array jika field tersedia; field metrik yang tidak tersedia tidak dibuat-buat.
 - [x] Membatasi payload analytics video hingga 4 MiB dan menolak JSON malformed/trailing data.
-- [x] Menambahkan unit test untuk payload valid, parsial, malformed, tipe field salah, nilai negatif/fractional, trailing JSON, dan batas ukuran.
+- [x] Menambahkan unit test untuk payload valid/parsial, tipe envelope/array/item yang salah, nilai negatif/fractional, trailing JSON, dan batas ukuran.\n- [x] Memvalidasi setiap `topPerformers` sebagai object dan setiap `insights` sebagai string tanpa mewajibkan metrik opsional yang belum terverifikasi.
 - [ ] Menjalankan CI untuk commit implementasi ini; hasil workflow belum terverifikasi.
-- [ ] Normalisasi dan persistensi snapshot metrik per video di PostgreSQL belum diimplementasikan.
+- [ ] Normalisasi dan persistensi snapshot metrik per video di PostgreSQL belum diimplementasikan; kontrak reporting window dan field provider masih harus diverifikasi dari runtime engine.
 - [ ] UI tabel video dan human-reviewed strategy feedback belum diimplementasikan.
 
 Dokumen desain dan urutan implementasi: [Analytics Feedback Loop](docs/ANALYTICS_FEEDBACK_LOOP.md).
