@@ -1,10 +1,23 @@
 # YouTube Short Agents
 
-Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **free-first**, modular, dapat dijalankan lokal melalui Docker, dan nantinya mendukung beberapa channel serta beberapa paket orchestrator.
+Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikasi YouTube Shorts berbasis agen AI. Proyek dirancang **free-first**, modular, dapat dijalankan lokal melalui Docker, dan mendukung beberapa channel.
 
 > **Status:** Tahap 3 — Go API sudah dapat mengirim job produksi ke engine POC dan menyinkronkan status job. Integration test PostgreSQL untuk gerbang Master OFF lulus di CI. Docker build dan smoke test container CI sudah lulus untuk health serta endpoint resume global. CI seluruh job lulus, termasuk build container dan verifikasi endpoint resume global serta per-workspace.
 
 ## Progress terbaru — 17 Desember 2026
+
+**Koreksi arah produk — autonomous operation**
+
+- [x] Requirement utama ditegaskan: sistem harus menjalankan siklus research → generate → quality/evidence gate → publish → analytics feedback secara otomatis, bukan berhenti pada dashboard/rekomendasi.
+- [x] API policy otomatisasi per channel ditambahkan: enable/disable, auto research, auto generate, auto publish, privacy target, daily upload cap, dan kewajiban fact-check.
+- [x] Default aman: policy belum aktif sampai di-enable; auto stages siap aktif, target publish `private`, batas 3 upload/hari, dan fact-check tetap wajib.
+- [x] PostgreSQL migration serta GET/PUT `/api/v1/channels/{id}/automation-policy` ditambahkan.
+- [x] Integration test untuk default policy, validasi privacy, dan penyimpanan policy ditambahkan; CI untuk commit ini belum dijalankan.
+- [ ] Worker autonomous lifecycle yang mengeksekusi policy (auto topic discovery, production, approval berbasis quality/evidence, publishing, retry/recovery) belum selesai.
+- [ ] Dashboard policy controls, analytics feedback loop, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
+
+Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
+
 
 **Tahap 6 — analytics video: persistensi awal dan API history**
 
@@ -41,7 +54,7 @@ Prinsip:
 - **Free-first:** utamakan komponen open-source dan layanan gratis.
 - **Orchestrator sebagai pengendali:** Master Orchestrator mengatur agent, skill, jadwal, prioritas, kuota, dan pekerjaan.
 - **Paket lengkap:** orchestrator terpilih diharapkan membawa agent/sub-agent, skills, tools, dan workflow.
-- **Human approval:** publikasi publik wajib melewati persetujuan manusia.
+- **Autonomous by policy:** research, generation, dan publishing dijalankan otomatis saat policy channel dan Master Orchestrator aktif; pemeriksaan fakta/kualitas tetap menjadi hard gate. Privasi publikasi default `private`, dan publikasi `public` harus diaktifkan secara eksplisit.
 - **Tanpa biaya tersembunyi:** provider berbayar hanya boleh aktif dengan persetujuan dan batas penggunaan.
 - **Konfigurabel:** channel, model, frekuensi, integrasi, dan kebijakan dapat diubah.
 
@@ -112,7 +125,7 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] PostgreSQL migration dan integration test CRUD di CI.
 - [x] Dashboard channel management: registrasi, daftar, aktivasi, dan pause.
 - [x] Dashboard schedule per channel: buat, pause/aktifkan, hapus, dan pantau waktu eksekusi berikutnya.
-- [x] Provisioning workspace engine terisolasi per channel; credential store terpisah, approval diwajibkan, scheduler internal tetap pause.
+- [x] Provisioning workspace engine terisolasi per channel; credential store terpisah, policy otomatisasi dikendalikan platform, scheduler internal tetap pause.
 - [x] Job produksi memilih channel aktif dan semua operasi submit/status/resume/cancel/unduh diarahkan ke workspace channel tersebut.
 - [x] Endpoint provisioning ulang untuk channel yang dibuat sebelum engine tersedia.
 - [x] Google OAuth authorization-code flow per channel dengan state sekali pakai dan masa berlaku 10 menit.
