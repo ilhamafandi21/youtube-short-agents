@@ -50,7 +50,7 @@ func (s *server) dispatchDueSchedules(ctx context.Context) error {
 
 	rows, err := tx.Query(ctx, `SELECT id::text, channel_id::text, interval_minutes, input
 		FROM schedules WHERE enabled=true AND next_run_at <= NOW()
-		ORDER BY next_run_at FOR UPDATE SKIP LOCKED LIMIT 10`)
+		ORDER BY next_run_at LIMIT 10 FOR UPDATE SKIP LOCKED`)
 	if err != nil { return err }
 	schedules := make([]dueSchedule, 0)
 	for rows.Next() {
