@@ -190,6 +190,61 @@ func normalizeWorkspaceID(workspaceID string) string {
 	return workspaceID
 }
 
+func (c *engineClient) configureWorkspaceYouTube(ctx context.Context, workspaceID, clientID, clientSecret, redirectURI string) error {
+	return c.putWorkspaceConfig(ctx, workspaceID, "credentials", map[string]any{
+		"youtube": map[string]any{
+			"client_id": clientID,
+			"client_secret": clientSecret,
+			"redirect_uris": []string{redirectURI},
+		},
+	})
+}
+
+func (c *engineClient) saveWorkspaceYouTubeTokens(ctx context.Context, workspaceID string, tokens map[string]any) error {
+	return c.putWorkspaceConfig(ctx, workspaceID, "tokens", map[string]any{"youtube": tokens})
+}
+
+func (c *engineClient) putWorkspaceConfig(ctx context.Context, workspaceID, resource string, body any) error {
+	if !c.enabled() {
+		return errors.New("YouTube agent belum dikonfigurasi")
+	}
+	payload, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	endpoint := c.baseURL + "/api/workspaces/" + url.PathEscape(normalizeWorkspaceID(workspaceID)) + "/" + resource
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, endpoint, bytes.NewReader(payload))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", c.apiKey)
+	req.Header.Set("x-workspace-id", normalizeWorkspaceID(workspaceID))
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("simpan workspace %s gagal: %w", resource, err)
+	}
+	defer resp.Body.Close()
+	responseBody, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("workspace %s HTTP %d: %s", resource, resp.StatusCode, strings.TrimSpace(string(responseBody)))
+	}
+	var envelope struct {
+		Success *bool `json:"success"`
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal(responseBody, &envelope); err != nil {
+		return fmt.Errorf("respons workspace %s tidak valid: %w", resource, err)
+	}
+	if envelope.Success != nil && !*envelope.Success {
+		return fmt.Errorf("workspace %s ditolak: %s", resource, envelope.Error)
+	}
+	return nil
+}
+
 func (c *engineClient) createWorkspace(ctx context.Context, name, timezone string) (string, error) {
 	if !c.enabled() {
 		return "", errors.New("YouTube agent belum dikonfigurasi")
