@@ -78,6 +78,8 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/orchestrator", s.updateOrchestrator)
 	mux.HandleFunc("GET /api/v1/jobs", s.listJobs)
 	mux.HandleFunc("GET /api/v1/jobs/{id}", s.getJob)
+	mux.HandleFunc("POST /api/v1/jobs/{id}/resume", s.resumeJob)
+	mux.HandleFunc("POST /api/v1/jobs/{id}/cancel", s.cancelJob)
 	mux.HandleFunc("POST /api/v1/jobs", s.createJob)
 
 	httpServer := &http.Server{
@@ -252,6 +254,67 @@ func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, status, job)
 }
 
+func (s *server) resumeJob(w http.ResponseWriter, r *http.Request) {
+	var request struct { Stage string `json:"stage"` }
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, "body JSON tidak valid")
+		return
+	}
+	request.Stage = strings.TrimSpace(request.Stage)
+
+	tx, err := s.db.Begin(r.Context())
+	if err != nil { writeError(w, http.StatusInternalServerError, "gagal memulai transaksi"); return }
+	defer tx.Rollback(r.Context())
+	var enabled bool
+	if err := tx.QueryRow(r.Context(), "SELECT (value->>'enabled')::boolean FROM app_settings WHERE key='orchestrator' FOR UPDATE").Scan(&enabled); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal membaca status orchestrator"); return
+	}
+	if !enabled { writeError(w, http.StatusConflict, "Master Orchestrator sedang OFF; resume diblokir"); return }
+	var inputRaw []byte
+	var kind string
+	if err := tx.QueryRow(r.Context(), "SELECT kind, input FROM jobs WHERE id=$1", r.PathValue("id")).Scan(&kind, &inputRaw); err != nil {
+		writeError(w, http.StatusNotFound, "job tidak ditemukan"); return
+	}
+	var input map[string]any
+	if err := json.Unmarshal(inputRaw, &input); err != nil { writeError(w, http.StatusInternalServerError, "input job tidak valid"); return }
+	engineJobID := stringValue(input, "engine_job_id")
+	if kind != "production" || engineJobID == "" || !s.engine.enabled() {
+		writeError(w, http.StatusConflict, "job tidak terhubung ke engine produksi"); return
+	}
+	if err := s.engine.resume(r.Context(), engineJobID, request.Stage); err != nil {
+		writeError(w, http.StatusBadGateway, "engine gagal menerima permintaan resume: "+err.Error()); return
+	}
+	_, err = tx.Exec(r.Context(), "UPDATE jobs SET status='queued', input=input || '{\"cancel_requested\":false}'::jsonb WHERE id=$1", r.PathValue("id"))
+	if err != nil { writeError(w, http.StatusInternalServerError, "gagal memperbarui status job"); return }
+	if err := tx.Commit(r.Context()); err != nil { writeError(w, http.StatusInternalServerError, "gagal menyimpan status resume"); return }
+	writeJSON(w, http.StatusAccepted, map[string]string{"id": r.PathValue("id"), "status": "queued"})
+}
+
+func (s *server) cancelJob(w http.ResponseWriter, r *http.Request) {
+	var request struct { Reason string `json:"reason"` }
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, "body JSON tidak valid")
+		return
+	}
+	var inputRaw []byte
+	var kind string
+	if err := s.db.QueryRow(r.Context(), "SELECT kind, input FROM jobs WHERE id=$1", r.PathValue("id")).Scan(&kind, &inputRaw); err != nil {
+		writeError(w, http.StatusNotFound, "job tidak ditemukan"); return
+	}
+	var input map[string]any
+	if err := json.Unmarshal(inputRaw, &input); err != nil { writeError(w, http.StatusInternalServerError, "input job tidak valid"); return }
+	engineJobID := stringValue(input, "engine_job_id")
+	if kind != "production" || engineJobID == "" || !s.engine.enabled() {
+		writeError(w, http.StatusConflict, "job tidak terhubung ke engine produksi"); return
+	}
+	if err := s.engine.cancel(r.Context(), engineJobID, strings.TrimSpace(request.Reason)); err != nil {
+		writeError(w, http.StatusBadGateway, "engine gagal menerima permintaan cancel: "+err.Error()); return
+	}
+	_, err := s.db.Exec(r.Context(), "UPDATE jobs SET status='cancelling', input=input || '{\"cancel_requested\":true}'::jsonb WHERE id=$1", r.PathValue("id"))
+	if err != nil { writeError(w, http.StatusInternalServerError, "gagal memperbarui status job"); return }
+	writeJSON(w, http.StatusOK, map[string]string{"id": r.PathValue("id"), "status": "cancelling"})
+}
+
 func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
 	var job jobResponse
 	var raw []byte
@@ -277,7 +340,7 @@ func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
 			job.Progress = engineStatus.Progress
 			job.Title = engineStatus.Title
 			job.Error = engineStatus.Error
-			if mapped, ok := platformJobStatus(engineStatus.Status); ok {
+			if mapped, ok := platformJobStatus(engineStatus.Status, engineStatus.CancelRequested); ok {
 				job.Status = mapped
 				patch, _ := json.Marshal(map[string]any{
 					"engine_status": engineStatus.Status,
@@ -295,12 +358,12 @@ func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, job)
 }
 
-func platformJobStatus(engineStatus string) (string, bool) {
+func platformJobStatus(engineStatus string, cancelRequested ...bool) (string, bool) {
 	switch strings.ToLower(strings.TrimSpace(engineStatus)) {
-	case "queued":
+	case "queued", "running":
+		if len(cancelRequested) > 0 && cancelRequested[0] { return "cancelling", true }
+		if strings.EqualFold(strings.TrimSpace(engineStatus), "running") { return "running", true }
 		return "queued", true
-	case "running":
-		return "running", true
 	case "completed":
 		return "succeeded", true
 	case "failed":
