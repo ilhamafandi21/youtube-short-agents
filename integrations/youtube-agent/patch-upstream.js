@@ -435,7 +435,7 @@ replaceExactlyOnce(
 replaceExactlyOnce(
   'utils/channel-learning-engine.js',
   `primaryKpi: goal.id, autoApply: false`,
-  `primaryKpi: goal.id, autoApply: best.count >= 4 && weakest.count >= 4`
+  `primaryKpi: goal.id, autoApply: dimension === 'pillar' && best.count >= 4 && weakest.count >= 4`
 );
 
 replaceExactlyOnce(
@@ -577,7 +577,7 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !contentStrategy.includes('allow_autonomous_learning') ||
     !contentStrategy.includes('reviewLearningRecommendation') ||
     !contentStrategy.includes("dimension === 'pillar'") ||
-    !channelLearning.includes('autoApply: best.count >= 4 && weakest.count >= 4') ||
+    !channelLearning.includes("autoApply: dimension === 'pillar' && best.count >= 4 && weakest.count >= 4") ||
     !contentStrategy.includes('bestCount >= 4 && weakestCount >= 4') ||
     !analyticsAgent.includes('discoverAndAnalyzeRecentVideos') ||
     !upstreamIndex.includes('learning: report.learningSnapshot || null') ||
