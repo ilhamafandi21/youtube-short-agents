@@ -56,10 +56,12 @@ func (s *server) getChannelVideoAnalytics(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusBadGateway, "gagal mengambil performa video dari workspace channel")
 		return
 	}
-	if !json.Valid(result) {
-		writeError(w, http.StatusBadGateway, "format analytics video dari engine tidak valid")
+	validated, validationErr := validateVideoAnalyticsPayload(result)
+	if validationErr != nil {
+		writeError(w, http.StatusBadGateway, "format analytics video dari engine tidak valid: "+validationErr.Error())
 		return
 	}
+	result = validated
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(result)
