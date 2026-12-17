@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -31,7 +33,7 @@ func (s *server) pollEngineStatuses(ctx context.Context) {
 	rows, err := s.db.Query(ctx, `SELECT id::text, input->>'engine_job_id'
 		FROM jobs
 		WHERE input ? 'engine_job_id'
-		  AND status IN ('dispatched', 'queued', 'running', 'cancelling')`)
+		  AND (status IN ('dispatched', 'queued', 'running', 'cancelling') OR (status='succeeded' AND COALESCE(input->>'artifact_available', 'false') <> 'true'))`)
 	if err != nil {
 		log.Printf("engine status poll query gagal: %v", err)
 		return
@@ -54,8 +56,15 @@ func (s *server) pollEngineStatuses(ctx context.Context) {
 	}
 	for _, job := range jobs {
 		if ctx.Err() != nil { return }
-		if _, _, err := s.syncEngineStatus(ctx, job.ID, job.EngineID); err != nil {
+		status, mapped, err := s.syncEngineStatus(ctx, job.ID, job.EngineID)
+		if err != nil {
 			log.Printf("sinkronisasi status engine gagal untuk job %s: %v", job.ID, err)
+			continue
+		}
+		if mapped == "succeeded" && status.ProductionID != "" {
+			if err := s.ensureEngineArtifact(ctx, job.ID, status.ProductionID); err != nil {
+				log.Printf("sinkronisasi video gagal untuk job %s: %v", job.ID, err)
+			}
 		}
 	}
 }
@@ -79,4 +88,34 @@ func (s *server) syncEngineStatus(ctx context.Context, platformJobID, engineJobI
 		mapped, string(patch), platformJobID)
 	if err != nil { return engineJobStatus{}, "", err }
 	return status, mapped, nil
+}
+
+func (s *server) ensureEngineArtifact(ctx context.Context, platformJobID, productionID string) error {
+	if err := os.MkdirAll(s.artifactDir, 0750); err != nil { return err }
+	finalPath := filepath.Join(s.artifactDir, platformJobID+".mp4")
+	if info, err := os.Stat(finalPath); err == nil && info.Size() > 0 {
+		return s.markArtifactAvailable(ctx, platformJobID, info.Size(), "video/mp4")
+	}
+	temp, err := os.CreateTemp(s.artifactDir, ".artifact-*.tmp")
+	if err != nil { return err }
+	tempPath := temp.Name()
+	defer os.Remove(tempPath)
+	size, contentType, downloadErr := s.engine.downloadVideo(ctx, productionID, temp)
+	closeErr := temp.Close()
+	if downloadErr != nil { return downloadErr }
+	if closeErr != nil { return closeErr }
+	if err := os.Rename(tempPath, finalPath); err != nil { return err }
+	return s.markArtifactAvailable(ctx, platformJobID, size, contentType)
+}
+
+func (s *server) markArtifactAvailable(ctx context.Context, platformJobID string, size int64, contentType string) error {
+	patch, err := json.Marshal(map[string]any{
+		"artifact_available": true,
+		"artifact_size": size,
+		"artifact_content_type": contentType,
+		"artifact_filename": platformJobID + ".mp4",
+	})
+	if err != nil { return err }
+	_, err = s.db.Exec(ctx, "UPDATE jobs SET input=input || $1::jsonb WHERE id=$2", string(patch), platformJobID)
+	return err
 }
