@@ -34,7 +34,10 @@ func (s *server) pollEngineStatuses(ctx context.Context) {
 	rows, err := s.db.Query(ctx, `SELECT id::text, input->>'engine_job_id', COALESCE(input->>'engine_workspace_id','default')
 		FROM jobs
 		WHERE input ? 'engine_job_id'
-		  AND (status IN ('dispatched', 'queued', 'running', 'cancelling') OR (status='succeeded' AND COALESCE(input->>'artifact_available', 'false') <> 'true'))`)
+		  AND (status IN ('dispatched', 'queued', 'running', 'cancelling')
+		    OR (status='succeeded' AND (
+		      COALESCE(input->>'artifact_available', 'false') <> 'true'
+		      OR (input->>'auto_publish'='true' AND COALESCE(input->>'publish_state','')=''))))`)
 	if err != nil {
 		log.Printf("engine status poll query gagal: %v", err)
 		return
@@ -65,6 +68,8 @@ func (s *server) pollEngineStatuses(ctx context.Context) {
 		if mapped == "succeeded" && status.ProductionID != "" {
 			if err := s.ensureEngineArtifact(ctx, job.ID, status.ProductionID, job.WorkspaceID); err != nil {
 				log.Printf("sinkronisasi video gagal untuk job %s: %v", job.ID, err)
+			} else {
+				s.processAutonomousPublish(ctx, job.ID)
 			}
 		}
 	}
