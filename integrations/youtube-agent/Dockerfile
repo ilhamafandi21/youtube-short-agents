@@ -9,6 +9,7 @@ ENV NODE_ENV=production \
 
 WORKDIR /opt
 COPY patch-upstream.js /opt/patch-upstream.js
+COPY research-source-validator.js /opt/youtube-agent/research-source-validator.js
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates git curl ffmpeg fonts-liberation fonts-dejavu-core \
