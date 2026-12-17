@@ -261,3 +261,23 @@ func TestEngineClientReviewAndPublishUseWorkspace(t *testing.T) {
 		t.Fatalf("approve/publish calls = %d/%d, want 1/1", approveCalls, publishCalls)
 	}
 }
+
+func TestEngineClientUpdatesWorkspaceAutomationPolicy(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut || r.URL.Path != "/api/workspaces/channel-science/automation-policy" {
+			t.Fatalf("unexpected workspace policy request: %s %s", r.Method, r.URL.Path)
+		}
+		if r.Header.Get("x-api-key") != "test-secret" || r.Header.Get("x-workspace-id") != "channel-science" {
+			t.Fatal("missing engine authentication/workspace headers")
+		}
+		var body map[string]bool
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
+		if body["approvalRequired"] { t.Fatalf("approvalRequired = true, want autonomous approval mode") }
+		_, _ = w.Write([]byte(`{"success":true,"result":{"approvalRequired":false}}`))
+	}))
+	defer server.Close()
+	client := newEngineClient(server.URL, "test-secret")
+	if err := client.updateWorkspaceAutomationPolicy(context.Background(), "channel-science", false); err != nil {
+		t.Fatalf("updateWorkspaceAutomationPolicy() error = %v", err)
+	}
+}
