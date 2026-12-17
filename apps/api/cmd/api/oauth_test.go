@@ -77,7 +77,7 @@ func TestPerChannelYouTubeOAuthFlow(t *testing.T) {
 				t.Fatalf("unexpected Google token exchange form: %#v", r.Form)
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"access_token":"access-test","refresh_token":"refresh-test","token_type":"Bearer","scope":"https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly","expires_in":3600}`))
+			_, _ = w.Write([]byte(`{"access_token":"access-test","refresh_token":"refresh-test","token_type":"Bearer","scope":"https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly","expires_in":3600}`))
 		case "/youtube/v3/channels":
 			if r.Header.Get("Authorization") != "Bearer access-test" || r.URL.Query().Get("mine") != "true" {
 				t.Fatalf("unexpected YouTube channel verification request")
@@ -118,7 +118,7 @@ func TestPerChannelYouTubeOAuthFlow(t *testing.T) {
 	state := authorizationURL.Query().Get("state")
 	if state == "" || authorizationURL.Query().Get("access_type") != "offline" ||
 		authorizationURL.Query().Get("prompt") != "consent" ||
-		!strings.Contains(authorizationURL.Query().Get("scope"), "youtube.upload") {
+		!strings.Contains(authorizationURL.Query().Get("scope"), "youtube.upload") || !strings.Contains(authorizationURL.Query().Get("scope"), "yt-analytics.readonly") {
 		t.Fatalf("OAuth URL missing required state/offline/upload scope: %s", startResponse.AuthorizationURL)
 	}
 
