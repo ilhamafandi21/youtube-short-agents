@@ -119,7 +119,7 @@ func TestChannelIdeasProxyAndMasterGatedGeneration(t *testing.T) {
 		t.Fatalf("decode generated platform job: %v", err)
 	}
 	if job.ID == "" || job.Status != "dispatched" || job.Input["engine_job_id"] != "engine-idea-job" ||
-		job.Input["engine_workspace_id"] != "idea-workspace" || job.Input["idea_id"] != "idea-123" {
+		job.Input["engine_workspace_id"] != "idea-workspace" || job.Input["idea_id"] != "idea-123" || job.Input["length"] != "short" {
 		t.Fatalf("unexpected generated platform job: %#v", job)
 	}
 }
