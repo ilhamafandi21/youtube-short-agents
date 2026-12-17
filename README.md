@@ -215,3 +215,6 @@ MIT. Lihat [LICENSE](LICENSE).
 ## Validasi riset sumber
 
 Research source catalog divalidasi sebelum diteruskan ke penulis naskah. Hanya URL HTTPS publik yang diterima; localhost, alamat IP privat, host internal, URL malformed, entri tanpa judul/publisher, dan duplikasi ditolak. Klaim AI hanya dapat merujuk URL yang ada pada katalog sumber tervalidasi. Jika riset live tidak tersedia, pipeline menggunakan fallback strategi tanpa mengarang sumber.
+
+
+Naskah yang belum memiliki klaim terstruktur atau memiliki klaim tanpa sumber tervalidasi otomatis ditahan pada status human review. Operator tetap harus mengonfirmasi fact-check dan hak media sebelum approval.
