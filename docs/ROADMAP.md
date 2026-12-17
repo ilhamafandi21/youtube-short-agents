@@ -84,11 +84,12 @@
 - [x] Publishing schedule memakai privacy channel (`private`, `unlisted`, `public`) saat upload YouTube.
 - [ ] Dashboard untuk memantau autonomous runs, blocked review, publishing, dan reconciliation.
 - [x] Enforcement policy pada scheduler dispatch: channel policy aktif dan auto_generate wajib; policy, publish mode, daily cap, dan fact-check flag diteruskan ke job.
-- [x] Autonomous publisher worker untuk konten engine-approved dengan evidence gate, channel/master guard, daily cap, private-only mode, dan idempotent upload reservation.
+- [x] Autonomous publisher worker untuk konten engine-approved dengan evidence gate, channel/master guard, daily cap, channel-configured privacy (`private`/`unlisted`/`public`), dan idempotent upload reservation.
 - [x] Job yang belum lolos review diblokir; hasil upload tidak pasti masuk reconciliation_required tanpa retry berisiko duplikasi.
 - [x] Schedule tanpa topik manual ketika auto_research aktif; engine menjalankan research/plan dan memilih topik dari hasil riset.
 - [x] Analytics collector background dengan interval default 6 jam, menghormati Master ON dan channel automation policy, menyimpan snapshot channel/video.
-- [ ] Autonomous cadence berdasarkan kapasitas, quota, performa, recovery/retry aman, audit trail terstruktur, dan analytics feedback yang mengubah strategi.
+- [x] Adaptive cadence berdasarkan dua reporting window setara, minimal tiga video yang sama, median performance score, perubahan interval +/-30 menit, batas 120–43200 menit, dan audit trail idempotent.
+- [ ] Analytics feedback yang mengubah strategi konten/topik secara otomatis berdasarkan bukti, kapasitas dan quota.
 - [ ] Automated media-rights verifier; publishing tetap harus memblokir konten tanpa bukti hak penggunaan aset.
 - [ ] Retry/backoff, idempotency end-to-end, quota enforcement, audit log, dan alerting.
 
@@ -136,8 +137,9 @@
 - [x] Endpoint history per channel dengan pagination dan filter tanggal.
 - [x] Integration test ditambahkan untuk normalisasi, simulasi, upsert idempotent, dan channel isolation; hasil CI masih menunggu verifikasi.
 - [ ] API contract tests tambahan untuk batas tanggal, metrik NULL, dan pagination.
-- [ ] Analysis service dengan reporting window sebanding, minimum sample, dan insufficient_data.
-- [ ] Draft rekomendasi, human review accept/reject, dan audit trail.
+- [x] Analysis service awal untuk adaptive cadence memakai reporting window sebanding, minimal 3 video overlap, median robust, dan no-op saat insufficient_data.
+- [ ] Analysis service lanjutan untuk rekomendasi topik, hook, durasi, format, dan strategi konten.
+- [ ] Autonomous strategy feedback dengan batas perubahan yang dapat dikonfigurasi dan audit trail; human approval hanya untuk exception/policy changes.
 - [ ] UI tabel performa video dan panel review rekomendasi menggantikan JSON mentah.
 - [ ] KPI agregat lintas channel, metrik retention/CTR per video (hanya jika tersedia dari API), eksperimen jadwal dan format.
 - [ ] Umpan balik performa ke strategi dan scheduler secara otomatis, dengan guardrail minimum sample dan quality/evidence gate.
