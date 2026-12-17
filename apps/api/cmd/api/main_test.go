@@ -36,7 +36,7 @@ func TestMasterOrchestratorDispatchAndResumeGate(t *testing.T) {
 	if _, err := db.Exec(ctx, "TRUNCATE TABLE jobs"); err != nil {
 		t.Fatalf("clear jobs: %v", err)
 	}
-	if _, err := db.Exec(ctx, "TRUNCATE TABLE oauth_states, channels"); err != nil {
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE schedules, oauth_states, channels"); err != nil {
 		t.Fatalf("clear channels: %v", err)
 	}
 	var channelID string
@@ -45,7 +45,7 @@ func TestMasterOrchestratorDispatchAndResumeGate(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE jobs")
-		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE oauth_states, channels")
+		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE schedules, oauth_states, channels")
 	})
 
 	var generateCalls, resumeCalls, cancelCalls int
