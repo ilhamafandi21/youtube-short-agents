@@ -400,7 +400,7 @@ export default function App() {
             {jobDetail.error && <p className="notice">{jobDetail.error}</p>}
             {jobDetail.engine_sync_error && <p className="hint">{jobDetail.engine_sync_error}</p>}
             {jobDetail.artifact_available && <button className="primary" onClick={() => void downloadArtifact()} disabled={busy}>Unduh MP4</button>}
-            {jobDetail.status === "succeeded" && jobDetail.input?.production_id && <button className="refresh" onClick={() => void loadJobContent(jobDetail.id)} disabled={busy}>Muat konten untuk review</button>}
+            {jobDetail.status === "succeeded" && Boolean(jobDetail.input?.production_id) && <button className="refresh" onClick={() => void loadJobContent(jobDetail.id)} disabled={busy}>Muat konten untuk review</button>}
             {jobContent && <div className="review-panel">
               <div className="health-row"><span>Review engine</span><b>{jobContent.review_status || "needs_review"}</b></div>
               <h3>{jobContent.editorData?.title || jobContent.strategy?.topic || jobDetail.title || "Konten produksi"}</h3>
@@ -410,7 +410,7 @@ export default function App() {
                 <pre className="review-json">{JSON.stringify({ editorData: jobContent.editorData, qualityChecks: jobContent.qualityChecks, assets: jobContent.assets }, null, 2)}</pre>
               </details>
             </div>}
-            {jobDetail.status === "succeeded" && jobDetail.input?.production_id && !platformApproved && <button className="primary" onClick={() => void approveSelectedJob()} disabled={busy}>Setujui konten</button>}
+            {jobDetail.status === "succeeded" && Boolean(jobDetail.input?.production_id) && !platformApproved && <button className="primary" onClick={() => void approveSelectedJob()} disabled={busy}>Setujui konten</button>}
             {platformApproved && !alreadyPublished && <button className="primary" onClick={() => void publishSelectedJob()} disabled={busy || !jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id}>Upload ke YouTube (PRIVATE)</button>}
             {platformApproved && !alreadyPublished && (!jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id) && <small className="hint">Aktifkan channel dan hubungkan akun YouTube sebelum upload.</small>}
             {alreadyPublished && <div className="health-row"><span>Upload</span><b className="good">PUBLISHED · PRIVATE</b></div>}
