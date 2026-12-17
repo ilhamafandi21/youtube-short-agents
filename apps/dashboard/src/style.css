@@ -6,3 +6,5 @@
 .review-panel{margin-top:14px;padding:14px;border:1px solid #38536b;border-radius:12px;background:#101f30}.review-panel h3{font-size:15px;margin:10px 0}.review-panel summary{cursor:pointer;color:#8ed3eb;font-size:12px}.review-json{max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;line-height:1.5;color:#c3d3e3;background:#07111d;padding:12px;border-radius:8px}
 
 .idea-entry{display:grid;gap:7px;min-width:0;flex:1}.idea-entry strong{overflow-wrap:anywhere}.idea-entry input{max-width:100%}
+
+.row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.row-actions .primary{margin-top:0}
