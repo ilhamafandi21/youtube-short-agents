@@ -20,8 +20,9 @@ import (
 type server struct { db *pgxpool.Pool; engine *engineClient; artifactDir string }
 
 type jobRequest struct {
-	Kind  string         `json:"kind"`
-	Input map[string]any `json:"input"`
+	Kind      string         `json:"kind"`
+	ChannelID string         `json:"channel_id"`
+	Input     map[string]any `json:"input"`
 }
 
 type jobResponse struct {
@@ -238,8 +239,10 @@ func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if request.Input == nil { request.Input = map[string]any{} }
-	input, err := json.Marshal(request.Input)
-	if err != nil { writeError(w, http.StatusBadRequest, "input job tidak dapat diproses"); return }
+	if request.Kind == "production" && strings.TrimSpace(request.ChannelID) == "" {
+		writeError(w, http.StatusBadRequest, "channel_id wajib diisi untuk job production")
+		return
+	}
 
 	// Lock the orchestrator setting until dispatch is accepted/rejected. OFF cannot
 	// race between the policy check and the outbound engine request.
@@ -252,6 +255,27 @@ func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "gagal membaca status orchestrator"); return
 	}
 	if !enabled { writeError(w, http.StatusConflict, "Master Orchestrator sedang OFF"); return }
+
+	workspaceID := ""
+	if request.Kind == "production" {
+		var channelStatus, workspaceStatus string
+		if err := tx.QueryRow(r.Context(), `SELECT status, COALESCE(engine_workspace_id,''), engine_workspace_status FROM channels WHERE id=$1`, request.ChannelID).Scan(&channelStatus, &workspaceID, &workspaceStatus); err != nil {
+			writeError(w, http.StatusNotFound, "channel tidak ditemukan")
+			return
+		}
+		if channelStatus != "active" {
+			writeError(w, http.StatusConflict, "channel harus berstatus active sebelum produksi")
+			return
+		}
+		if workspaceID == "" || workspaceStatus != "ready" {
+			writeError(w, http.StatusConflict, "workspace engine channel belum siap; jalankan engine POC dan daftarkan ulang channel")
+			return
+		}
+		request.Input["channel_id"] = request.ChannelID
+		request.Input["engine_workspace_id"] = workspaceID
+	}
+	input, err := json.Marshal(request.Input)
+	if err != nil { writeError(w, http.StatusBadRequest, "input job tidak dapat diproses"); return }
 
 	var job jobResponse
 	var raw []byte
@@ -268,7 +292,7 @@ func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
 			_, _ = tx.Exec(r.Context(), "UPDATE jobs SET status='blocked_engine_unconfigured' WHERE id=$1", job.ID)
 			job.Status = "blocked_engine_unconfigured"
 		} else {
-			engineJobID, dispatchErr := s.engine.submit(r.Context(), request.Input)
+			engineJobID, dispatchErr := s.engine.submit(r.Context(), request.Input, workspaceID)
 			if dispatchErr != nil {
 				_, _ = tx.Exec(r.Context(), "UPDATE jobs SET status='dispatch_failed' WHERE id=$1", job.ID)
 				job.Status = "dispatch_failed"
@@ -314,7 +338,7 @@ func (s *server) resumeJob(w http.ResponseWriter, r *http.Request) {
 	if kind != "production" || engineJobID == "" || !s.engine.enabled() {
 		writeError(w, http.StatusConflict, "job tidak terhubung ke engine produksi"); return
 	}
-	if err := s.engine.resume(r.Context(), engineJobID, request.Stage); err != nil {
+	if err := s.engine.resume(r.Context(), engineJobID, request.Stage, stringValue(input, "engine_workspace_id")); err != nil {
 		writeError(w, http.StatusBadGateway, "engine gagal menerima permintaan resume: "+err.Error()); return
 	}
 	_, err = tx.Exec(r.Context(), "UPDATE jobs SET status='queued', input=input || '{\"cancel_requested\":false}'::jsonb WHERE id=$1", r.PathValue("id"))
@@ -340,7 +364,7 @@ func (s *server) cancelJob(w http.ResponseWriter, r *http.Request) {
 	if kind != "production" || engineJobID == "" || !s.engine.enabled() {
 		writeError(w, http.StatusConflict, "job tidak terhubung ke engine produksi"); return
 	}
-	if err := s.engine.cancel(r.Context(), engineJobID, strings.TrimSpace(request.Reason)); err != nil {
+	if err := s.engine.cancel(r.Context(), engineJobID, strings.TrimSpace(request.Reason), stringValue(input, "engine_workspace_id")); err != nil {
 		writeError(w, http.StatusBadGateway, "engine gagal menerima permintaan cancel: "+err.Error()); return
 	}
 	_, err := s.db.Exec(r.Context(), "UPDATE jobs SET status='cancelling', input=input || '{\"cancel_requested\":true}'::jsonb WHERE id=$1", r.PathValue("id"))
@@ -366,7 +390,7 @@ func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
 	job.ArtifactAvailable, _ = job.Input["artifact_available"].(bool)
 	if job.ArtifactAvailable { job.ArtifactURL = "/api/v1/jobs/" + job.ID + "/artifact" }
 	if engineJobID != "" && s.engine.enabled() {
-		engineStatus, mapped, syncErr := s.syncEngineStatus(r.Context(), job.ID, engineJobID)
+		engineStatus, mapped, syncErr := s.syncEngineStatus(r.Context(), job.ID, engineJobID, stringValue(job.Input, "engine_workspace_id"))
 		if syncErr != nil {
 			job.EngineSyncError = "status engine belum dapat disinkronkan"
 		} else {
