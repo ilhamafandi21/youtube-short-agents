@@ -87,6 +87,7 @@ func (s *server) dispatchDueSchedules(ctx context.Context) error {
 			if updateErr := s.deferSchedule(ctx, tx, item, "YouTube engine belum dikonfigurasi"); updateErr != nil { return updateErr }
 			continue
 		}
+		item.Input["length"] = "short"
 		item.Input["channel_id"] = item.ChannelID
 		item.Input["engine_workspace_id"] = workspaceID
 		item.Input["schedule_id"] = item.ID
