@@ -32,7 +32,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Go integration tests dan `go vet` lulus pada commit implementasi terbaru; dashboard build, Python compile, dan engine patch check juga lulus.
 - [ ] Engine runtime Docker build/health verification untuk patch privacy masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
 - [x] Adaptive cadence otomatis: membandingkan median performance score pada dua reporting window setara, minimal 3 video yang sama; mengubah interval +/-30 menit dalam rentang 2 jam–30 hari dan mencatat audit history. Dashboard menampilkan riwayat perubahan; Master OFF atau data tidak cukup tidak mengubah jadwal.
-- [ ] Analytics feedback yang mengubah strategi konten/topik berdasarkan bukti, live OAuth, dan verifikasi upload nyata masih harus diselesaikan.
+- [ ] Perluas learning ke topic/pillar selection dan audience-demand signals setelah inventory video lengkap; live OAuth dan verifikasi upload nyata masih memerlukan kredensial operator.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
 
