@@ -83,7 +83,7 @@ func (s *server) processAutonomousPublish(ctx context.Context, jobID string) {
 		return
 	}
 
-	result, publishErr := s.engine.publishContent(ctx, productionID, workspaceID)
+	result, publishErr := s.engine.publishContent(ctx, productionID, workspaceID, privacy)
 	if publishErr == nil { publishErr = checkEngineSuccess(result) }
 	if publishErr != nil {
 		s.markAutonomousPublishFailure(ctx, jobID, "reconciliation_required", "hasil upload tidak pasti: "+publishErr.Error())
