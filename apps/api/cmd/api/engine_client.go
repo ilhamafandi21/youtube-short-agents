@@ -31,7 +31,7 @@ func (c *engineClient) enabled() bool {
 	return c != nil && c.baseURL != "" && c.apiKey != ""
 }
 
-func (c *engineClient) submit(ctx context.Context, input map[string]any) (string, error) {
+func (c *engineClient) submit(ctx context.Context, input map[string]any, workspaceID string) (string, error) {
 	if !c.enabled() { return "", errors.New("YouTube agent URL/API key belum dikonfigurasi") }
 	topic := stringValue(input, "topic")
 	if topic == "" { return "", errors.New("input production wajib memiliki topic") }
@@ -46,7 +46,7 @@ func (c *engineClient) submit(ctx context.Context, input map[string]any) (string
 	if err != nil { return "", err }
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-api-key", c.apiKey)
-	req.Header.Set("x-workspace-id", "default")
+	req.Header.Set("x-workspace-id", normalizeWorkspaceID(workspaceID))
 
 	resp, err := c.client.Do(req)
 	if err != nil { return "", fmt.Errorf("engine request gagal: %w", err) }
@@ -82,7 +82,7 @@ type engineJobStatus struct {
 	ProductionID string `json:"production_id"`
 }
 
-func (c *engineClient) getStatus(ctx context.Context, jobID string) (engineJobStatus, error) {
+func (c *engineClient) getStatus(ctx context.Context, jobID, workspaceID string) (engineJobStatus, error) {
 	if !c.enabled() {
 		return engineJobStatus{}, errors.New("YouTube agent belum dikonfigurasi")
 	}
@@ -92,7 +92,7 @@ func (c *engineClient) getStatus(ctx context.Context, jobID string) (engineJobSt
 		return engineJobStatus{}, err
 	}
 	req.Header.Set("x-api-key", c.apiKey)
-	req.Header.Set("x-workspace-id", "default")
+	req.Header.Set("x-workspace-id", normalizeWorkspaceID(workspaceID))
 	resp, err := c.client.Do(req)
 	if err != nil {
 		return engineJobStatus{}, fmt.Errorf("engine status request gagal: %w", err)
@@ -115,14 +115,14 @@ func (c *engineClient) getStatus(ctx context.Context, jobID string) (engineJobSt
 	return status, nil
 }
 
-func (c *engineClient) downloadVideo(ctx context.Context, productionID string, destination io.Writer) (int64, string, error) {
+func (c *engineClient) downloadVideo(ctx context.Context, productionID, workspaceID string, destination io.Writer) (int64, string, error) {
 	if !c.enabled() { return 0, "", errors.New("YouTube agent belum dikonfigurasi") }
 	if strings.TrimSpace(productionID) == "" { return 0, "", errors.New("production ID kosong") }
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		c.baseURL+"/api/content/"+url.PathEscape(productionID)+"/asset/video", nil)
 	if err != nil { return 0, "", err }
 	req.Header.Set("x-api-key", c.apiKey)
-	req.Header.Set("x-workspace-id", "default")
+	req.Header.Set("x-workspace-id", normalizeWorkspaceID(workspaceID))
 	resp, err := c.client.Do(req)
 	if err != nil { return 0, "", fmt.Errorf("download asset engine gagal: %w", err) }
 	defer resp.Body.Close()
@@ -143,18 +143,18 @@ func (c *engineClient) downloadVideo(ctx context.Context, productionID string, d
 	return written, contentType, nil
 }
 
-func (c *engineClient) resume(ctx context.Context, jobID, stage string) error {
+func (c *engineClient) resume(ctx context.Context, jobID, stage, workspaceID string) error {
 	body := map[string]string{}
 	if stage != "" { body["stage"] = stage }
-	return c.postJobAction(ctx, jobID, "resume", body)
+	return c.postJobAction(ctx, jobID, "resume", body, workspaceID)
 }
 
-func (c *engineClient) cancel(ctx context.Context, jobID, reason string) error {
+func (c *engineClient) cancel(ctx context.Context, jobID, reason, workspaceID string) error {
 	if reason == "" { reason = "Cancelled through platform control API" }
-	return c.postJobAction(ctx, jobID, "cancel", map[string]string{"reason": reason})
+	return c.postJobAction(ctx, jobID, "cancel", map[string]string{"reason": reason}, workspaceID)
 }
 
-func (c *engineClient) postJobAction(ctx context.Context, jobID, action string, body any) error {
+func (c *engineClient) postJobAction(ctx context.Context, jobID, action string, body any, workspaceID string) error {
 	if !c.enabled() { return errors.New("YouTube agent belum dikonfigurasi") }
 	payload, err := json.Marshal(body)
 	if err != nil { return err }
@@ -163,7 +163,7 @@ func (c *engineClient) postJobAction(ctx context.Context, jobID, action string, 
 	if err != nil { return err }
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-api-key", c.apiKey)
-	req.Header.Set("x-workspace-id", "default")
+	req.Header.Set("x-workspace-id", normalizeWorkspaceID(workspaceID))
 	resp, err := c.client.Do(req)
 	if err != nil { return fmt.Errorf("engine %s request gagal: %w", action, err) }
 	defer resp.Body.Close()
@@ -180,6 +180,62 @@ func (c *engineClient) postJobAction(ctx context.Context, jobID, action string, 
 		return fmt.Errorf("engine %s ditolak: %s", action, envelope.Error)
 	}
 	return nil
+}
+
+func normalizeWorkspaceID(workspaceID string) string {
+	workspaceID = strings.TrimSpace(workspaceID)
+	if workspaceID == "" {
+		return "default"
+	}
+	return workspaceID
+}
+
+func (c *engineClient) createWorkspace(ctx context.Context, name, timezone string) (string, error) {
+	if !c.enabled() {
+		return "", errors.New("YouTube agent belum dikonfigurasi")
+	}
+	body, err := json.Marshal(map[string]any{
+		"name": name,
+		"isolatedCredentials": true,
+		"approvalRequired": true,
+		"automationPaused": true,
+		"timezone": timezone,
+	})
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/api/workspaces", bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-api-key", c.apiKey)
+	req.Header.Set("x-workspace-id", "default")
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("create engine workspace gagal: %w", err)
+	}
+	defer resp.Body.Close()
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return "", err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", fmt.Errorf("engine workspace HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(payload)))
+	}
+	var envelope struct {
+		Success bool `json:"success"`
+		Result struct {
+			ID string `json:"id"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(payload, &envelope); err != nil {
+		return "", err
+	}
+	if !envelope.Success || strings.TrimSpace(envelope.Result.ID) == "" {
+		return "", errors.New("engine tidak mengembalikan workspace ID")
+	}
+	return envelope.Result.ID, nil
 }
 
 func stringValue(values map[string]any, key string) string {
