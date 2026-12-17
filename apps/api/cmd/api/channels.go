@@ -91,7 +91,7 @@ func (s *server) createChannel(w http.ResponseWriter, r *http.Request) {
 	engineWorkspaceID := ""
 	engineWorkspaceStatus := "not_configured"
 	if s.engine != nil && s.engine.enabled() {
-		createdID, provisionErr := s.engine.createWorkspace(r.Context(), request.Name, request.Timezone, s.localAIBaseURL, s.localAIModel)
+		createdID, provisionErr := s.engine.createWorkspace(r.Context(), request.Name, request.Timezone, s.localAIBaseURL, s.localAIModel, s.localTTSURL, s.localTTSVoice, s.localTTSModel)
 		if provisionErr != nil {
 			writeError(w, http.StatusBadGateway, "gagal membuat workspace terisolasi pada engine: "+provisionErr.Error())
 			return
