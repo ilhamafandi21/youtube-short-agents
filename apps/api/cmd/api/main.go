@@ -27,6 +27,8 @@ type server struct {
 	oauthHTTPClient *http.Client
 	googleTokenURL string
 	googleChannelsURL string
+	localAIBaseURL string
+	localAIModel string
 }
 
 type jobRequest struct {
@@ -99,6 +101,8 @@ func main() {
 		oauthHTTPClient: &http.Client{Timeout: 20 * time.Second},
 		googleTokenURL: "https://oauth2.googleapis.com/token",
 		googleChannelsURL: "https://www.googleapis.com/youtube/v3/channels",
+		localAIBaseURL: strings.TrimSpace(os.Getenv("LOCAL_AI_BASE_URL")),
+		localAIModel: strings.TrimSpace(os.Getenv("LOCAL_AI_MODEL")),
 	}
 	if s.artifactDir == "" { s.artifactDir = "/var/lib/youtube-short-agents/artifacts" }
 	if s.engine.enabled() {
