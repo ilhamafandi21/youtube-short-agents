@@ -93,6 +93,8 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [ ] Uji live OAuth dan pembacaan analytics dengan Google Cloud Client ID milik operator.
 - [x] API ide per channel: daftar, simpan, dan perbarui ide pada workspace engine masing-masing.
 - [x] Generate job produksi dari ide melalui Go Control Plane; Master OFF memblokir generate.
+- [x] Strategi channel draft diteruskan ke tahap strategy pipeline saat generate dari ide.
+- [x] Produksi dipatok ke format Shorts 1–3 menit; API menolak durasi long-form.
 - [x] Dashboard backlog ide per channel dengan edit topik dan pemilihan panjang produksi.
 - [x] API dan dashboard konfigurasi strategi channel (objective, audience, content pillars, cadence, format, KPI) disimpan sebagai draft.
 - [x] Autonomous operator start tidak diekspos; dispatch otomatis tetap melalui Go Master Orchestrator.
