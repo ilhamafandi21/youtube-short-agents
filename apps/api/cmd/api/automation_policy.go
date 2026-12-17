@@ -19,6 +19,7 @@ type channelAutomationPolicy struct {
 	PublishPrivacy  string    `json:"publish_privacy"`
 	MaxDailyUploads int       `json:"max_daily_uploads"`
 	RequireFactCheck bool     `json:"require_fact_check"`
+	AllowAIGeneratedMedia bool `json:"allow_ai_generated_media"`
 	UpdatedAt       time.Time `json:"updated_at"`
 }
 
@@ -34,11 +35,11 @@ func (s *server) getChannelAutomationPolicy(w http.ResponseWriter, r *http.Reque
 	channelID := r.PathValue("id")
 	var policy channelAutomationPolicy
 	err := s.db.QueryRow(r.Context(), `SELECT channel_id::text, enabled, auto_research, auto_generate,
-		auto_publish, publish_privacy, max_daily_uploads, require_fact_check, updated_at
+		auto_publish, publish_privacy, max_daily_uploads, require_fact_check, allow_ai_generated_media, updated_at
 		FROM channel_automation_policies WHERE channel_id=$1`, channelID).Scan(
 		&policy.ChannelID, &policy.Enabled, &policy.AutoResearch, &policy.AutoGenerate,
 		&policy.AutoPublish, &policy.PublishPrivacy, &policy.MaxDailyUploads,
-		&policy.RequireFactCheck, &policy.UpdatedAt)
+		&policy.RequireFactCheck, &policy.AllowAIGeneratedMedia, &policy.UpdatedAt)
 	if err == nil {
 		writeJSON(w, http.StatusOK, policy)
 		return
@@ -64,6 +65,7 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 		PublishPrivacy   string `json:"publish_privacy"`
 		MaxDailyUploads  int    `json:"max_daily_uploads"`
 		RequireFactCheck *bool  `json:"require_fact_check"`
+		AllowAIGeneratedMedia *bool `json:"allow_ai_generated_media"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil {
 		writeError(w, http.StatusBadRequest, "body JSON tidak valid")
@@ -103,29 +105,30 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusNotFound, "channel tidak ditemukan")
 		return
 	}
+	allowAIGeneratedMedia := request.AllowAIGeneratedMedia != nil && *request.AllowAIGeneratedMedia
 	if workspaceID != "" && s.engine != nil && s.engine.enabled() {
 		approvalRequired := !(*request.Enabled && *request.AutoGenerate && *request.AutoPublish)
-		if err := s.engine.updateWorkspaceAutomationPolicy(r.Context(), workspaceID, approvalRequired, request.PublishPrivacy); err != nil {
+		if err := s.engine.updateWorkspaceAutomationPolicy(r.Context(), workspaceID, approvalRequired, request.PublishPrivacy, allowAIGeneratedMedia); err != nil {
 			writeError(w, http.StatusBadGateway, "gagal menerapkan autonomous policy pada workspace engine: "+err.Error())
 			return
 		}
 	}
 	var policy channelAutomationPolicy
 	err := s.db.QueryRow(r.Context(), `INSERT INTO channel_automation_policies
-		(channel_id, enabled, auto_research, auto_generate, auto_publish, publish_privacy, max_daily_uploads, require_fact_check)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+		(channel_id, enabled, auto_research, auto_generate, auto_publish, publish_privacy, max_daily_uploads, require_fact_check, allow_ai_generated_media)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
 		ON CONFLICT (channel_id) DO UPDATE SET enabled=EXCLUDED.enabled,
 		auto_research=EXCLUDED.auto_research, auto_generate=EXCLUDED.auto_generate,
 		auto_publish=EXCLUDED.auto_publish, publish_privacy=EXCLUDED.publish_privacy,
 		max_daily_uploads=EXCLUDED.max_daily_uploads, require_fact_check=EXCLUDED.require_fact_check,
-		updated_at=NOW()
+		allow_ai_generated_media=EXCLUDED.allow_ai_generated_media, updated_at=NOW()
 		RETURNING channel_id::text, enabled, auto_research, auto_generate, auto_publish,
 		publish_privacy, max_daily_uploads, require_fact_check, updated_at`,
 		channelID, *request.Enabled, *request.AutoResearch, *request.AutoGenerate,
 		*request.AutoPublish, request.PublishPrivacy, request.MaxDailyUploads, *request.RequireFactCheck).Scan(
 		&policy.ChannelID, &policy.Enabled, &policy.AutoResearch, &policy.AutoGenerate,
 		&policy.AutoPublish, &policy.PublishPrivacy, &policy.MaxDailyUploads,
-		&policy.RequireFactCheck, &policy.UpdatedAt)
+		&policy.RequireFactCheck, &policy.AllowAIGeneratedMedia, &policy.UpdatedAt)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "channel tidak ditemukan atau policy gagal disimpan")
 		return
