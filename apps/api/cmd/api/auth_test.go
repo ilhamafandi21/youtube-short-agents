@@ -14,11 +14,13 @@ func TestRequireAPIToken(t *testing.T) {
 		name string
 		token string
 		path string
+		method string
 		auth string
 		want int
 	}{
 		{name: "health bypass", path: "/healthz", want: http.StatusNoContent},
-		{name: "OAuth callback bypasses bearer header and validates state in handler", path: "/api/v1/oauth/google/callback", want: http.StatusNoContent},
+		{name: "OAuth GET callback bypasses bearer header and validates state in handler", path: "/api/v1/oauth/google/callback", method: http.MethodGet, want: http.StatusNoContent},
+		{name: "OAuth callback POST is not exempt", token: "secret-token", path: "/api/v1/oauth/google/callback", method: http.MethodPost, want: http.StatusUnauthorized},
 		{name: "missing configured token fails closed", path: "/api/v1/jobs", want: http.StatusServiceUnavailable},
 		{name: "missing bearer header", token: "secret-token", path: "/api/v1/jobs", want: http.StatusUnauthorized},
 		{name: "wrong bearer token", token: "secret-token", path: "/api/v1/jobs", auth: "Bearer wrong", want: http.StatusUnauthorized},
@@ -27,7 +29,9 @@ func TestRequireAPIToken(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			handler := requireAPIToken(next, test.token)
-			req := httptest.NewRequest(http.MethodGet, test.path, nil)
+			method := test.method
+			if method == "" { method = http.MethodGet }
+			req := httptest.NewRequest(method, test.path, nil)
 			if test.auth != "" {
 				req.Header.Set("Authorization", test.auth)
 			}
