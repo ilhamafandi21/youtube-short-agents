@@ -179,6 +179,20 @@ export default function App() {
     }
   }
 
+  async function provisionChannel(channel: Channel) {
+    setBusy(true);
+    setNotice("");
+    try {
+      await request<Channel>("/v1/channels/" + channel.id + "/provision", { method: "POST" });
+      await refresh();
+      setNotice("Workspace engine berhasil disiapkan untuk " + channel.name + ".");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal menyiapkan workspace engine");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function changeChannelStatus(channel: Channel) {
     const nextStatus = channel.status === "active" ? "paused" : "active";
     setBusy(true);
@@ -333,7 +347,7 @@ export default function App() {
           {channels.length === 0 ? <div className="empty">Belum ada channel terdaftar.</div> :
             <div className="job-list">{channels.map((channel) => <div className="job" key={channel.id}>
               <div><strong>{channel.name}</strong><small>{channel.niche || "Niche belum diatur"} · {channel.timezone}</small><small>{channel.youtube_channel_id || "YouTube belum dikoneksikan"}</small><small>Engine workspace: {channel.engine_workspace_status}</small></div>
-              <div><span className="pill queued">{channel.status}</span>{channel.status !== "archived" && <button className="refresh" onClick={() => void changeChannelStatus(channel)} disabled={busy}>{channel.status === "active" ? "Pause" : "Aktifkan"}</button>}</div>
+              <div><span className="pill queued">{channel.status}</span>{channel.engine_workspace_status !== "ready" && <button className="refresh" onClick={() => void provisionChannel(channel)} disabled={busy}>Siapkan engine</button>}{channel.status !== "archived" && <button className="refresh" onClick={() => void changeChannelStatus(channel)} disabled={busy}>{channel.status === "active" ? "Pause" : "Aktifkan"}</button>}</div>
             </div>)}</div>}
         </article>
       </section>
