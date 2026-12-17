@@ -182,6 +182,31 @@ func (c *engineClient) postJobAction(ctx context.Context, jobID, action string, 
 	return nil
 }
 
+func localWorkspaceCredentials(baseURL, model, ttsURL, ttsVoice, ttsModel string) map[string]any {
+	credentials := map[string]any{
+		"aiProvider": map[string]any{
+			"provider": "ollama",
+			"apiKey": "ollama",
+			"baseURL": normalizeLocalAIBaseURL(baseURL),
+			"model": normalizeLocalAIModel(model),
+		},
+	}
+	if tts := localTTSConfig(ttsURL, ttsVoice, ttsModel); tts != nil {
+		credentials["localTts"] = tts
+	}
+	return credentials
+}
+
+func localTTSConfig(baseURL, voice, model string) map[string]any {
+	baseURL = strings.TrimSpace(baseURL)
+	if baseURL == "" { return nil }
+	voice = strings.TrimSpace(voice)
+	if voice == "" { voice = "af_heart" }
+	model = strings.TrimSpace(model)
+	if model == "" { model = "kokoro" }
+	return map[string]any{"baseURL": baseURL, "voice": voice, "model": model}
+}
+
 func normalizeLocalAIBaseURL(value string) string {
 	value = strings.TrimSpace(value)
 	if value == "" { return "http://ollama:11434/v1" }
@@ -202,8 +227,8 @@ func normalizeWorkspaceID(workspaceID string) string {
 	return workspaceID
 }
 
-func (c *engineClient) configureWorkspaceYouTube(ctx context.Context, workspaceID, clientID, clientSecret, redirectURI, localAIBaseURL, localAIModel string) error {
-	return c.putWorkspaceConfig(ctx, workspaceID, "credentials", map[string]any{
+func (c *engineClient) configureWorkspaceYouTube(ctx context.Context, workspaceID, clientID, clientSecret, redirectURI, localAIBaseURL, localAIModel, localTTSURL, localTTSVoice, localTTSModel string) error {
+	credentials := map[string]any{
 		"aiProvider": map[string]any{
 			"provider": "ollama",
 			"apiKey": "ollama",
@@ -215,7 +240,11 @@ func (c *engineClient) configureWorkspaceYouTube(ctx context.Context, workspaceI
 			"client_secret": clientSecret,
 			"redirect_uris": []string{redirectURI},
 		},
-	})
+	}
+	if tts := localTTSConfig(localTTSURL, localTTSVoice, localTTSModel); tts != nil {
+		credentials["localTts"] = tts
+	}
+	return c.putWorkspaceConfig(ctx, workspaceID, "credentials", credentials)
 }
 
 func (c *engineClient) saveWorkspaceYouTubeTokens(ctx context.Context, workspaceID string, tokens map[string]any) error {
@@ -263,7 +292,7 @@ func (c *engineClient) putWorkspaceConfig(ctx context.Context, workspaceID, reso
 	return nil
 }
 
-func (c *engineClient) createWorkspace(ctx context.Context, name, timezone, localAIBaseURL, localAIModel string) (string, error) {
+func (c *engineClient) createWorkspace(ctx context.Context, name, timezone, localAIBaseURL, localAIModel, localTTSURL, localTTSVoice, localTTSModel string) (string, error) {
 	if !c.enabled() {
 		return "", errors.New("YouTube agent belum dikonfigurasi")
 	}
@@ -273,12 +302,7 @@ func (c *engineClient) createWorkspace(ctx context.Context, name, timezone, loca
 		"approvalRequired": true,
 		"automationPaused": true,
 		"timezone": timezone,
-		"credentials": map[string]any{"aiProvider": map[string]any{
-			"provider": "ollama",
-			"apiKey": "ollama",
-			"baseURL": normalizeLocalAIBaseURL(localAIBaseURL),
-			"model": normalizeLocalAIModel(localAIModel),
-		}},
+		"credentials": localWorkspaceCredentials(localAIBaseURL, localAIModel, localTTSURL, localTTSVoice, localTTSModel),
 	})
 	if err != nil {
 		return "", err
