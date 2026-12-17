@@ -90,6 +90,8 @@
 - [x] OAuth per channel dengan scope upload/read-only dan penyimpanan refresh token per workspace.
 - [x] Human approval melalui Go API dan dashboard sebelum upload.
 - [x] Upload manual via engine publish endpoint; privacy dipaksa `private`.
+- [x] Upload baru diblokir ketika Master Orchestrator OFF.
+- [x] Reservasi upload dan state rekonsiliasi mencegah retry yang berpotensi menggandakan video.
 - [ ] Live OAuth dan upload privat dengan akun channel uji.
 - [ ] Penjadwalan berdasarkan data audiens/channel.
 
