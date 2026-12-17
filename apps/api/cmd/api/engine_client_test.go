@@ -133,6 +133,9 @@ func TestEngineClientUsesSelectedWorkspace(t *testing.T) {
 		if got := r.Header.Get("x-workspace-id"); got != "channel-science" {
 			t.Fatalf("x-workspace-id = %q, want channel-science", got)
 		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatalf("decode production request: %v", err) }
+		if body["length"] != "short" { t.Fatalf("default production length = %v, want short", body["length"]) }
 		_, _ = w.Write([]byte(`{"success":true,"result":{"jobId":"job-channel"}}`))
 	}))
 	defer server.Close()
