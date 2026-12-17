@@ -32,15 +32,17 @@ func TestAutomationPolicySynchronizesExistingWorkspaceApproval(t *testing.T) {
 		VALUES ('Policy Sync Test','active','policy-sync-workspace','ready')
 		RETURNING id::text`).Scan(&channelID); err != nil { t.Fatalf("create channel: %v", err) }
 	var approvalRequired []bool
+	var privacyModes []string
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPut || r.URL.Path != "/api/workspaces/policy-sync-workspace/automation-policy" {
 			t.Errorf("unexpected engine policy request: %s %s", r.Method, r.URL.Path)
 			http.NotFound(w, r)
 			return
 		}
-		var body map[string]bool
+		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Errorf("decode body: %v", err) }
-		approvalRequired = append(approvalRequired, body["approvalRequired"])
+		approvalRequired = append(approvalRequired, body["approvalRequired"] == false)
+		privacyModes = append(privacyModes, body["privacyStatus"].(string))
 		_, _ = w.Write([]byte(`{"success":true,"result":{"approvalRequired":false}}`))
 	}))
 	defer engineServer.Close()
@@ -63,7 +65,7 @@ func TestAutomationPolicySynchronizesExistingWorkspaceApproval(t *testing.T) {
 	if rec := call(false, true); rec.Code != http.StatusOK {
 		t.Fatalf("disable automation returned %d: %s", rec.Code, rec.Body.String())
 	}
-	if len(approvalRequired) != 2 || approvalRequired[0] || !approvalRequired[1] {
-		t.Fatalf("workspace approvalRequired updates = %#v, want [false true]", approvalRequired)
+	if len(approvalRequired) != 2 || !approvalRequired[0] || approvalRequired[1] || privacyModes[0] != "private" || privacyModes[1] != "private" {
+		t.Fatalf("workspace policy updates approval=%#v privacy=%#v, want [false true] and [private private]", approvalRequired, privacyModes)
 	}
 }
