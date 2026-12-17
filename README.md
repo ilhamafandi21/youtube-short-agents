@@ -90,6 +90,9 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Scope minimal `youtube.upload` dan `youtube.readonly`; verifikasi channel melalui YouTube Data API.
 - [x] Client secret dan refresh token disimpan pada credential/token store workspace terisolasi, bukan di database platform.
 - [ ] Uji live OAuth dengan Google Cloud Client ID milik operator.
+- [x] API ide per channel: daftar, simpan, dan perbarui ide pada workspace engine masing-masing.
+- [x] Generate job produksi dari ide melalui Go Control Plane; Master OFF memblokir generate.
+- [x] Dashboard backlog ide per channel dengan edit topik dan pemilihan panjang produksi.
 
 ## Scheduler platform — tahap awal
 
