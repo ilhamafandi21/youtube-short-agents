@@ -73,6 +73,19 @@ services:
     depends_on:
       - api
 
+  # Opt-in local model runtime. No host port is published.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["agent-poc"]
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
   # Opt-in only: pinned third-party engine, isolated from host ports.
   youtube-agent:
     profiles: ["agent-poc"]
@@ -88,6 +101,16 @@ services:
       DEFAULT_PRIVACY_STATUS: private
       VIDEO_PROVIDER: slideshow
       DEMO_MODE: "0"
+      OLLAMA_BASE_URL: http://ollama:11434/v1
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      KOKORO_TTS_URL: ${KOKORO_TTS_URL:-}
+      LOCAL_TTS_URL: ${LOCAL_TTS_URL:-}
+      LOCAL_TTS_VOICE: ${LOCAL_TTS_VOICE:-af_heart}
+      LOCAL_TTS_MODEL: ${LOCAL_TTS_MODEL:-kokoro}
+      TTS_PROVIDER: ${TTS_PROVIDER:-}
+    depends_on:
+      ollama:
+        condition: service_healthy
     volumes:
       - youtube_agent_data:/opt/youtube-agent/data
       - youtube_agent_config:/opt/youtube-agent/config
@@ -101,4 +124,4 @@ volumes:
   youtube_agent_config:
   youtube_agent_logs:
   youtube_agent_uploads:
-  platform_artifacts:
+  platform_artifacts:\n  ollama_models:
