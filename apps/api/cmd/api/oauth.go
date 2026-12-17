@@ -116,7 +116,8 @@ func (s *server) googleOAuthCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	grantedScopes := strings.Fields(tokens.Scope)
 	if !containsString(grantedScopes, "https://www.googleapis.com/auth/youtube.upload") ||
-		!containsString(grantedScopes, "https://www.googleapis.com/auth/youtube.readonly") {
+		!containsString(grantedScopes, "https://www.googleapis.com/auth/youtube.readonly") ||
+		!containsString(grantedScopes, "https://www.googleapis.com/auth/yt-analytics.readonly") {
 		http.Error(w, "Google did not grant the required YouTube upload and read-only scopes", http.StatusForbidden)
 		return
 	}
