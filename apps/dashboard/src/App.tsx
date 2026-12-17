@@ -10,6 +10,15 @@ type SystemStatus = {
   queue: string;
 };
 type Job = { id: string; kind: string; status: string; created_at: string };
+type Channel = {
+  id: string;
+  name: string;
+  youtube_channel_id: string;
+  niche: string;
+  language: string;
+  timezone: string;
+  status: "draft" | "active" | "paused" | "archived";
+};
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API}${path}`, {
@@ -24,6 +33,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export default function App() {
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [channelName, setChannelName] = useState("");
+  const [channelId, setChannelId] = useState("");
+  const [channelNiche, setChannelNiche] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [kind, setKind] = useState("research");
@@ -31,12 +44,14 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [system, recentJobs] = await Promise.all([
+      const [system, recentJobs, registeredChannels] = await Promise.all([
         request<SystemStatus>("/v1/system/status"),
         request<Job[]>("/v1/jobs"),
+        request<Channel[]>("/v1/channels"),
       ]);
       setStatus(system);
       setJobs(recentJobs);
+      setChannels(registeredChannels);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "API tidak dapat dihubungi");
     }
@@ -61,6 +76,52 @@ export default function App() {
       setNotice("Status Master Orchestrator berhasil diperbarui.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Gagal mengubah status");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitChannel(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    try {
+      await request<Channel>("/v1/channels", {
+        method: "POST",
+        body: JSON.stringify({
+          name: channelName,
+          youtube_channel_id: channelId,
+          niche: channelNiche,
+          language: "id",
+          timezone: "Asia/Jakarta",
+          status: "draft",
+        }),
+      });
+      setChannelName("");
+      setChannelId("");
+      setChannelNiche("");
+      await refresh();
+      setNotice("Channel berhasil didaftarkan sebagai draft.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal mendaftarkan channel");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeChannelStatus(channel: Channel) {
+    const nextStatus = channel.status === "active" ? "paused" : "active";
+    setBusy(true);
+    setNotice("");
+    try {
+      await request<Channel>("/v1/channels/" + channel.id, {
+        method: "PUT",
+        body: JSON.stringify({ ...channel, status: nextStatus }),
+      });
+      await refresh();
+      setNotice("Status channel diubah menjadi " + nextStatus + ".");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal mengubah status channel");
     } finally {
       setBusy(false);
     }
@@ -144,6 +205,33 @@ export default function App() {
             <div className="job-list">{jobs.map((job) => <div className="job" key={job.id}>
               <div><strong>{job.kind}</strong><small>{new Date(job.created_at).toLocaleString("id-ID")}</small></div>
               <span className="pill queued">{job.status}</span>
+            </div>)}</div>}
+        </article>
+      </section>
+
+      <section className="grid lower">
+        <article className="panel">
+          <p className="eyebrow">CHANNEL REGISTRY</p><h2>Daftarkan channel</h2>
+          <p className="muted">Simpan identitas dan niche channel. OAuth belum dihubungkan pada tahap ini.</p>
+          <form onSubmit={submitChannel}>
+            <label>Nama channel
+              <input value={channelName} onChange={(e) => setChannelName(e.target.value)} placeholder="Contoh: Sains Singkat" required />
+            </label>
+            <label>YouTube Channel ID <span className="hint">(opsional)</span>
+              <input value={channelId} onChange={(e) => setChannelId(e.target.value)} placeholder="UC..." />
+            </label>
+            <label>Niche
+              <input value={channelNiche} onChange={(e) => setChannelNiche(e.target.value)} placeholder="Contoh: edukasi sains" />
+            </label>
+            <button className="primary" type="submit" disabled={busy || !channelName.trim()}>Simpan channel</button>
+          </form>
+        </article>
+        <article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">CHANNEL PORTFOLIO</p><h2>Channel terdaftar</h2></div><span className="pill queued">{channels.length} channel</span></div>
+          {channels.length === 0 ? <div className="empty">Belum ada channel terdaftar.</div> :
+            <div className="job-list">{channels.map((channel) => <div className="job" key={channel.id}>
+              <div><strong>{channel.name}</strong><small>{channel.niche || "Niche belum diatur"} · {channel.timezone}</small><small>{channel.youtube_channel_id || "YouTube belum dikoneksikan"}</small></div>
+              <div><span className="pill queued">{channel.status}</span>{channel.status !== "archived" && <button className="refresh" onClick={() => void changeChannelStatus(channel)} disabled={busy}>{channel.status === "active" ? "Pause" : "Aktifkan"}</button>}</div>
             </div>)}</div>}
         </article>
       </section>
