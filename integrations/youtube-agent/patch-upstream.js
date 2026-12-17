@@ -240,6 +240,26 @@ replaceExactlyOnce(
 );
 
 replaceExactlyOnce(
+  'routes/workspaces-routes.js',
+  `  router.put('/:workspaceId/tokens', protect, async (req, res) => {`,
+  `  router.put('/:workspaceId/automation-policy', protect, async (req, res) => {
+    try {
+      if (!agent.workspaces) {
+        return res.status(503).json({ success: false, error: 'Multi-channel workspace manager is not initialized' });
+      }
+      const ctx = agent.workspaces.requireContext(req.params.workspaceId);
+      const approvalRequired = req.body?.approvalRequired !== false;
+      await ctx.db.setSetting('approval_required', String(approvalRequired));
+      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired } });
+    } catch (error) {
+      return res.status(error.status || 400).json({ success: false, error: error.message, code: error.code });
+    }
+  });
+
+  router.put('/:workspaceId/tokens', protect, async (req, res) => {`
+);
+
+replaceExactlyOnce(
   'utils/channel-workspace-manager.js',
   `    if (action === 'resume' && (ctx.setupRequired || !ctx.scheduler)) {`,
   `    if (action === 'resume') {
@@ -262,6 +282,7 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceRoutes.includes('Internal scheduler is disabled; use the platform Master Orchestrator') ||
     !workspaceRoutes.includes('router.put(\'/:workspaceId/tokens\'') ||
     !workspaceRoutes.includes('youtubeAuthenticated') ||
+    !workspaceRoutes.includes('router.put(\'/:workspaceId/automation-policy\'') ||
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
