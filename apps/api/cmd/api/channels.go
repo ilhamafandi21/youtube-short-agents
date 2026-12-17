@@ -175,7 +175,7 @@ func (s *server) provisionChannel(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, channel)
 		return
 	}
-	workspaceID, err := s.engine.createWorkspace(r.Context(), channel.Name, channel.Timezone, s.localAIBaseURL, s.localAIModel)
+	workspaceID, err := s.engine.createWorkspace(r.Context(), channel.Name, channel.Timezone, s.localAIBaseURL, s.localAIModel, s.localTTSURL, s.localTTSVoice, s.localTTSModel)
 	if err != nil {
 		writeError(w, http.StatusBadGateway, "gagal membuat workspace engine: "+err.Error())
 		return
