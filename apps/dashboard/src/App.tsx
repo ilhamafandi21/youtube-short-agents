@@ -264,12 +264,12 @@ export default function App() {
         objective: strategy.objective || "",
         audience: strategy.audience || "",
         contentPillars: (strategy.contentPillars || []).join("\n"),
-        cadencePerWeek: String(strategy.cadencePerWeek || 1),
-        videosPerRun: String(strategy.videosPerRun || 1),
-        defaultFormat: strategy.defaultFormat || "explainer",
-        defaultLength: strategy.defaultLength || "medium",
-        primaryKpi: strategy.primaryKpi || "views",
-        targetWindowDays: String(strategy.targetWindowDays || 28),
+        cadencePerWeek: String(strategy.cadencePerWeek || (strategy as any).cadence_per_week || 1),
+        videosPerRun: String(strategy.videosPerRun || (strategy as any).videos_per_run || 1),
+        defaultFormat: strategy.defaultFormat || (strategy as any).default_format || "explainer",
+        defaultLength: strategy.defaultLength || (strategy as any).default_length || "medium",
+        primaryKpi: strategy.primaryKpi || (strategy as any).primary_kpi || "views",
+        targetWindowDays: String(strategy.targetWindowDays || (strategy as any).target_window_days || 28),
       });
       setStrategyLoaded(true);
       setNotice("Strategi channel berhasil dimuat.");
