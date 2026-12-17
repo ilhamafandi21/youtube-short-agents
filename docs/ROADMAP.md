@@ -112,9 +112,9 @@
 - [x] Grafik time series untuk total views, subscribers, dan views 28 hari berdasarkan riwayat snapshot tersimpan.
 - [x] Endpoint analytics performa video per channel melalui workspace terisolasi; dashboard menampilkan payload top performers dan insights.
 - [x] Validasi envelope payload analytics video di Go API: object result, tipe array topPerformers/insights, totalVideos integer non-negatif, batas 4 MiB, dan penolakan trailing/malformed JSON.
-- [x] Unit test validator payload analytics video untuk respons valid/parsial dan kasus invalid.
+- [x] Unit test validator payload analytics video untuk respons valid/parsial, item top performer non-object, insight non-string, dan kasus invalid.
 - [ ] CI untuk validator payload baru — menunggu hasil workflow setelah commit.
-- [ ] Normalisasi dan persistensi snapshot metrik per video dengan upsert idempotent.
+- [ ] Verifikasi kontrak payload video aktual (field, metrik, dan reporting window) dari engine/YouTube API.\n- [ ] Normalisasi dan persistensi snapshot metrik per video dengan upsert idempotent; field yang tidak tersedia harus tetap null.
 - [ ] Endpoint history video per channel, pagination, dan batas rentang tanggal.
 - [ ] Analysis service dengan reporting window sebanding, minimum sample, dan insufficient_data.
 - [ ] Draft rekomendasi, human review accept/reject, dan audit trail.
