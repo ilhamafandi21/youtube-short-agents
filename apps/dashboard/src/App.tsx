@@ -909,9 +909,9 @@ export default function App() {
             <p className="muted">Interval jadwal dapat berubah otomatis +/-30 menit berdasarkan median performance score dari minimal 3 video yang sama pada dua reporting window setara. Batas interval 2 jam–30 hari; Master OFF menghentikan penyesuaian.</p>
             {cadenceHistory.length === 0
               ? <div className="empty">Belum ada penyesuaian. Sistem menunggu dua reporting window dengan minimal 3 video yang cocok.</div>
-              : <div className="list">{cadenceHistory.slice(0, 5).map((item) => <div className="list-row" key={item.id}>
+              : <div className="job-list">{cadenceHistory.slice(0, 5).map((item) => <div className="job" key={item.id}>
                   <div><strong>{item.previous_interval_minutes} → {item.new_interval_minutes} menit</strong><small>{item.previous_reporting_start}–{item.previous_reporting_end} dibanding {item.current_reporting_start}–{item.current_reporting_end}</small></div>
-                  <span className="status">{item.sample_count} video · median {item.previous_median_score.toFixed(1)} → {item.current_median_score.toFixed(1)}</span>
+                  <span className="neutral">{item.sample_count} video · median {item.previous_median_score.toFixed(1)} → {item.current_median_score.toFixed(1)}</span>
                 </div>)}</div>}
           </div>}
           {!policyChannelID && <div className="empty">Pilih channel untuk mengatur otomatisasi.</div>}
