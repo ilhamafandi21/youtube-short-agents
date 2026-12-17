@@ -28,7 +28,7 @@ Karena Go harus menjadi satu-satunya pengendali, build image sekarang menjalanka
 - Tetap tidak mempublikasikan port engine ke host; engine hanya tersedia pada jaringan Docker internal.
 - Mempertahankan konfigurasi provider slideshow lokal dan API key melalui environment, bukan Git.
 
-GitHub Actions sudah membangun image dan menjalankan container nyata, memeriksa `/health`, serta memastikan endpoint resume global dan per-workspace mengembalikan HTTP 403. Ini belum membuktikan produksi MP4, TTS, atau runtime di mesin pengembang. Semua dispatch produksi tetap harus melalui Go Control Plane dan gerbang Master Orchestrator.
+GitHub Actions sudah membangun image dan menjalankan container nyata, memeriksa `/health`, serta memastikan endpoint resume global dan per-workspace mengembalikan HTTP 403. Ini belum membuktikan produksi MP4, TTS, atau runtime di mesin pengembang. Semua dispatch produksi tetap harus melalui Go Control Plane dan gerbang Master Orchestrator. Registry channel kini memetakan setiap channel ke workspace engine terisolasi; job produksi memilih channel aktif dan adapter memakai workspace ID itu pada seluruh operasi job. Workspace baru dibuat dengan credential isolation, approval wajib, dan automation pause.
 
 ## Build dan jalankan POC
 
