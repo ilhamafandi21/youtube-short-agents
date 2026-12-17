@@ -28,7 +28,7 @@
 - [ ] Build dan jalankan image POC pada Docker lokal.
 - [x] Implementasikan adapter HTTP internal untuk submit job produksi dari Go Control Plane.
 - [x] Implementasikan sinkronisasi status engine on-demand melalui endpoint detail job.
-- [ ] Polling background dan sinkronisasi artefak MP4.
+- [x] Polling background status engine melalui worker Go.\n- [ ] Sinkronisasi artefak MP4.
 - [x] Endpoint resume/cancel melalui Go adapter; resume tunduk pada Master Orchestrator ON.
 - [ ] Buktikan Master OFF memblokir seluruh dispatch.
 - [ ] Buktikan scheduler internal tidak bisa diaktifkan dari alur platform.
