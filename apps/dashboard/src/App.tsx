@@ -300,7 +300,7 @@ export default function App() {
               </select>
               <small className="hint">Hanya channel aktif dengan workspace engine siap yang dapat dipilih.</small>
             </label>}
-            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled || (kind === "production" && !selectedChannelID)}>Kirim job</button>
+            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled || (kind === "production" && !channels.some((channel) => channel.id === selectedChannelID && channel.status === "active" && channel.engine_workspace_status === "ready"))}>Kirim job</button>
             {!status?.orchestrator_enabled && <small className="hint">Aktifkan Master Orchestrator terlebih dahulu.</small>}
           </form>
         </article>
