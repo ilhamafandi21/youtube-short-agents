@@ -158,11 +158,15 @@ func TestEngineClientCreateWorkspace(t *testing.T) {
 		if aiProvider["provider"] != "ollama" || aiProvider["model"] != "qwen3:4b" {
 			t.Fatalf("isolated workspace local model config missing: %#v", aiProvider)
 		}
+		localTTS := credentials["localTts"].(map[string]any)
+		if localTTS["baseURL"] != "http://tts:8880/v1" || localTTS["voice"] != "af_heart" || localTTS["model"] != "kokoro" {
+			t.Fatalf("isolated workspace local TTS config missing: %#v", localTTS)
+		}
 		_, _ = w.Write([]byte(`{"success":true,"result":{"id":"science-channel"}}`))
 	}))
 	defer server.Close()
 	client := newEngineClient(server.URL, "test-secret")
-	id, err := client.createWorkspace(context.Background(), "Science Channel", "Asia/Jakarta", "", "")
+	id, err := client.createWorkspace(context.Background(), "Science Channel", "Asia/Jakarta", "", "", "http://tts:8880/v1", "af_heart", "kokoro")
 	if err != nil { t.Fatalf("createWorkspace() error = %v", err) }
 	if id != "science-channel" { t.Fatalf("workspace ID = %q", id) }
 }
@@ -187,6 +191,10 @@ func TestEngineClientStoresWorkspaceOAuthData(t *testing.T) {
 			if aiProvider["provider"] != "ollama" || aiProvider["model"] != "qwen3:4b" {
 				t.Fatalf("local AI provider missing from OAuth workspace update: %#v", aiProvider)
 			}
+			localTTS := body["localTts"].(map[string]any)
+			if localTTS["baseURL"] != "http://tts:8880/v1" {
+				t.Fatalf("local TTS provider missing from OAuth workspace update: %#v", localTTS)
+			}
 		case "/api/workspaces/channel-science/tokens":
 			var body map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
@@ -202,7 +210,7 @@ func TestEngineClientStoresWorkspaceOAuthData(t *testing.T) {
 	defer server.Close()
 	client := newEngineClient(server.URL, "test-secret")
 	ctx := context.Background()
-	if err := client.configureWorkspaceYouTube(ctx, "channel-science", "client-id", "client-secret", "http://localhost/callback", "", ""); err != nil {
+	if err := client.configureWorkspaceYouTube(ctx, "channel-science", "client-id", "client-secret", "http://localhost/callback", "", "", "http://tts:8880/v1", "af_heart", "kokoro"); err != nil {
 		t.Fatalf("configureWorkspaceYouTube() error = %v", err)
 	}
 	if err := client.saveWorkspaceYouTubeTokens(ctx, "channel-science", map[string]any{
