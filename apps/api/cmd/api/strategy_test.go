@@ -55,7 +55,7 @@ func TestChannelStrategyConfigurationIsWorkspaceScoped(t *testing.T) {
 			}
 			if payload["status"] != "draft" || payload["cadencePerWeek"] != float64(1) ||
 				payload["videosPerRun"] != float64(1) || payload["targetWindowDays"] != float64(28) ||
-				payload["defaultFormat"] != "explainer" || payload["defaultLength"] != "medium" || payload["primaryKpi"] != "views" {
+				payload["defaultFormat"] != "explainer" || payload["defaultLength"] != "short" || payload["primaryKpi"] != "views" {
 				t.Errorf("strategy defaults or draft status incorrect: %#v", payload)
 			}
 			_, _ = w.Write([]byte(`{"success":true,"result":{"objective":"Teach science","audience":"Students","contentPillars":["Space"],"status":"draft"}}`))
