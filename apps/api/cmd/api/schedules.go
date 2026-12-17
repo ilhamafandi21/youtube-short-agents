@@ -80,6 +80,11 @@ func (s *server) createSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if request.Input == nil { request.Input = map[string]any{} }
+	if requestedLength := strings.ToLower(strings.TrimSpace(stringValue(request.Input, "length"))); requestedLength != "" && requestedLength != "short" {
+		writeError(w, http.StatusBadRequest, "jadwal YouTube Shorts hanya mendukung length=short")
+		return
+	}
+	request.Input["length"] = "short"
 	if strings.TrimSpace(stringValue(request.Input, "topic")) == "" {
 		writeError(w, http.StatusBadRequest, "input.topic wajib diisi")
 		return
@@ -129,7 +134,16 @@ func (s *server) updateSchedule(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "interval_minutes (120-43200) dan enabled wajib diisi")
 		return
 	}
-	if request.Input == nil || strings.TrimSpace(stringValue(request.Input, "topic")) == "" {
+	if request.Input == nil {
+		writeError(w, http.StatusBadRequest, "input.topic wajib diisi")
+		return
+	}
+	if requestedLength := strings.ToLower(strings.TrimSpace(stringValue(request.Input, "length"))); requestedLength != "" && requestedLength != "short" {
+		writeError(w, http.StatusBadRequest, "jadwal YouTube Shorts hanya mendukung length=short")
+		return
+	}
+	request.Input["length"] = "short"
+	if strings.TrimSpace(stringValue(request.Input, "topic")) == "" {
 		writeError(w, http.StatusBadRequest, "input.topic wajib diisi")
 		return
 	}
