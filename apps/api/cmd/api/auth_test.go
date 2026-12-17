@@ -18,6 +18,7 @@ func TestRequireAPIToken(t *testing.T) {
 		want int
 	}{
 		{name: "health bypass", path: "/healthz", want: http.StatusNoContent},
+		{name: "OAuth callback bypasses bearer header and validates state in handler", path: "/api/v1/oauth/google/callback", want: http.StatusNoContent},
 		{name: "missing configured token fails closed", path: "/api/v1/jobs", want: http.StatusServiceUnavailable},
 		{name: "missing bearer header", token: "secret-token", path: "/api/v1/jobs", want: http.StatusUnauthorized},
 		{name: "wrong bearer token", token: "secret-token", path: "/api/v1/jobs", auth: "Bearer wrong", want: http.StatusUnauthorized},
