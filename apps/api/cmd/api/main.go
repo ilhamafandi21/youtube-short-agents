@@ -334,8 +334,10 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 			publish_privacy TEXT NOT NULL DEFAULT 'private' CHECK (publish_privacy IN ('private','unlisted','public')),
 			max_daily_uploads INTEGER NOT NULL DEFAULT 3 CHECK (max_daily_uploads BETWEEN 1 AND 20),
 			require_fact_check BOOLEAN NOT NULL DEFAULT true,
+			allow_ai_generated_media BOOLEAN NOT NULL DEFAULT false,
 			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
+		`ALTER TABLE channel_automation_policies ADD COLUMN IF NOT EXISTS allow_ai_generated_media BOOLEAN NOT NULL DEFAULT false`,
 		`INSERT INTO app_settings (key, value)
 			VALUES ('orchestrator', '{"enabled": false}'::jsonb)
 			ON CONFLICT (key) DO NOTHING`,
