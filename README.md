@@ -9,7 +9,7 @@ Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **fr
 **Tahap 6 — analytics video: persistensi awal dan API history**
 
 - [x] Validasi envelope payload, array, item top performer, insight, batas ukuran, dan JSON malformed.
-- [x] Kontrak payload diverifikasi terhadap source engine yang dipatok pada commit `33900b02ee17389d39e830b4906d90ca61c54fd8`: setiap top performer adalah performance report dengan `videoId`, `videoDetails`, `analytics`, `performance`, dan `analyzedAt`.
+- [x] Kontrak payload diverifikasi terhadap source engine yang dipatok pada commit `33900b02ee17389d39e830b4906d90ca61c54fd8`: setiap top performer adalah performance report dengan `videoId`, `videoDetails`, `analytics`, `performance`, dan `analyzedAt`. Endpoint upstream saat ini hanya mengembalikan maksimal 5 report yang sudah dianalisis dalam 7 hari terakhir, bukan seluruh video channel.
 - [x] Normalisasi field yang tersedia: video ID/title/published date, reporting period, views, impressions, CTR, watch time, average view duration/percentage, engagement, likes/comments, subscriber deltas, dan performance score.
 - [x] Data simulasi serta report tanpa reporting window valid tidak disimpan sebagai bukti analytics.
 - [x] Nilai metrik yang tidak tersedia tetap NULL; tidak diubah menjadi nol.
