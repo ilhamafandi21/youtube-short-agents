@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const youtubeOAuthScopes = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"
+const youtubeOAuthScopes = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly"
 
 type googleTokenPayload struct {
 	AccessToken  string `json:"access_token"`
