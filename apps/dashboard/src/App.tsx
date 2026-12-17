@@ -23,7 +23,7 @@ type Channel = {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API}${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: { "Content-Type": "application/json", ...(sessionStorage.getItem("api_token") ? { Authorization: "Bearer " + sessionStorage.getItem("api_token") } : {}), ...init?.headers },
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error ?? "Permintaan gagal");
@@ -31,6 +31,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export default function App() {
+  const [apiToken, setApiToken] = useState(() => sessionStorage.getItem("api_token") ?? "");
+  const [tokenInput, setTokenInput] = useState("");
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -58,10 +60,28 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!apiToken) return;
     void refresh();
     const timer = window.setInterval(() => void refresh(), 10000);
     return () => window.clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, apiToken]);
+
+  function submitToken(event: FormEvent) {
+    event.preventDefault();
+    const token = tokenInput.trim();
+    if (!token) return;
+    sessionStorage.setItem("api_token", token);
+    setApiToken(token);
+    setTokenInput("");
+  }
+
+  function logout() {
+    sessionStorage.removeItem("api_token");
+    setApiToken("");
+    setStatus(null);
+    setJobs([]);
+    setChannels([]);
+  }
 
   async function toggleOrchestrator() {
     if (!status) return;
@@ -151,7 +171,8 @@ export default function App() {
       <header className="topbar">
         <div className="brand-mark">YS</div>
         <div><strong>YouTube Short Agents</strong><span>AI content operations platform</span></div>
-        <div className="stage">TAHAP 1 · FOUNDATION</div>
+        {apiToken && <button className="refresh" onClick={logout}>Keluar</button>}
+        <div className="stage">TAHAP 3 · INTEGRATION</div>
       </header>
 
       <section className="intro">
@@ -160,6 +181,20 @@ export default function App() {
         <p className="muted">Kelola fondasi sistem, kontrol Master Orchestrator, dan pantau antrean pekerjaan dari satu dashboard.</p>
       </section>
 
+      {!apiToken ? (
+        <section className="grid lower">
+          <article className="panel">
+            <p className="eyebrow">SECURE SESSION</p><h2>Autentikasi Control API</h2>
+            <p className="muted">Masukkan API_AUTH_TOKEN dari file .env. Token hanya disimpan selama sesi tab browser.</p>
+            <form onSubmit={submitToken}>
+              <label>API bearer token
+                <input type="password" autoComplete="current-password" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="Masukkan token API" required />
+              </label>
+              <button className="primary" type="submit" disabled={!tokenInput.trim()}>Hubungkan</button>
+            </form>
+          </article>
+        </section>
+      ) : <>
       <section className="grid">
         <article className="panel orchestrator-panel">
           <div className="panel-heading"><div><p className="eyebrow">MASTER CONTROL</p><h2>Orchestrator</h2></div>
@@ -236,6 +271,7 @@ export default function App() {
         </article>
       </section>
 
+      </>}
       {notice && <div className="notice" role="status">{notice}</div>}
       <footer><span>YOUTUBE SHORT AGENTS</span><span>Fondasi platform · Belum untuk produksi publik</span></footer>
     </main>
