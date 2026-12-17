@@ -121,4 +121,11 @@ func TestHumanApprovalRequiredBeforePrivatePublish(t *testing.T) {
 	if metadata["platform_approved"] != true || metadata["published"] != true || metadata["published_privacy"] != "private" || metadata["publish_state"] != "published" {
 		t.Fatalf("approval/private publish metadata missing: %#v", metadata)
 	}
+	repeatReq := httptest.NewRequest(http.MethodPost, "/api/v1/jobs/"+jobID+"/publish", bytes.NewBufferString("{}"))
+	repeatReq.SetPathValue("id", jobID)
+	repeatRec := httptest.NewRecorder()
+	s.publishJob(repeatRec, repeatReq)
+	if repeatRec.Code != http.StatusConflict || publishCalls != 1 {
+		t.Fatalf("duplicate publish returned %d, engine calls=%d; want 409 and exactly one upload", repeatRec.Code, publishCalls)
+	}
 }
