@@ -79,6 +79,7 @@ type engineJobStatus struct {
 	Title    string `json:"title"`
 	Error    string `json:"error"`
 	CancelRequested bool `json:"cancelRequested"`
+	ProductionID string `json:"production_id"`
 }
 
 func (c *engineClient) getStatus(ctx context.Context, jobID string) (engineJobStatus, error) {
@@ -112,6 +113,34 @@ func (c *engineClient) getStatus(ctx context.Context, jobID string) (engineJobSt
 		return engineJobStatus{}, errors.New("engine tidak mengembalikan status job")
 	}
 	return status, nil
+}
+
+func (c *engineClient) downloadVideo(ctx context.Context, productionID string, destination io.Writer) (int64, string, error) {
+	if !c.enabled() { return 0, "", errors.New("YouTube agent belum dikonfigurasi") }
+	if strings.TrimSpace(productionID) == "" { return 0, "", errors.New("production ID kosong") }
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		c.baseURL+"/api/content/"+url.PathEscape(productionID)+"/asset/video", nil)
+	if err != nil { return 0, "", err }
+	req.Header.Set("x-api-key", c.apiKey)
+	req.Header.Set("x-workspace-id", "default")
+	resp, err := c.client.Do(req)
+	if err != nil { return 0, "", fmt.Errorf("download asset engine gagal: %w", err) }
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+		return 0, "", fmt.Errorf("engine asset HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	contentType := resp.Header.Get("Content-Type")
+	if contentType != "" && !strings.HasPrefix(strings.ToLower(contentType), "video/") && !strings.Contains(strings.ToLower(contentType), "octet-stream") {
+		return 0, "", fmt.Errorf("content type asset tidak didukung: %s", contentType)
+	}
+	const maxVideoBytes = int64(2 << 30)
+	written, err := io.Copy(destination, io.LimitReader(resp.Body, maxVideoBytes+1))
+	if err != nil { return written, contentType, err }
+	if written > maxVideoBytes { return written, contentType, errors.New("ukuran video melebihi batas 2 GiB") }
+	if written == 0 { return 0, contentType, errors.New("engine mengembalikan file video kosong") }
+	if contentType == "" { contentType = "video/mp4" }
+	return written, contentType, nil
 }
 
 func (c *engineClient) resume(ctx context.Context, jobID, stage string) error {
