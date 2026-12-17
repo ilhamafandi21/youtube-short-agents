@@ -12,9 +12,15 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] API policy otomatisasi per channel ditambahkan: enable/disable, auto research, auto generate, auto publish, privacy target, daily upload cap, dan kewajiban fact-check.
 - [x] Default aman: policy belum aktif sampai di-enable; auto stages siap aktif, target publish `private`, batas 3 upload/hari, dan fact-check tetap wajib.
 - [x] PostgreSQL migration serta GET/PUT `/api/v1/channels/{id}/automation-policy` ditambahkan.
+- [x] Dashboard menyediakan kontrol policy per channel.
+- [x] Scheduler hanya dispatch ketika policy channel aktif dan `auto_generate=true`; metadata research/publish, privacy, batas harian, dan fact-check diteruskan ke job.
+- [x] Daily upload cap diperiksa sebelum dispatch job yang akan auto-publish.
+- [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
+- [x] CI dashboard build sukses; Go integration test sempat menemukan satu fixture cleanup yang belum ikut mengosongkan tabel policy dan sudah diperbaiki. CI terbaru sedang berjalan.
 - [x] Integration test untuk default policy, validasi privacy, dan penyimpanan policy ditambahkan; CI untuk commit ini belum dijalankan.
-- [ ] Worker autonomous lifecycle yang mengeksekusi policy (auto topic discovery, production, approval berbasis quality/evidence, publishing, retry/recovery) belum selesai.
-- [ ] Dashboard policy controls, analytics feedback loop, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
+- [ ] Worker autonomous lifecycle untuk auto-publish setelah quality/evidence/rights gate, rekonsiliasi upload, retry/recovery, dan audit trail belum selesai.
+- [ ] Auto topic discovery yang mengisi jadwal tanpa input topik manual belum selesai; scheduler saat ini masih memerlukan topik pada input jadwal.
+- [ ] Analytics feedback loop, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
 
