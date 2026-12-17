@@ -15,6 +15,8 @@ type channelRecord struct {
 	Language         string    `json:"language"`
 	Timezone         string    `json:"timezone"`
 	Status           string    `json:"status"`
+	EngineWorkspaceID string   `json:"engine_workspace_id,omitempty"`
+	EngineWorkspaceStatus string `json:"engine_workspace_status"`
 	CreatedAt        time.Time `json:"created_at"`
 	UpdatedAt        time.Time `json:"updated_at"`
 }
@@ -52,7 +54,7 @@ func normalizeChannelRequest(request *channelRequest) bool {
 
 func (s *server) listChannels(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.db.Query(r.Context(), `SELECT id::text, name, COALESCE(youtube_channel_id,''), COALESCE(niche,''),
-		language, timezone, status, created_at, updated_at
+		language, timezone, status, COALESCE(engine_workspace_id,''), engine_workspace_status, created_at, updated_at
 		FROM channels ORDER BY created_at DESC`)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "gagal mengambil daftar channel")
@@ -63,7 +65,7 @@ func (s *server) listChannels(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var channel channelRecord
 		if err := rows.Scan(&channel.ID, &channel.Name, &channel.YouTubeChannelID, &channel.Niche,
-			&channel.Language, &channel.Timezone, &channel.Status, &channel.CreatedAt, &channel.UpdatedAt); err != nil {
+			&channel.Language, &channel.Timezone, &channel.Status, &channel.EngineWorkspaceID, &channel.EngineWorkspaceStatus, &channel.CreatedAt, &channel.UpdatedAt); err != nil {
 			writeError(w, http.StatusInternalServerError, "gagal membaca data channel")
 			return
 		}
@@ -86,15 +88,28 @@ func (s *server) createChannel(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "name wajib diisi dan status harus draft, active, paused, atau archived")
 		return
 	}
+	engineWorkspaceID := ""
+	engineWorkspaceStatus := "not_configured"
+	if s.engine != nil && s.engine.enabled() {
+		createdID, provisionErr := s.engine.createWorkspace(r.Context(), request.Name, request.Timezone)
+		if provisionErr != nil {
+			writeError(w, http.StatusBadGateway, "gagal membuat workspace terisolasi pada engine: "+provisionErr.Error())
+			return
+		}
+		engineWorkspaceID = createdID
+		engineWorkspaceStatus = "ready"
+	}
 	var channel channelRecord
 	err := s.db.QueryRow(r.Context(), `INSERT INTO channels
-		(name, youtube_channel_id, niche, language, timezone, status)
-		VALUES ($1, NULLIF($2,''), NULLIF($3,''), $4, $5, $6)
+		(name, youtube_channel_id, niche, language, timezone, status, engine_workspace_id, engine_workspace_status)
+		VALUES ($1, NULLIF($2,''), NULLIF($3,''), $4, $5, $6, NULLIF($7,''), $8)
 		RETURNING id::text, name, COALESCE(youtube_channel_id,''), COALESCE(niche,''),
-		language, timezone, status, created_at, updated_at`,
-		request.Name, request.YouTubeChannelID, request.Niche, request.Language, request.Timezone, request.Status).Scan(
+		language, timezone, status, COALESCE(engine_workspace_id,''), engine_workspace_status, created_at, updated_at`,
+		request.Name, request.YouTubeChannelID, request.Niche, request.Language, request.Timezone,
+		request.Status, engineWorkspaceID, engineWorkspaceStatus).Scan(
 		&channel.ID, &channel.Name, &channel.YouTubeChannelID, &channel.Niche, &channel.Language,
-		&channel.Timezone, &channel.Status, &channel.CreatedAt, &channel.UpdatedAt)
+		&channel.Timezone, &channel.Status, &channel.EngineWorkspaceID, &channel.EngineWorkspaceStatus,
+		&channel.CreatedAt, &channel.UpdatedAt)
 	if err != nil {
 		writeError(w, http.StatusConflict, "channel gagal dibuat; periksa apakah YouTube Channel ID sudah terdaftar")
 		return
@@ -121,7 +136,7 @@ func (s *server) updateChannel(w http.ResponseWriter, r *http.Request) {
 		request.Name, request.YouTubeChannelID, request.Niche, request.Language, request.Timezone,
 		request.Status, r.PathValue("id")).Scan(
 		&channel.ID, &channel.Name, &channel.YouTubeChannelID, &channel.Niche, &channel.Language,
-		&channel.Timezone, &channel.Status, &channel.CreatedAt, &channel.UpdatedAt)
+		&channel.Timezone, &channel.Status, &channel.EngineWorkspaceID, &channel.EngineWorkspaceStatus, &channel.CreatedAt, &channel.UpdatedAt)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "channel tidak ditemukan atau YouTube Channel ID sudah digunakan")
 		return
