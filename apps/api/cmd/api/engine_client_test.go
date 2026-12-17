@@ -275,12 +275,12 @@ func TestEngineClientUpdatesWorkspaceAutomationPolicy(t *testing.T) {
 		}
 		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
-		if body["approvalRequired"] != false || body["privacyStatus"] != "public" || body["allowAIGeneratedMedia"] != true { t.Fatalf("unexpected workspace automation policy: %#v", body) }
+		if body["approvalRequired"] != false || body["privacyStatus"] != "public" || body["allowAIGeneratedMedia"] != true || body["allowAutonomousLearning"] != true { t.Fatalf("unexpected workspace automation policy: %#v", body) }
 		_, _ = w.Write([]byte(`{"success":true,"result":{"approvalRequired":false}}`))
 	}))
 	defer server.Close()
 	client := newEngineClient(server.URL, "test-secret")
-	if err := client.updateWorkspaceAutomationPolicy(context.Background(), "channel-science", false, "public", true); err != nil {
+	if err := client.updateWorkspaceAutomationPolicy(context.Background(), "channel-science", false, "public", true, true); err != nil {
 		t.Fatalf("updateWorkspaceAutomationPolicy() error = %v", err)
 	}
 }
