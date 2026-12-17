@@ -61,7 +61,7 @@ func (s *server) approveJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "body JSON tidak valid")
 		return
 	}
-	job, ok := s.loadProductionJob(r)
+	job, ok := s.loadProductionJob(w, r)
 	if !ok { return }
 	if job.Status != "succeeded" {
 		writeError(w, http.StatusConflict, "job harus selesai sebelum dapat disetujui")
@@ -94,8 +94,12 @@ func (s *server) approveJob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) publishJob(w http.ResponseWriter, r *http.Request) {
-	job, ok := s.loadProductionJob(r)
+	job, ok := s.loadProductionJob(w, r)
 	if !ok { return }
+	if job.Status != "succeeded" {
+		writeError(w, http.StatusConflict, "job harus selesai sebelum upload")
+		return
+	}
 	if approved, _ := job.Input["platform_approved"].(bool); !approved {
 		writeError(w, http.StatusConflict, "approval manusia wajib dilakukan sebelum upload")
 		return
