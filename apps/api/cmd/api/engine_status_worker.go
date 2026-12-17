@@ -12,6 +12,7 @@ import (
 type engineJobRecord struct {
 	ID string
 	EngineID string
+	WorkspaceID string
 }
 
 func (s *server) runEngineStatusPoller(ctx context.Context, interval time.Duration) {
@@ -30,7 +31,7 @@ func (s *server) runEngineStatusPoller(ctx context.Context, interval time.Durati
 }
 
 func (s *server) pollEngineStatuses(ctx context.Context) {
-	rows, err := s.db.Query(ctx, `SELECT id::text, input->>'engine_job_id'
+	rows, err := s.db.Query(ctx, `SELECT id::text, input->>'engine_job_id', COALESCE(input->>'engine_workspace_id','default')
 		FROM jobs
 		WHERE input ? 'engine_job_id'
 		  AND (status IN ('dispatched', 'queued', 'running', 'cancelling') OR (status='succeeded' AND COALESCE(input->>'artifact_available', 'false') <> 'true'))`)
@@ -41,7 +42,7 @@ func (s *server) pollEngineStatuses(ctx context.Context) {
 	jobs := make([]engineJobRecord, 0)
 	for rows.Next() {
 		var job engineJobRecord
-		if err := rows.Scan(&job.ID, &job.EngineID); err != nil {
+		if err := rows.Scan(&job.ID, &job.EngineID, &job.WorkspaceID); err != nil {
 			log.Printf("engine status poll scan gagal: %v", err)
 			rows.Close()
 			return
@@ -56,21 +57,21 @@ func (s *server) pollEngineStatuses(ctx context.Context) {
 	}
 	for _, job := range jobs {
 		if ctx.Err() != nil { return }
-		status, mapped, err := s.syncEngineStatus(ctx, job.ID, job.EngineID)
+		status, mapped, err := s.syncEngineStatus(ctx, job.ID, job.EngineID, job.WorkspaceID)
 		if err != nil {
 			log.Printf("sinkronisasi status engine gagal untuk job %s: %v", job.ID, err)
 			continue
 		}
 		if mapped == "succeeded" && status.ProductionID != "" {
-			if err := s.ensureEngineArtifact(ctx, job.ID, status.ProductionID); err != nil {
+			if err := s.ensureEngineArtifact(ctx, job.ID, status.ProductionID, job.WorkspaceID); err != nil {
 				log.Printf("sinkronisasi video gagal untuk job %s: %v", job.ID, err)
 			}
 		}
 	}
 }
 
-func (s *server) syncEngineStatus(ctx context.Context, platformJobID, engineJobID string) (engineJobStatus, string, error) {
-	status, err := s.engine.getStatus(ctx, engineJobID)
+func (s *server) syncEngineStatus(ctx context.Context, platformJobID, engineJobID, workspaceID string) (engineJobStatus, string, error) {
+	status, err := s.engine.getStatus(ctx, engineJobID, workspaceID)
 	if err != nil { return engineJobStatus{}, "", err }
 	mapped, ok := platformJobStatus(status.Status, status.CancelRequested)
 	if !ok { return status, "", nil }
@@ -90,7 +91,7 @@ func (s *server) syncEngineStatus(ctx context.Context, platformJobID, engineJobI
 	return status, mapped, nil
 }
 
-func (s *server) ensureEngineArtifact(ctx context.Context, platformJobID, productionID string) error {
+func (s *server) ensureEngineArtifact(ctx context.Context, platformJobID, productionID, workspaceID string) error {
 	if err := os.MkdirAll(s.artifactDir, 0750); err != nil { return err }
 	finalPath := filepath.Join(s.artifactDir, platformJobID+".mp4")
 	if info, err := os.Stat(finalPath); err == nil && info.Size() > 0 {
@@ -100,7 +101,7 @@ func (s *server) ensureEngineArtifact(ctx context.Context, platformJobID, produc
 	if err != nil { return err }
 	tempPath := temp.Name()
 	defer os.Remove(tempPath)
-	size, contentType, downloadErr := s.engine.downloadVideo(ctx, productionID, temp)
+	size, contentType, downloadErr := s.engine.downloadVideo(ctx, productionID, workspaceID, temp)
 	closeErr := temp.Close()
 	if downloadErr != nil { return downloadErr }
 	if closeErr != nil { return closeErr }
