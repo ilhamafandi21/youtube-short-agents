@@ -32,6 +32,18 @@ func defaultChannelAutomationPolicy(channelID string) channelAutomationPolicy {
 
 func (s *server) getChannelAutomationPolicy(w http.ResponseWriter, r *http.Request) {
 	channelID := r.PathValue("id")
+	var workspaceID string
+	if err := s.db.QueryRow(r.Context(), "SELECT COALESCE(engine_workspace_id,'') FROM channels WHERE id=$1", channelID).Scan(&workspaceID); err != nil {
+		writeError(w, http.StatusNotFound, "channel tidak ditemukan")
+		return
+	}
+	if workspaceID != "" && s.engine != nil && s.engine.enabled() {
+		approvalRequired := !(*request.Enabled && *request.AutoGenerate && *request.AutoPublish)
+		if err := s.engine.updateWorkspaceAutomationPolicy(r.Context(), workspaceID, approvalRequired); err != nil {
+			writeError(w, http.StatusBadGateway, "gagal menerapkan autonomous policy pada workspace engine: "+err.Error())
+			return
+		}
+	}
 	var policy channelAutomationPolicy
 	err := s.db.QueryRow(r.Context(), `SELECT channel_id::text, enabled, auto_research, auto_generate,
 		auto_publish, publish_privacy, max_daily_uploads, require_fact_check, updated_at
