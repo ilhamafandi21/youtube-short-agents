@@ -270,6 +270,32 @@ replaceExactlyOnce(
 );
 
 replaceExactlyOnce(
+  'agents/publishing-scheduling-agent.js',
+  `      if (!scheduleEntry) {
+        throw new Error(`Content not found in queue: ${contentId}`);
+      }
+      if (scheduleEntry.status === 'published') return scheduleEntry;`,
+  `      if (!scheduleEntry) {
+        throw new Error(`Content not found in queue: ${contentId}`);
+      }
+      if (['private', 'unlisted', 'public'].includes(options.privacyStatus)) {
+        scheduleEntry.metadata = { ...scheduleEntry.metadata, privacyStatus: options.privacyStatus };
+        await this.db.updateScheduleEntry(scheduleEntry);
+      }
+      if (scheduleEntry.status === 'published') return scheduleEntry;`
+);
+
+replaceExactlyOnce(
+  'index.js',
+  `        const result = await this.agents.publishing.publishContent(contentId);
+        res.json({ success: true, result });`,
+  `        const result = await this.agents.publishing.publishContent(contentId, {
+          privacyStatus: req.body?.privacyStatus
+        });
+        res.json({ success: true, result });`
+);
+
+replaceExactlyOnce(
   'index.js',
   `      estimatedDuration: bundle.estimated_duration,
       privacyStatus: editorData.privacyStatus || process.env.DEFAULT_PRIVACY_STATUS || 'private',`,
