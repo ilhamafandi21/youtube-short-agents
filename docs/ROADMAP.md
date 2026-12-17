@@ -34,7 +34,7 @@
 - [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap diizinkan sebagai emergency stop.
 - [x] Tambahkan build-time patch yang mematikan scheduler internal dan menolak resume melalui endpoint global maupun workspace.
 - [x] CI membangun image Docker, memeriksa health, dan membuktikan endpoint resume global ditolak HTTP 403 pada container nyata.
-- [ ] Verifikasi endpoint resume per-workspace pada container nyata (CI sedang berjalan).
+- [x] Verifikasi endpoint resume global dan per-workspace pada container nyata di CI; keduanya menolak resume dengan HTTP 403.
 - [ ] Jalankan dan verifikasi Docker Compose pada mesin pengembang.
 - [x] Tambahkan service Ollama internal, volume model persisten, dan konfigurasi Qwen3 4B untuk text generation lokal.
 - [ ] Pull model dan uji produksi MP4 nyata pada Docker runtime lokal.
