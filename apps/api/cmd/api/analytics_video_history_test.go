@@ -77,4 +77,11 @@ func TestPersistAndReadVideoAnalyticsHistory(t *testing.T) {
 	invalidRec := httptest.NewRecorder()
 	s.getChannelVideoAnalyticsHistory(invalidRec, invalidReq)
 	if invalidRec.Code != http.StatusBadRequest { t.Fatalf("invalid limit status=%d", invalidRec.Code) }
+	oneSidedRangeReq := httptest.NewRequest(http.MethodGet, "/?from=2026-11-01", nil)
+	oneSidedRangeReq.SetPathValue("id", channelA)
+	oneSidedRangeRec := httptest.NewRecorder()
+	s.getChannelVideoAnalyticsHistory(oneSidedRangeRec, oneSidedRangeReq)
+	if oneSidedRangeRec.Code != http.StatusBadRequest {
+		t.Fatalf("one-sided date range status=%d, want 400", oneSidedRangeRec.Code)
+	}
 }
