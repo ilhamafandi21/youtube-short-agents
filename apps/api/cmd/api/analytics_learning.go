@@ -29,6 +29,16 @@ func (s *server) refreshAnalyticsLearning(ctx context.Context, channelID, worksp
 		if startErr != nil || endErr != nil || end.Before(start) {
 			continue
 		}
+		if len(video.LearningSnapshot) > 0 && string(video.LearningSnapshot) != "null" {
+			if _, err := s.db.Exec(ctx, `UPDATE video_analytics_snapshots
+				SET learning_status='completed', learning_last_attempt_at=COALESCE(learning_last_attempt_at,NOW()),
+					learning_last_error=NULL
+				WHERE channel_id=$1 AND video_id=$2 AND reporting_start=$3 AND reporting_end=$4`,
+				channelID, video.VideoID, start, end); err != nil {
+				log.Printf("record engine learning snapshot failed for %s/%s: %v", channelID, video.VideoID, err)
+			}
+			continue
+		}
 		var attempts int
 		err := s.db.QueryRow(ctx, `UPDATE video_analytics_snapshots
 			SET learning_status='running', learning_attempts=learning_attempts+1,
