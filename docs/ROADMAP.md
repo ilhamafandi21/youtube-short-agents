@@ -37,7 +37,8 @@
 - [x] Verifikasi endpoint resume global dan per-workspace pada container nyata di CI; keduanya menolak resume dengan HTTP 403.
 - [ ] Jalankan dan verifikasi Docker Compose pada mesin pengembang.
 - [x] Tambahkan service Ollama internal, volume model persisten, dan konfigurasi Qwen3 4B untuk text generation lokal.
-- [ ] Pull model dan uji produksi MP4 nyata pada Docker runtime lokal.
+- [x] CI memverifikasi FFmpeg runtime menghasilkan MP4 vertikal valid dengan audio track.
+- [ ] Uji pipeline aplikasi end-to-end dengan model lokal, narasi Kokoro nyata, visual final, dan MP4 produksi.
 - [ ] Uji approval, resume, status job, secrets, dan isolasi channel.
 - [ ] Catat resource baseline CPU/RAM/VRAM/disk dan hasil tes.
 
