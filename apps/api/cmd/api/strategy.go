@@ -95,12 +95,12 @@ func (s *server) saveChannelStrategy(w http.ResponseWriter, r *http.Request) {
 	}
 	enumDefaults := map[string]string{
 		"defaultFormat": "explainer",
-		"defaultLength": "medium",
+		"defaultLength": "short",
 		"primaryKpi": "views",
 	}
 	enumAllowed := map[string]map[string]bool{
 		"defaultFormat": {"explainer": true, "tutorial": true, "list": true, "review": true, "story": true},
-		"defaultLength": {"short": true, "medium": true, "long": true},
+		"defaultLength": {"short": true},
 		"primaryKpi": {"views": true, "watch_hours": true, "subscribers": true, "engagement": true, "revenue": true},
 	}
 	for key, fallback := range enumDefaults {
