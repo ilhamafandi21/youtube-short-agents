@@ -89,6 +89,7 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Google OAuth authorization-code flow per channel dengan state sekali pakai dan masa berlaku 10 menit.
 - [x] Scope `youtube.upload`, `youtube.readonly`, dan `yt-analytics.readonly`; verifikasi channel melalui YouTube Data API.
 - [x] Endpoint analytics per channel melalui workspace engine terisolasi dan tombol load/refresh di dashboard.
+- [x] Snapshot metrik channel dinormalisasi dan disimpan ke PostgreSQL; tersedia endpoint riwayat hingga 90 snapshot.
 - [x] Client secret dan refresh token disimpan pada credential/token store workspace terisolasi, bukan di database platform.
 - [ ] Uji live OAuth dan pembacaan analytics dengan Google Cloud Client ID milik operator.
 - [x] API ide per channel: daftar, simpan, dan perbarui ide pada workspace engine masing-masing.
