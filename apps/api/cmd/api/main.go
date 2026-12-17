@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"path/filepath"
 	"os"
 	"os/signal"
 	"strings"
@@ -16,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type server struct { db *pgxpool.Pool; engine *engineClient }
+type server struct { db *pgxpool.Pool; engine *engineClient; artifactDir string }
 
 type jobRequest struct {
 	Kind  string         `json:"kind"`
@@ -35,6 +36,8 @@ type jobResponse struct {
 	Title       string         `json:"title,omitempty"`
 	Error       string         `json:"error,omitempty"`
 	EngineSyncError string     `json:"engine_sync_error,omitempty"`
+	ArtifactAvailable bool     `json:"artifact_available,omitempty"`
+	ArtifactURL string         `json:"artifact_url,omitempty"`
 }
 
 var allowedJobKinds = map[string]bool{
@@ -71,7 +74,8 @@ func main() {
 		log.Fatalf("migrasi database gagal: %v", err)
 	}
 
-	s := &server{db: db, engine: newEngineClient(os.Getenv("YOUTUBE_AGENT_URL"), os.Getenv("YOUTUBE_AGENT_API_KEY"))}
+	s := &server{db: db, engine: newEngineClient(os.Getenv("YOUTUBE_AGENT_URL"), os.Getenv("YOUTUBE_AGENT_API_KEY")), artifactDir: strings.TrimSpace(os.Getenv("ARTIFACTS_DIR"))}
+	if s.artifactDir == "" { s.artifactDir = "/var/lib/youtube-short-agents/artifacts" }
 	if s.engine.enabled() {
 		pollInterval := 15 * time.Second
 		if configured := strings.TrimSpace(os.Getenv("ENGINE_STATUS_POLL_INTERVAL")); configured != "" {
@@ -90,6 +94,7 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/orchestrator", s.updateOrchestrator)
 	mux.HandleFunc("GET /api/v1/jobs", s.listJobs)
 	mux.HandleFunc("GET /api/v1/jobs/{id}", s.getJob)
+	mux.HandleFunc("GET /api/v1/jobs/{id}/artifact", s.getJobArtifact)
 	mux.HandleFunc("POST /api/v1/jobs/{id}/resume", s.resumeJob)
 	mux.HandleFunc("POST /api/v1/jobs/{id}/cancel", s.cancelJob)
 	mux.HandleFunc("POST /api/v1/jobs", s.createJob)
@@ -342,6 +347,8 @@ func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	engineJobID := stringValue(job.Input, "engine_job_id")
+	job.ArtifactAvailable, _ = job.Input["artifact_available"].(bool)
+	if job.ArtifactAvailable { job.ArtifactURL = "/api/v1/jobs/" + job.ID + "/artifact" }
 	if engineJobID != "" && s.engine.enabled() {
 		engineStatus, mapped, syncErr := s.syncEngineStatus(r.Context(), job.ID, engineJobID)
 		if syncErr != nil {
@@ -375,6 +382,33 @@ func platformJobStatus(engineStatus string, cancelRequested ...bool) (string, bo
 	default:
 		return "", false
 	}
+}
+
+func (s *server) getJobArtifact(w http.ResponseWriter, r *http.Request) {
+	var jobID string
+	var inputRaw []byte
+	if err := s.db.QueryRow(r.Context(), "SELECT id::text, input FROM jobs WHERE id=$1", r.PathValue("id")).Scan(&jobID, &inputRaw); err != nil {
+		writeError(w, http.StatusNotFound, "job tidak ditemukan")
+		return
+	}
+	var input map[string]any
+	if err := json.Unmarshal(inputRaw, &input); err != nil {
+		writeError(w, http.StatusInternalServerError, "data job tidak valid")
+		return
+	}
+	available, _ := input["artifact_available"].(bool)
+	if !available {
+		writeError(w, http.StatusNotFound, "video hasil produksi belum tersedia")
+		return
+	}
+	filePath := filepath.Join(s.artifactDir, jobID+".mp4")
+	if _, err := os.Stat(filePath); err != nil {
+		writeError(w, http.StatusNotFound, "file video tidak ditemukan")
+		return
+	}
+	w.Header().Set("Content-Type", "video/mp4")
+	w.Header().Set("Content-Disposition", "attachment; filename=\"youtube-short-"+jobID+".mp4\"")
+	http.ServeFile(w, r, filePath)
 }
 
 func (s *server) listJobs(w http.ResponseWriter, r *http.Request) {
