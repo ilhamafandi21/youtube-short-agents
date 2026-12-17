@@ -569,6 +569,8 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceRoutes.includes('allow_autonomous_learning') ||
     !contentStrategy.includes('allow_autonomous_learning') ||
     !contentStrategy.includes('reviewLearningRecommendation') ||
+    !contentStrategy.includes("dimension === 'pillar'") ||
+    !contentStrategy.includes('bestCount >= 4 && weakestCount >= 4') ||
     !analyticsAgent.includes('discoverAndAnalyzeRecentVideos') ||
     !upstreamIndex.includes('learning: report.learningSnapshot || null') ||
     !productionManager.includes('productionData.mediaProvenance') ||
