@@ -110,6 +110,7 @@
 - [x] Normalisasi snapshot metrik channel dan penyimpanan riwayat di PostgreSQL.
 - [x] KPI ringkas per channel (total views, subscribers, jumlah video, views 28 hari) dengan perubahan terhadap snapshot sebelumnya.
 - [x] Grafik time series untuk total views, subscribers, dan views 28 hari berdasarkan riwayat snapshot tersimpan.
-- [ ] KPI agregat lintas channel, metrik video-level, eksperimen jadwal dan format, serta feedback performa ke strategi.
+- [x] Endpoint analytics performa video per channel melalui workspace terisolasi; dashboard menampilkan payload top performers dan insights.
+- [ ] KPI agregat lintas channel, metrik retention/CTR per video, eksperimen jadwal dan format, serta feedback performa ke strategi.
 - [ ] Eksperimen jadwal dan format.
 - [ ] Umpan balik performa ke strategi dan scheduler.
