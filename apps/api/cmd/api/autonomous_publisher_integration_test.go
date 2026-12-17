@@ -53,6 +53,9 @@ func TestAutonomousPublisherPublishesOnlyEngineApprovedContent(t *testing.T) {
 		case r.Method == http.MethodGet && r.URL.Path == "/api/content/production-autonomous-1":
 			_, _ = w.Write([]byte(`{"review_status":"approved","script":{"factCheckRequired":false,"unverifiedClaimCount":0}}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/publish/production-autonomous-1":
+			var body map[string]string
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Errorf("decode publish request: %v", err) }
+			if body["privacyStatus"] != "public" { t.Errorf("publish privacy = %q, want public", body["privacyStatus"]) }
 			publishCalls++
 			_, _ = w.Write([]byte(`{"success":true,"result":{"videoId":"youtube-video-1"}}`))
 		default:
