@@ -50,7 +50,7 @@ func (s *server) getChannelVideoAnalytics(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusConflict, "channel harus terhubung ke YouTube dan workspace engine harus siap")
 		return
 	}
-	result, err := s.engine.getWorkspaceVideoAnalytics(r.Context(), workspaceID)
+	result, err := s.engine.getWorkspaceVideoAnalytics(r.Context(), workspaceID, true)
 	if err != nil {
 		writeError(w, http.StatusBadGateway, "gagal mengambil performa video dari workspace channel")
 		return
