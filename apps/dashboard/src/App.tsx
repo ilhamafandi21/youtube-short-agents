@@ -32,7 +32,7 @@ type JobDetail = Job & {
 type AutomationPolicy = {
   channel_id: string; enabled: boolean; auto_research: boolean; auto_generate: boolean;
   auto_publish: boolean; publish_privacy: "private" | "unlisted" | "public";
-  max_daily_uploads: number; require_fact_check: boolean; updated_at?: string;
+  max_daily_uploads: number; require_fact_check: boolean; allow_ai_generated_media: boolean; updated_at?: string;
 };
 type CadenceAdjustment = {
   id: string; schedule_id: string; previous_interval_minutes: number; new_interval_minutes: number;
@@ -202,7 +202,8 @@ export default function App() {
           enabled: automationPolicy.enabled, auto_research: automationPolicy.auto_research,
           auto_generate: automationPolicy.auto_generate, auto_publish: automationPolicy.auto_publish,
           publish_privacy: automationPolicy.publish_privacy, max_daily_uploads: automationPolicy.max_daily_uploads,
-          require_fact_check: automationPolicy.require_fact_check
+          require_fact_check: automationPolicy.require_fact_check,
+          allow_ai_generated_media: automationPolicy.allow_ai_generated_media
         })
       });
       setAutomationPolicy(saved);
@@ -902,6 +903,7 @@ export default function App() {
               <input type="number" min="1" max="20" value={automationPolicy.max_daily_uploads} onChange={(e) => setAutomationPolicy({ ...automationPolicy, max_daily_uploads: Number(e.target.value) })} />
             </label>
             <label className="check"><input type="checkbox" checked={automationPolicy.require_fact_check} onChange={(e) => setAutomationPolicy({ ...automationPolicy, require_fact_check: e.target.checked })} /> Wajib fact-check sebelum publish</label>
+            <label className="check"><input type="checkbox" checked={automationPolicy.allow_ai_generated_media} onChange={(e) => setAutomationPolicy({ ...automationPolicy, allow_ai_generated_media: e.target.checked })} /> Izinkan aset AI-generated jika provider dan model tercatat (persetujuan terms dilakukan saat konfigurasi)</label>
             <button className="primary" type="submit" disabled={busy}>Simpan automation policy</button>
           </form>}
           {policyChannelID && <div className="analytics-chart">
