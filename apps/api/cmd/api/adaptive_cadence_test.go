@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"os"
+	"strings"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -91,5 +93,28 @@ func TestAdaptiveCadencePersistsBoundedIdempotentAdjustment(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT COUNT(*) FROM adaptive_cadence_adjustments WHERE schedule_id=$1", scheduleID).Scan(&auditCount); err != nil { t.Fatal(err) }
 	if interval != 270 || auditCount != 1 {
 		t.Fatalf("repeated collection changed interval=%d audit=%d; adjustment must be idempotent", interval, auditCount)
+	}
+	historyReq := httptest.NewRequest(http.MethodGet, "/?limit=10", nil)
+	historyReq.SetPathValue("id", channelID)
+	historyRec := httptest.NewRecorder()
+	s.getAdaptiveCadenceHistory(historyRec, historyReq)
+	if historyRec.Code != http.StatusOK || !strings.Contains(historyRec.Body.String(), `"previous_interval_minutes":300`) {
+		t.Fatalf("cadence history response %d: %s", historyRec.Code, historyRec.Body.String())
+	}
+	thirdStart, thirdEnd := time.Date(2026, 11, 15, 0, 0, 0, 0, time.UTC), time.Date(2026, 11, 21, 0, 0, 0, 0, time.UTC)
+	for index, videoID := range []string{"v1", "v2", "v3"} {
+		if _, err := db.Exec(ctx, `INSERT INTO video_analytics_snapshots
+			(channel_id,video_id,reporting_start,reporting_end,performance_score,raw_payload)
+			VALUES ($1,$2,$3,$4,$5,'{}'::jsonb)`, channelID, videoID, thirdStart, thirdEnd, float64(80+index*10)); err != nil {
+			t.Fatalf("insert third analytics window for %s: %v", videoID, err)
+		}
+	}
+	if _, err := db.Exec(ctx, "UPDATE app_settings SET value='{\"enabled\":false}'::jsonb WHERE key='orchestrator'"); err != nil {
+		t.Fatalf("disable master orchestrator: %v", err)
+	}
+	s.applyAdaptiveCadence(ctx, channelID)
+	if err := db.QueryRow(ctx, "SELECT interval_minutes FROM schedules WHERE id=$1", scheduleID).Scan(&interval); err != nil { t.Fatal(err) }
+	if interval != 270 {
+		t.Fatalf("cadence changed while Master Orchestrator OFF: interval=%d, want 270", interval)
 	}
 }
