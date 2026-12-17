@@ -409,3 +409,7 @@ func (c *engineClient) getWorkspaceChannelAnalytics(ctx context.Context, workspa
 	if refresh { path += "?refresh=1" }
 	return c.workspaceJSON(ctx, http.MethodGet, path, workspaceID, nil)
 }
+
+func (c *engineClient) saveWorkspaceChannelStrategy(ctx context.Context, workspaceID string, strategy map[string]any) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodPut, "/api/operator/strategy", workspaceID, strategy)
+}
