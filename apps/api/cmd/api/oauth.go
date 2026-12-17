@@ -61,6 +61,7 @@ func (s *server) startYouTubeOAuth(w http.ResponseWriter, r *http.Request) {
 	}
 	state := hex.EncodeToString(stateBytes)
 	stateHash := hashOAuthState(state)
+	_, _ = s.db.Exec(r.Context(), "DELETE FROM oauth_states WHERE expires_at <= NOW()")
 	expiresAt := time.Now().UTC().Add(10 * time.Minute)
 	if _, err := s.db.Exec(r.Context(), "INSERT INTO oauth_states (state_hash, channel_id, expires_at) VALUES ($1,$2,$3)",
 		stateHash, channelID, expiresAt); err != nil {
