@@ -118,7 +118,7 @@ func TestHumanApprovalRequiredBeforePrivatePublish(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT input FROM jobs WHERE id=$1", jobID).Scan(&stored); err != nil { t.Fatal(err) }
 	var metadata map[string]any
 	if err := json.Unmarshal(stored, &metadata); err != nil { t.Fatal(err) }
-	if metadata["platform_approved"] != true || metadata["published"] != true || metadata["published_privacy"] != "private" {
+	if metadata["platform_approved"] != true || metadata["published"] != true || metadata["published_privacy"] != "private" || metadata["publish_state"] != "published" {
 		t.Fatalf("approval/private publish metadata missing: %#v", metadata)
 	}
 }
