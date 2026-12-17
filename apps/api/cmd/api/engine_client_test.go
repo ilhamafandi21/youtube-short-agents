@@ -284,3 +284,24 @@ func TestEngineClientUpdatesWorkspaceAutomationPolicy(t *testing.T) {
 		t.Fatalf("updateWorkspaceAutomationPolicy() error = %v", err)
 	}
 }
+
+
+func TestEngineClientRefreshesWorkspaceVideoLearning(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/retention/video-learning-123/refresh" {
+			t.Fatalf("unexpected learning refresh request: %s %s", r.Method, r.URL.Path)
+		}
+		if r.Header.Get("x-api-key") != "test-secret" || r.Header.Get("x-workspace-id") != "channel-science" {
+			t.Fatal("missing engine authentication/workspace headers")
+		}
+		var body map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
+		if body["measurementWindow"] != "7d" { t.Fatalf("measurement window = %q, want 7d", body["measurementWindow"]) }
+		_, _ = w.Write([]byte(`{"success":true,"result":{"measured":true}}`))
+	}))
+	defer server.Close()
+	client := newEngineClient(server.URL, "test-secret")
+	if err := client.refreshWorkspaceVideoLearning(context.Background(), "channel-science", "video-learning-123"); err != nil {
+		t.Fatalf("refreshWorkspaceVideoLearning() error = %v", err)
+	}
+}
