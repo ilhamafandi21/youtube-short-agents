@@ -126,9 +126,9 @@ func (s *server) generateChannelIdea(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	request.Length = strings.ToLower(strings.TrimSpace(request.Length))
-	if request.Length == "" { request.Length = "medium" }
-	if request.Length != "short" && request.Length != "medium" && request.Length != "long" {
-		writeError(w, http.StatusBadRequest, "length harus short, medium, atau long")
+	if request.Length == "" { request.Length = "short" }
+	if request.Length != "short" {
+		writeError(w, http.StatusBadRequest, "YouTube Short production hanya mendukung length=short")
 		return
 	}
 
