@@ -70,7 +70,9 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] CI membangun container dan memverifikasi endpoint resume scheduler global serta per-workspace ditolak HTTP 403.
 - [x] Dashboard menampilkan detail job, progress/stage engine, error sinkronisasi, dan tombol unduh MP4 saat artefak tersedia.
 - [ ] Produksi MP4 lokal tanpa provider berbayar.
-- [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
+- [x] Integration test approval manusia dan upload privat melalui engine stub.
+- [x] Integration test routing job ke workspace channel dan validasi channel aktif.
+- [ ] Uji live OAuth/upload privat pada akun YouTube operator, produksi MP4 nyata, dan resource baseline.
 
 Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 
