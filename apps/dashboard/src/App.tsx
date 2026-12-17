@@ -16,7 +16,6 @@ type Schedule = {
   interval_minutes: number; enabled: boolean; input: { topic?: string };
   next_run_at: string; last_run_at?: string; last_job_id?: string; last_error?: string;
 };
-type ChannelIdea = { id: string; topic?: string; title?: string; status?: string; description?: string; [key: string]: unknown };
 type JobDetail = Job & {
   input?: Record<string, unknown>;
   engine_status?: string;
@@ -63,13 +62,8 @@ export default function App() {
   const [ideaChannelID, setIdeaChannelID] = useState("");
   const [ideaTopic, setIdeaTopic] = useState("");
   const [ideaStyle, setIdeaStyle] = useState("educational");
-  const [ideaLength, setIdeaLength] = useState("medium");
   const [editingIdeaID, setEditingIdeaID] = useState("");
   const [editingIdeaTopic, setEditingIdeaTopic] = useState("");
-  const [ideasChannelID, setIdeasChannelID] = useState("");
-  const [channelIdeas, setChannelIdeas] = useState<ChannelIdea[]>([]);
-  const [ideaTopic, setIdeaTopic] = useState("");
-  const [ideaEdits, setIdeaEdits] = useState<Record<string, string>>({});
   const [ideaLength, setIdeaLength] = useState("medium");
   const [scheduleChannelID, setScheduleChannelID] = useState("");
   const [scheduleTopic, setScheduleTopic] = useState("");
@@ -446,84 +440,6 @@ export default function App() {
     }
   }
 
-  async function loadChannelIdeas(channelID: string) {
-    if (!channelID) {
-      setChannelIdeas([]);
-      return;
-    }
-    setBusy(true);
-    setNotice("");
-    try {
-      const ideas = await request<ChannelIdea[]>("/v1/channels/" + channelID + "/ideas");
-      setChannelIdeas(ideas);
-      setIdeaEdits(Object.fromEntries(ideas.map((idea) => [idea.id, String(idea.topic ?? idea.title ?? "")])));
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Gagal mengambil ide channel");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function createChannelIdea(event: FormEvent) {
-    event.preventDefault();
-    if (!ideasChannelID) return;
-    setBusy(true);
-    setNotice("");
-    try {
-      await request("/v1/channels/" + ideasChannelID + "/ideas", {
-        method: "POST",
-        body: JSON.stringify({ topic: ideaTopic.trim() }),
-      });
-      setIdeaTopic("");
-      await loadChannelIdeas(ideasChannelID);
-      setNotice("Ide berhasil disimpan pada workspace channel.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Gagal menyimpan ide");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function updateChannelIdea(idea: ChannelIdea) {
-    if (!ideasChannelID) return;
-    setBusy(true);
-    setNotice("");
-    try {
-      await request("/v1/channels/" + ideasChannelID + "/ideas/" + encodeURIComponent(idea.id), {
-        method: "PATCH",
-        body: JSON.stringify({ topic: (ideaEdits[idea.id] ?? "").trim() }),
-      });
-      await loadChannelIdeas(ideasChannelID);
-      setNotice("Ide channel berhasil diperbarui.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Gagal memperbarui ide");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function generateFromIdea(idea: ChannelIdea) {
-    if (!ideasChannelID) return;
-    if (!status?.orchestrator_enabled) {
-      setNotice("Master Orchestrator OFF. Aktifkan sebelum membuat job produksi dari ide.");
-      return;
-    }
-    setBusy(true);
-    setNotice("");
-    try {
-      await request("/v1/channels/" + ideasChannelID + "/ideas/" + encodeURIComponent(idea.id) + "/generate", {
-        method: "POST",
-        body: JSON.stringify({ length: ideaLength }),
-      });
-      await refresh();
-      setNotice("Job produksi dari ide berhasil dikirim ke engine channel.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Gagal membuat job dari ide");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function submitJob(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -659,142 +575,7 @@ export default function App() {
 
       <section className="grid lower">
         <article className="panel">
-      <section className="grid lower">
-        <article className="panel">
-          <p className="eyebrow">CONTENT IDEAS</p><h2>Bank ide channel</h2>
-          <p className="muted">Ide tersimpan di workspace channel masing-masing. Produksi dari ide tetap melewati gerbang Master Orchestrator.</p>
-          <form onSubmit={submitIdea}>
-            <label>Channel
-              <select value={ideaChannelID} onChange={(e) => setIdeaChannelID(e.target.value)} required>
-                <option value="">Pilih workspace channel</option>
-                {channels.filter((channel) => channel.engine_workspace_status === "ready" && channel.status !== "archived").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
-              </select>
-            </label>
-            <label>Ide / topik konten
-              <input value={ideaTopic} onChange={(e) => setIdeaTopic(e.target.value)} maxLength={200} placeholder="Contoh: Mengapa laut terlihat biru?" required />
-            </label>
-            <label>Gaya konten
-              <select value={ideaStyle} onChange={(e) => setIdeaStyle(e.target.value)}>
-                <option value="educational">Edukasi</option><option value="storytelling">Storytelling</option><option value="list">Listicle</option><option value="documentary">Dokumenter</option>
-              </select>
-            </label>            <label>Panjang video
-              <select value={ideaLength} onChange={(e) => setIdeaLength(e.target.value)}>
-                <option value="short">Pendek</option><option value="medium">Menengah</option><option value="long">Panjang</option>
-              </select>
-            </label>
-            <button className="primary" type="submit" disabled={busy || !ideaChannelID || !ideaTopic.trim()}>Simpan ide</button>
-          </form>
-        </article>
-        <article className="panel">
-          <div className="panel-heading"><div><p className="eyebrow">IDEA BACKLOG</p><h2>Ide tersimpan</h2></div><span className="pill queued">{ideas.length} ide</span></div>
-          {ideas.length === 0 ? <div className="empty">Belum ada ide pada workspace ini.</div> :
-            <div className="job-list">{ideas.map((idea) => <div className="job" key={idea.id}>
-              <div className="idea-entry">
-                {editingIdeaID === idea.id ? <>
-                  <input value={editingIdeaTopic} maxLength={200} onChange={(e) => setEditingIdeaTopic(e.target.value)} aria-label="Edit topik ide" />
-                  <button className="refresh" onClick={() => void saveIdeaEdit(idea)} disabled={busy || !editingIdeaTopic.trim()}>Simpan</button>
-                  <button className="refresh" onClick={() => setEditingIdeaID("")} disabled={busy}>Batal</button>
-                </> : <>
-                  <strong>{idea.topic}</strong><small>{idea.style || "Gaya belum diatur"} · {idea.status || "idea"}</small>
-                  <button className="refresh" onClick={() => { setEditingIdeaID(idea.id); setEditingIdeaTopic(idea.topic); }} disabled={busy}>Edit topik</button>
-                </>}
-              </div>
-              <button className="refresh" onClick={() => void generateIdea(idea)} disabled={busy || !status?.orchestrator_enabled || !channels.some((channel) => channel.id === ideaChannelID && channel.status === "active" && channel.engine_workspace_status === "ready")}>Buat video</button>
-            </div>)}</div>}
-          {!status?.orchestrator_enabled && <small className="hint">Master Orchestrator OFF: ide dapat dilihat, tetapi produksi diblokir.</small>}
-        </article>
-      </section>
 
-          <p className="eyebrow">AUTOMATION SCHEDULE</p><h2>Jadwalkan produksi</h2>
-          <p className="muted">Buat produksi berulang untuk channel aktif dengan workspace siap. Interval minimum 2 jam.</p>
-          <form onSubmit={submitSchedule}>
-            <label>Channel
-              <select value={scheduleChannelID} onChange={(e) => setScheduleChannelID(e.target.value)} required>
-                <option value="">Pilih channel</option>
-                {channels.filter((channel) => channel.status === "active" && channel.engine_workspace_status === "ready").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
-              </select>
-            </label>
-            <label>Topik produksi
-              <input value={scheduleTopic} onChange={(e) => setScheduleTopic(e.target.value)} placeholder="Contoh: fakta sains yang jarang diketahui" required />
-            </label>
-            <label>Interval (jam)
-              <input type="number" min="2" max="720" step="1" value={scheduleHours} onChange={(e) => setScheduleHours(e.target.value)} required />
-            </label>
-            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled || !scheduleChannelID || !scheduleTopic.trim() || Number(scheduleHours) < 2 || Number(scheduleHours) > 720}>Simpan jadwal aktif</button>
-            {!status?.orchestrator_enabled && <small className="hint">Master Orchestrator OFF: jadwal tidak akan dieksekusi.</small>}
-          </form>
-        </article>
-        <article className="panel">
-          <div className="panel-heading"><div><p className="eyebrow">SCHEDULE CONTROL</p><h2>Jadwal channel</h2></div><span className="pill queued">{schedules.length} jadwal</span></div>
-          {schedules.length === 0 ? <div className="empty">Belum ada jadwal produksi.</div> :
-            <div className="job-list">{schedules.map((schedule) => <div className="job" key={schedule.id}>
-              <div><strong>{schedule.channel_name}</strong><small>{schedule.input.topic || "Topik belum tersedia"} · setiap {Math.floor(schedule.interval_minutes / 60)} jam</small><small>Berikutnya: {new Date(schedule.next_run_at).toLocaleString("id-ID")}</small>{schedule.last_run_at && <small>Terakhir: {new Date(schedule.last_run_at).toLocaleString("id-ID")}</small>}{schedule.last_error && <small className="bad">{schedule.last_error}</small>}</div>
-              <div><span className={schedule.enabled ? "pill online" : "pill offline"}>{schedule.enabled ? "AKTIF" : "PAUSE"}</span><button className="refresh" onClick={() => void toggleSchedule(schedule)} disabled={busy}>{schedule.enabled ? "Pause" : "Aktifkan"}</button><button className="refresh" onClick={() => void deleteSchedule(schedule)} disabled={busy}>Hapus</button></div>
-            </div>)}</div>}
-          <small className="hint">Jadwal berjalan hanya ketika Master Orchestrator ON, channel aktif, dan workspace engine siap.</small>
-        </article>
-      </section>
-
-      <section className="grid lower">
-        <article className="panel">
-          <p className="eyebrow">CHANNEL REGISTRY</p><h2>Daftarkan channel</h2>
-          <p className="muted">Simpan identitas, niche, workspace terisolasi, dan koneksi YouTube per channel.</p>
-          <form onSubmit={submitChannel}>
-            <label>Nama channel
-              <input value={channelName} onChange={(e) => setChannelName(e.target.value)} placeholder="Contoh: Sains Singkat" required />
-            </label>
-            <label>YouTube Channel ID <span className="hint">(opsional)</span>
-              <input value={channelId} onChange={(e) => setChannelId(e.target.value)} placeholder="UC..." />
-            </label>
-            <label>Niche
-              <input value={channelNiche} onChange={(e) => setChannelNiche(e.target.value)} placeholder="Contoh: edukasi sains" />
-            </label>
-            <button className="primary" type="submit" disabled={busy || !channelName.trim()}>Simpan channel</button>
-          </form>
-        </article>
-        <article className="panel">
-          <div className="panel-heading"><div><p className="eyebrow">CHANNEL PORTFOLIO</p><h2>Channel terdaftar</h2></div><span className="pill queued">{channels.length} channel</span></div>
-          {channels.length === 0 ? <div className="empty">Belum ada channel terdaftar.</div> :
-            <div className="job-list">{channels.map((channel) => <div className="job" key={channel.id}>
-              <div><strong>{channel.name}</strong><small>{channel.niche || "Niche belum diatur"} · {channel.timezone}</small><small>{channel.youtube_channel_id ? "YouTube terhubung · " + channel.youtube_channel_id : "YouTube belum dikoneksikan"}</small><small>Engine workspace: {channel.engine_workspace_status}</small></div>
-              <div><span className="pill queued">{channel.status}</span>{channel.engine_workspace_status !== "ready" && <button className="refresh" onClick={() => void provisionChannel(channel)} disabled={busy}>Siapkan engine</button>}{channel.engine_workspace_status === "ready" && !channel.youtube_channel_id && <button className="refresh" onClick={() => void connectYouTube(channel)} disabled={busy}>Connect YouTube</button>}{channel.status !== "archived" && <button className="refresh" onClick={() => void changeChannelStatus(channel)} disabled={busy}>{channel.status === "active" ? "Pause" : "Aktifkan"}</button>}</div>
-            </div>)}</div>}
-        </article>
-      </section>
-
-      <section className="grid lower">
-        <article className="panel">
-          <p className="eyebrow">CONTENT IDEAS</p><h2>Kelola ide per channel</h2>
-          <p className="muted">Ide disimpan di workspace engine channel. Pembuatan job produksi tetap tunduk pada Master Orchestrator dan approval sebelum publikasi.</p>
-          <label>Channel ide
-            <select value={ideasChannelID} onChange={(e) => { setIdeasChannelID(e.target.value); setChannelIdeas([]); }}>
-              <option value="">Pilih channel dengan workspace siap</option>
-              {channels.filter((channel) => channel.status !== "archived" && channel.engine_workspace_status === "ready").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
-            </select>
-          </label>
-          <button className="refresh" onClick={() => void loadChannelIdeas(ideasChannelID)} disabled={busy || !ideasChannelID}>Muat ide</button>
-          <form onSubmit={createChannelIdea}>
-            <label>Topik ide baru
-              <input value={ideaTopic} onChange={(e) => setIdeaTopic(e.target.value)} maxLength={200} placeholder="Contoh: Mengapa langit Mars berwarna kemerahan?" required />
-            </label>
-            <button className="primary" type="submit" disabled={busy || !ideasChannelID || !ideaTopic.trim()}>Simpan ide</button>
-          </form>
-        </article>
-        <article className="panel">
-          <div className="panel-heading"><div><p className="eyebrow">IDE BACKLOG</p><h2>Daftar ide</h2></div><span className="pill queued">{channelIdeas.length} ide</span></div>
-          <label>Panjang produksi
-            <select value={ideaLength} onChange={(e) => setIdeaLength(e.target.value)}>
-              <option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option>
-            </select>
-          </label>
-          {channelIdeas.length === 0 ? <div className="empty">Pilih channel lalu muat ide, atau simpan ide baru.</div> :
-            <div className="job-list">{channelIdeas.map((idea) => <div className="job" key={idea.id}>
-              <div><strong>{String(idea.title ?? idea.topic ?? "Ide tanpa judul")}</strong><small>{String(idea.status ?? "status belum tersedia")}</small><input aria-label={"Topik ide " + idea.id} value={ideaEdits[idea.id] ?? String(idea.topic ?? idea.title ?? "")} onChange={(e) => setIdeaEdits((current) => ({ ...current, [idea.id]: e.target.value }))} /></div>
-              <div><button className="refresh" onClick={() => void updateChannelIdea(idea)} disabled={busy || !(ideaEdits[idea.id] ?? "").trim()}>Simpan</button><button className="primary" onClick={() => void generateFromIdea(idea)} disabled={busy || !status?.orchestrator_enabled}>Buat job</button></div>
-            </div>)}</div>}
-          {!status?.orchestrator_enabled && <small className="hint">Master OFF: pembuatan job dari ide diblokir.</small>}
-        </article>
-      </section>
 
       </>}
       {notice && <div className="notice" role="status">{notice}</div>}
