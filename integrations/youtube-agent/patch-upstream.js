@@ -34,6 +34,25 @@ replaceExactlyOnce(
 
 replaceExactlyOnce(
   'index.js',
+  `      const job = await this.startGenerationJob({ topic: idea.topic, style: idea.style, length: req.body?.length || 'medium', source: 'idea' });`,
+  `      const channelStrategy = await this.db.getChannelStrategy() || {};
+      const job = await this.startGenerationJob({
+        topic: idea.topic,
+        style: idea.style || channelStrategy.defaultFormat,
+        length: req.body?.length || channelStrategy.defaultLength || 'medium',
+        source: 'idea',
+        strategyContext: {
+          objective: channelStrategy.objective,
+          audience: channelStrategy.audience,
+          valueProposition: channelStrategy.valueProposition,
+          constraints: channelStrategy.constraints,
+          pillar: channelStrategy.contentPillars?.[0] || null
+        }
+      });`
+);
+
+replaceExactlyOnce(
+  'index.js',
   `    this.app.post('/api/automation/:action', protect, async (req, res) => {
       if (!this.scheduler) return res.status(409).json({ error: 'Finish setup before controlling automation' });
       const { action } = req.params;
@@ -132,10 +151,12 @@ replaceExactlyOnce(
     if (action === 'resume' && (ctx.setupRequired || !ctx.scheduler)) {`
 );
 
+const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
 const workspaceManager = fs.readFileSync(path.join(root, 'utils/channel-workspace-manager.js'), 'utf8');
-if (!scheduler.includes('this.isEnabled = false;') ||
+if (!upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') ||
+    !scheduler.includes('this.isEnabled = false;') ||
     !scheduler.includes('Internal scheduler resume is disabled') ||
     !workspaceRoutes.includes('Internal scheduler is disabled; use the platform Master Orchestrator') ||
     !workspaceRoutes.includes('router.put(\'/:workspaceId/tokens\'') ||
@@ -143,4 +164,4 @@ if (!scheduler.includes('this.isEnabled = false;') ||
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
-console.log('Applied and verified global and per-workspace platform-only scheduler controls.');
+console.log('Applied and verified platform-only scheduler controls and channel strategy context for idea generation.');
