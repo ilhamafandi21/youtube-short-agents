@@ -115,6 +115,47 @@ func (c *engineClient) getStatus(ctx context.Context, jobID, workspaceID string)
 	return status, nil
 }
 
+func (c *engineClient) getContent(ctx context.Context, productionID, workspaceID string) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodGet, "/api/content/"+url.PathEscape(productionID), workspaceID, nil)
+}
+
+func (c *engineClient) approveContent(ctx context.Context, productionID, workspaceID, notes string) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodPost, "/api/content/"+url.PathEscape(productionID)+"/approve", workspaceID, map[string]string{"notes": notes})
+}
+
+func (c *engineClient) publishContent(ctx context.Context, productionID, workspaceID string) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodPost, "/publish/"+url.PathEscape(productionID), workspaceID, map[string]string{})
+}
+
+func (c *engineClient) workspaceJSON(ctx context.Context, method, path, workspaceID string, body any) (json.RawMessage, error) {
+	if !c.enabled() {
+		return nil, errors.New("YouTube agent belum dikonfigurasi")
+	}
+	var reader io.Reader
+	if body != nil {
+		payload, err := json.Marshal(body)
+		if err != nil { return nil, err }
+		reader = bytes.NewReader(payload)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reader)
+	if err != nil { return nil, err }
+	req.Header.Set("x-api-key", c.apiKey)
+	req.Header.Set("x-workspace-id", normalizeWorkspaceID(workspaceID))
+	if body != nil { req.Header.Set("Content-Type", "application/json") }
+	resp, err := c.client.Do(req)
+	if err != nil { return nil, err }
+	defer resp.Body.Close()
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil { return nil, err }
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("engine %s %s HTTP %d: %s", method, path, resp.StatusCode, strings.TrimSpace(string(payload)))
+	}
+	if !json.Valid(payload) {
+		return nil, errors.New("engine returned invalid JSON")
+	}
+	return json.RawMessage(payload), nil
+}
+
 func (c *engineClient) downloadVideo(ctx context.Context, productionID, workspaceID string, destination io.Writer) (int64, string, error) {
 	if !c.enabled() { return 0, "", errors.New("YouTube agent belum dikonfigurasi") }
 	if strings.TrimSpace(productionID) == "" { return 0, "", errors.New("production ID kosong") }
