@@ -161,3 +161,45 @@ func TestEngineClientCreateWorkspace(t *testing.T) {
 	if err != nil { t.Fatalf("createWorkspace() error = %v", err) }
 	if id != "science-channel" { t.Fatalf("workspace ID = %q", id) }
 }
+
+func TestEngineClientStoresWorkspaceOAuthData(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != http.MethodPut || r.Header.Get("x-api-key") != "test-secret" ||
+			r.Header.Get("x-workspace-id") != "channel-science" {
+			t.Fatalf("unexpected workspace request: %s %s", r.Method, r.URL.Path)
+		}
+		switch r.URL.Path {
+		case "/api/workspaces/channel-science/credentials":
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
+			youtube := body["youtube"].(map[string]any)
+			if youtube["client_id"] != "client-id" || youtube["client_secret"] != "client-secret" {
+				t.Fatalf("YouTube client credentials missing: %#v", youtube)
+			}
+		case "/api/workspaces/channel-science/tokens":
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
+			youtube := body["youtube"].(map[string]any)
+			if youtube["refresh_token"] != "refresh-secret" {
+				t.Fatalf("refresh token missing: %#v", youtube)
+			}
+		default:
+			t.Fatalf("unexpected path %s", r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{"success":true,"result":{"youtubeAuthenticated":true}}`))
+	}))
+	defer server.Close()
+	client := newEngineClient(server.URL, "test-secret")
+	ctx := context.Background()
+	if err := client.configureWorkspaceYouTube(ctx, "channel-science", "client-id", "client-secret", "http://localhost/callback"); err != nil {
+		t.Fatalf("configureWorkspaceYouTube() error = %v", err)
+	}
+	if err := client.saveWorkspaceYouTubeTokens(ctx, "channel-science", map[string]any{
+		"access_token":"access-secret", "refresh_token":"refresh-secret", "scope":"youtube.upload",
+	}); err != nil {
+		t.Fatalf("saveWorkspaceYouTubeTokens() error = %v", err)
+	}
+	if calls != 2 { t.Fatalf("workspace OAuth calls = %d, want 2", calls) }
+}
