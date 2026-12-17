@@ -296,6 +296,7 @@ const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
 const workspaceManager = fs.readFileSync(path.join(root, 'utils/channel-workspace-manager.js'), 'utf8');
+const publishingScheduling = fs.readFileSync(path.join(root, 'agents/publishing-scheduling-agent.js'), 'utf8');
 const videoGenerator = fs.readFileSync(path.join(root, 'utils/ai-video-generator.js'), 'utf8');
 const productionManager = fs.readFileSync(path.join(root, 'agents/production-management-agent.js'), 'utf8');
 if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('width: 1080, height: 1920') || !productionManager.includes("resolution: '1080x1920'") || !upstreamIndex.includes('sanitizeResearchSources') || !upstreamIndex.includes('evaluateScriptEvidence') || !upstreamIndex.includes('factCheckRequired') || !upstreamIndex.includes('validatedSourceCatalog') || !upstreamIndex.includes('researchAndPlanChannel') || !upstreamIndex.includes("'research', 5") || !upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') || !upstreamIndex.includes("short: '1-3 minutes'") ||
@@ -305,7 +306,9 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceRoutes.includes('router.put(\'/:workspaceId/tokens\'') ||
     !workspaceRoutes.includes('youtubeAuthenticated') ||
     !workspaceRoutes.includes('router.put(\'/:workspaceId/automation-policy\'') ||
+    !workspaceRoutes.includes('default_privacy_status') ||
+    !publishingScheduling.includes("getSetting('default_privacy_status')") ||
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
-console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation.');
+console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, and per-channel YouTube privacy settings.');
