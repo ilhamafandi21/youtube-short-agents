@@ -297,11 +297,23 @@ func TestEngineClientRefreshesWorkspaceVideoLearning(t *testing.T) {
 		var body map[string]string
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
 		if body["measurementWindow"] != "7d" { t.Fatalf("measurement window = %q, want 7d", body["measurementWindow"]) }
-		_, _ = w.Write([]byte(`{"success":true,"result":{"measured":true}}`))
+		_, _ = w.Write([]byte(`{"success":true,"result":{"measured":true},"learning":{"confidence":"high"},"analytics":{"simulated":false}}`))
 	}))
 	defer server.Close()
 	client := newEngineClient(server.URL, "test-secret")
 	if err := client.refreshWorkspaceVideoLearning(context.Background(), "channel-science", "video-learning-123"); err != nil {
 		t.Fatalf("refreshWorkspaceVideoLearning() error = %v", err)
+	}
+}
+
+
+func TestEngineClientRejectsSimulatedWorkspaceLearning(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"success":true,"learning":{"confidence":"unverified"},"analytics":{"simulated":true}}`))
+	}))
+	defer server.Close()
+	client := newEngineClient(server.URL, "test-secret")
+	if err := client.refreshWorkspaceVideoLearning(context.Background(), "channel-science", "video-simulated"); err == nil {
+		t.Fatal("refreshWorkspaceVideoLearning() accepted simulated analytics")
 	}
 }
