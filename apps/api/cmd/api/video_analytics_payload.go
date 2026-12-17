@@ -10,9 +10,9 @@ import (
 
 const maxVideoAnalyticsPayloadBytes = 4 << 20
 
-// validateVideoAnalyticsPayload checks the stable envelope used by the pinned
-// engine without inventing or coercing provider metrics. The original JSON is
-// returned unchanged so callers retain fields introduced by future versions.
+// validateVideoAnalyticsPayload checks the stable envelope and collection item
+// shapes observed from the pinned engine. It deliberately does not coerce
+// provider metrics or require optional fields that may vary by API permission.
 func validateVideoAnalyticsPayload(payload []byte) ([]byte, error) {
 	if len(payload) == 0 || len(payload) > maxVideoAnalyticsPayloadBytes {
 		return nil, fmt.Errorf("video analytics payload size must be between 1 byte and %d bytes", maxVideoAnalyticsPayloadBytes)
@@ -55,11 +55,28 @@ func validateVideoAnalyticsPayload(payload []byte) ([]byte, error) {
 		}
 	}
 
-	for _, field := range []string{"topPerformers", "insights"} {
-		if raw, ok := result[field]; ok && !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
-			var items []json.RawMessage
-			if err := json.Unmarshal(raw, &items); err != nil {
-				return nil, fmt.Errorf("%s must be an array when present", field)
+	if raw, ok := result["topPerformers"]; ok && !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		var items []json.RawMessage
+		if err := json.Unmarshal(raw, &items); err != nil {
+			return nil, errors.New("topPerformers must be an array when present")
+		}
+		for index, item := range items {
+			var video map[string]json.RawMessage
+			if err := json.Unmarshal(item, &video); err != nil || video == nil {
+				return nil, fmt.Errorf("topPerformers[%d] must be an object", index)
+			}
+		}
+	}
+
+	if raw, ok := result["insights"]; ok && !bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		var items []json.RawMessage
+		if err := json.Unmarshal(raw, &items); err != nil {
+			return nil, errors.New("insights must be an array when present")
+		}
+		for index, item := range items {
+			var insight string
+			if err := json.Unmarshal(item, &insight); err != nil {
+				return nil, fmt.Errorf("insights[%d] must be a string", index)
 			}
 		}
 	}
