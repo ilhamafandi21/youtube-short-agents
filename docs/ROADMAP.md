@@ -91,10 +91,13 @@
 - [x] Schedule tanpa topik manual ketika auto_research aktif; engine menjalankan research/plan dan memilih topik dari hasil riset.
 - [x] Analytics collector background dengan interval default 6 jam, menghormati Master ON dan channel automation policy, menyimpan snapshot channel/video.
 - [x] Adaptive cadence berdasarkan dua reporting window setara, minimal tiga video yang sama, median performance score, perubahan interval +/-30 menit, batas 120–43200 menit, dan audit trail idempotent.
-- [ ] Analytics feedback yang mengubah strategi konten/topik secara otomatis berdasarkan bukti, kapasitas dan quota.
+- [x] Analytics collector memicu learning refresh per video dengan retry/backoff dan idempotency per reporting window.
+- [x] Strategy agent auto-approve hanya learning high-confidence untuk format/length/hook/title (minimal 4 video per grup) dan menerapkannya pada future content plans saat auto_generate aktif.
+- [ ] Perluas feedback ke topic/pillar selection dan audience-demand signals setelah inventory video lengkap; quota-aware adaptive scheduling masih perlu integrasi kuota API.
 - [x] Automated media-rights verifier: provenance stock Pexels/Pixabay (HTTPS, ID, creator, license) dan AI-generated (provider/model + consent channel); simulasi/tanpa provenance diblokir.
 - [x] CI run #50071185433 sukses seluruh job: Go tests/vet, dashboard build, Python compile, engine patch, Docker build, engine health, dan scheduler safety check.
-- [ ] Retry/backoff, idempotency end-to-end, quota enforcement, audit log, dan alerting.
+- [x] Retry/backoff dan idempotency per video/reporting window pada analytics learning refresh.
+- [ ] Retry/backoff end-to-end untuk dispatch/publishing, quota enforcement API, audit log operasional, dan alerting.
 
 ## Tahap 4 — Pipeline konten orisinal
 - [x] Backlog ide per channel melalui workspace engine dan dashboard platform.
