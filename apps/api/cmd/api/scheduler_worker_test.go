@@ -1,0 +1,108 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
+	databaseURL := os.Getenv("TEST_DATABASE_URL")
+	if databaseURL == "" {
+		t.Skip("TEST_DATABASE_URL is not set; skipping PostgreSQL integration test")
+	}
+	ctx := context.Background()
+	db, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		t.Fatalf("connect test database: %v", err)
+	}
+	defer db.Close()
+	if err := migrate(ctx, db); err != nil {
+		t.Fatalf("migrate test database: %v", err)
+	}
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE schedules, oauth_states, channels, jobs"); err != nil {
+		t.Fatalf("clear scheduler fixtures: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE schedules, oauth_states, channels, jobs")
+	})
+
+	var channelID, scheduleID string
+	if err := db.QueryRow(ctx, `INSERT INTO channels
+		(name, status, engine_workspace_id, engine_workspace_status)
+		VALUES ('Scheduler Test Channel','active','scheduler-workspace','ready')
+		RETURNING id::text`).Scan(&channelID); err != nil {
+		t.Fatalf("create scheduler channel: %v", err)
+	}
+	if err := db.QueryRow(ctx, `INSERT INTO schedules
+		(channel_id, interval_minutes, enabled, input, next_run_at)
+		VALUES ($1,120,true,'{"topic":"scheduled test topic"}'::jsonb,NOW()-INTERVAL '1 minute')
+		RETURNING id::text`, channelID).Scan(&scheduleID); err != nil {
+		t.Fatalf("create due schedule: %v", err)
+	}
+
+	var generateCalls int
+	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/generate" {
+			http.NotFound(w, r)
+			return
+		}
+		if got := r.Header.Get("x-workspace-id"); got != "scheduler-workspace" {
+			t.Errorf("workspace header = %q, want scheduler-workspace", got)
+		}
+		generateCalls++
+		_, _ = w.Write([]byte(`{"success":true,"result":{"jobId":"scheduled-engine-job"}}`))
+	}))
+	defer engineServer.Close()
+	s := &server{db: db, engine: newEngineClient(engineServer.URL, "test-secret")}
+
+	setMaster := func(enabled bool) {
+		t.Helper()
+		payload, _ := json.Marshal(map[string]bool{"enabled": enabled})
+		if _, err := db.Exec(ctx, "UPDATE app_settings SET value=$1::jsonb WHERE key='orchestrator'", string(payload)); err != nil {
+			t.Fatalf("set Master Orchestrator=%v: %v", enabled, err)
+		}
+	}
+	setMaster(false)
+	if err := s.dispatchDueSchedules(ctx); err != nil {
+		t.Fatalf("dispatch while Master OFF: %v", err)
+	}
+	if generateCalls != 0 {
+		t.Fatalf("engine received %d requests while Master OFF", generateCalls)
+	}
+	var jobCount int
+	if err := db.QueryRow(ctx, "SELECT COUNT(*) FROM jobs").Scan(&jobCount); err != nil {
+		t.Fatal(err)
+	}
+	if jobCount != 0 {
+		t.Fatalf("scheduler created %d jobs while Master OFF", jobCount)
+	}
+
+	setMaster(true)
+	if err := s.dispatchDueSchedules(ctx); err != nil {
+		t.Fatalf("dispatch while Master ON: %v", err)
+	}
+	if generateCalls != 1 {
+		t.Fatalf("engine received %d requests, want exactly one", generateCalls)
+	}
+	var status, engineJobID string
+	if err := db.QueryRow(ctx, "SELECT status, input->>'engine_job_id' FROM jobs ORDER BY created_at DESC LIMIT 1").Scan(&status, &engineJobID); err != nil {
+		t.Fatalf("read dispatched job: %v", err)
+	}
+	if status != "dispatched" || engineJobID != "scheduled-engine-job" {
+		t.Fatalf("unexpected scheduled job status=%q engine_job_id=%q", status, engineJobID)
+	}
+	var nextRunIsFuture bool
+	var lastJobID string
+	if err := db.QueryRow(ctx, "SELECT next_run_at > NOW(), last_job_id::text FROM schedules WHERE id=$1", scheduleID).Scan(&nextRunIsFuture, &lastJobID); err != nil {
+		t.Fatalf("read schedule after dispatch: %v", err)
+	}
+	if !nextRunIsFuture || lastJobID == "" {
+		t.Fatalf("schedule was not advanced after dispatch: next_run_future=%v last_job_id=%q", nextRunIsFuture, lastJobID)
+	}
+}
