@@ -82,6 +82,7 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Metadata dasar: nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status draft/active/paused/archived.
 - [x] PostgreSQL migration dan integration test CRUD di CI.
 - [x] Dashboard channel management: registrasi, daftar, aktivasi, dan pause.
+- [x] Dashboard schedule per channel: buat, pause/aktifkan, hapus, dan pantau waktu eksekusi berikutnya.
 - [x] Provisioning workspace engine terisolasi per channel; credential store terpisah, approval diwajibkan, scheduler internal tetap pause.
 - [x] Job produksi memilih channel aktif dan semua operasi submit/status/resume/cancel/unduh diarahkan ke workspace channel tersebut.
 - [x] Endpoint provisioning ulang untuk channel yang dibuat sebelum engine tersedia.
@@ -89,6 +90,15 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Scope minimal `youtube.upload` dan `youtube.readonly`; verifikasi channel melalui YouTube Data API.
 - [x] Client secret dan refresh token disimpan pada credential/token store workspace terisolasi, bukan di database platform.
 - [ ] Uji live OAuth dengan Google Cloud Client ID milik operator.
+
+## Scheduler platform — tahap awal
+
+- [x] Tabel jadwal persisten per channel.
+- [x] Worker Go membaca jadwal jatuh tempo dengan PostgreSQL row locking.
+- [x] Master Orchestrator OFF mencegah dispatch jadwal.
+- [x] Interval produksi minimum 2 jam, dapat dikonfigurasi per jadwal.
+- [x] Dashboard untuk membuat, pause/aktifkan, dan menghapus jadwal.
+- [ ] Redis-backed durable queue, retry, idempotency, dead-letter, dan observability.
 
 ## Keamanan API — fondasi autentikasi
 
