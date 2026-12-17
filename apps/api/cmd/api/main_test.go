@@ -33,19 +33,15 @@ func TestMasterOrchestratorDispatchAndResumeGate(t *testing.T) {
 	if err := migrate(ctx, db); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
-	if _, err := db.Exec(ctx, "TRUNCATE TABLE jobs"); err != nil {
-		t.Fatalf("clear jobs: %v", err)
-	}
-	if _, err := db.Exec(ctx, "TRUNCATE TABLE schedules, oauth_states, channels"); err != nil {
-		t.Fatalf("clear channels: %v", err)
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE schedules, oauth_states, channels, jobs"); err != nil {
+		t.Fatalf("clear integration fixtures: %v", err)
 	}
 	var channelID string
 	if err := db.QueryRow(ctx, "INSERT INTO channels (name, status, engine_workspace_id, engine_workspace_status) VALUES ($1,$2,$3,$4) RETURNING id::text", "Test Channel", "active", "test-workspace", "ready").Scan(&channelID); err != nil {
 		t.Fatalf("create test channel: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE jobs")
-		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE schedules, oauth_states, channels")
+		_, _ = db.Exec(context.Background(), "TRUNCATE TABLE schedules, oauth_states, channels, jobs")
 	})
 
 	var generateCalls, resumeCalls, cancelCalls int
