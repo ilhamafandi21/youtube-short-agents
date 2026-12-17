@@ -387,10 +387,10 @@ func stringValue(values map[string]any, key string) string {
 	return strings.TrimSpace(value)
 }
 
-func (c *engineClient) updateWorkspaceAutomationPolicy(ctx context.Context, workspaceID string, approvalRequired bool) error {
+func (c *engineClient) updateWorkspaceAutomationPolicy(ctx context.Context, workspaceID string, approvalRequired bool, privacyStatus string) error {
 	result, err := c.workspaceJSON(ctx, http.MethodPut,
 		"/api/workspaces/"+url.PathEscape(workspaceID)+"/automation-policy",
-		workspaceID, map[string]bool{"approvalRequired": approvalRequired})
+		workspaceID, map[string]any{"approvalRequired": approvalRequired, "privacyStatus": privacyStatus})
 	if err != nil { return err }
 	return checkEngineSuccess(result)
 }
