@@ -19,6 +19,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Analytics collector berjalan otomatis tiap 6 jam (dapat dikonfigurasi), hanya untuk channel aktif dengan policy enabled dan Master ON; snapshot channel dan video disimpan ke PostgreSQL.
 - [x] Dashboard mendukung jadwal auto-topic dengan mengosongkan field topik.
 - [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
+- [x] Endpoint policy menyinkronkan `approval_required` ke workspace engine yang sudah ada, sehingga channel lama tidak harus dibuat ulang untuk memakai autonomous approval.
 - [x] CI dashboard build sukses; Go integration test sempat menemukan satu fixture cleanup yang belum ikut mengosongkan tabel policy dan sudah diperbaiki. CI terbaru sedang berjalan.
 - [x] Integration test untuk default policy, validasi privacy, dan penyimpanan policy ditambahkan; CI untuk commit ini belum dijalankan.
 - [x] Worker autonomous publishing dipanggil setelah job selesai dan artefak tersinkron; hanya mempublikasikan bundle yang sudah `review_status=approved`, lolos evidence gate, channel aktif/terhubung, Master ON, dan daily cap belum tercapai.
@@ -26,7 +27,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Konten yang belum approved atau memiliki klaim yang butuh fact-check masuk `blocked_review`, bukan dipaksa publish.
 - [ ] Retry/recovery aman untuk kegagalan sebelum side effect, audit trail terstruktur, dan rekonsiliasi otomatis masih belum selesai.
 - [ ] Autonomous cadence yang mengatur jumlah produksi berdasarkan kapasitas channel, quota, dan hasil analytics belum selesai.
-- [ ] CI untuk worker autonomous publishing terbaru sedang berjalan; jangan anggap upload end-to-end terverifikasi sebelum CI dan live OAuth test selesai.
+- [ ] CI terbaru untuk sinkronisasi policy workspace sedang berjalan; jangan anggap upload end-to-end terverifikasi sebelum seluruh CI dan live OAuth test selesai.
 - [ ] Analytics feedback loop yang benar-benar mengubah strategi/cadence berdasarkan hasil aktual, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
