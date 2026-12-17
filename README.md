@@ -87,9 +87,10 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] Job produksi memilih channel aktif dan semua operasi submit/status/resume/cancel/unduh diarahkan ke workspace channel tersebut.
 - [x] Endpoint provisioning ulang untuk channel yang dibuat sebelum engine tersedia.
 - [x] Google OAuth authorization-code flow per channel dengan state sekali pakai dan masa berlaku 10 menit.
-- [x] Scope minimal `youtube.upload` dan `youtube.readonly`; verifikasi channel melalui YouTube Data API.
+- [x] Scope `youtube.upload`, `youtube.readonly`, dan `yt-analytics.readonly`; verifikasi channel melalui YouTube Data API.
+- [x] Endpoint analytics per channel melalui workspace engine terisolasi dan tombol load/refresh di dashboard.
 - [x] Client secret dan refresh token disimpan pada credential/token store workspace terisolasi, bukan di database platform.
-- [ ] Uji live OAuth dengan Google Cloud Client ID milik operator.
+- [ ] Uji live OAuth dan pembacaan analytics dengan Google Cloud Client ID milik operator.
 - [x] API ide per channel: daftar, simpan, dan perbarui ide pada workspace engine masing-masing.
 - [x] Generate job produksi dari ide melalui Go Control Plane; Master OFF memblokir generate.
 - [x] Dashboard backlog ide per channel dengan edit topik dan pemilihan panjang produksi.
@@ -121,7 +122,7 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 5. Pastikan engine POC aktif dan channel sudah memiliki status engine workspace `ready`. Setiap workspace baru otomatis diberi konfigurasi provider Ollama lokal (`LOCAL_AI_BASE_URL` dan `LOCAL_AI_MODEL`) karena workspace terisolasi tidak memakai fallback credential environment global. Jika TTS lokal tersedia, isi `KOKORO_TTS_URL` atau `LOCAL_TTS_URL` beserta `LOCAL_TTS_VOICE`/`LOCAL_TTS_MODEL`; pengaturan ini juga disalin ke credential workspace. Jangan gunakan `localhost` untuk TTS yang berjalan di container lain—gunakan nama service Docker atau alamat host yang dapat dijangkau container. Tanpa endpoint TTS, renderer dapat menghasilkan MP4 tanpa narasi suara.
 6. Buka dashboard, pilih **Connect YouTube** pada channel yang ingin dihubungkan, lalu selesaikan consent Google.
 
-Jika akun Google mengelola beberapa channel YouTube, isi YouTube Channel ID target pada registrasi channel sebelum menekan Connect YouTube agar akun yang benar dapat dipilih. OAuth hanya meminta scope upload dan read-only. State callback bersifat sekali pakai dan kedaluwarsa dalam 10 menit. Access/refresh token dikirim langsung ke endpoint internal engine dan disimpan pada token store workspace channel dengan permission file owner-only; token tidak disimpan dalam tabel platform. Untuk VPS, ubah redirect URI ke alamat HTTPS publik yang persis didaftarkan pada Google Cloud.
+Jika akun Google mengelola beberapa channel YouTube, isi YouTube Channel ID target pada registrasi channel sebelum menekan Connect YouTube agar akun yang benar dapat dipilih. OAuth meminta scope upload, read-only channel, dan read-only YouTube Analytics. State callback bersifat sekali pakai dan kedaluwarsa dalam 10 menit. Access/refresh token dikirim langsung ke endpoint internal engine dan disimpan pada token store workspace channel dengan permission file owner-only; token tidak disimpan dalam tabel platform. Untuk VPS, ubah redirect URI ke alamat HTTPS publik yang persis didaftarkan pada Google Cloud.
 
 ## Yang tersedia pada Tahap 1
 
