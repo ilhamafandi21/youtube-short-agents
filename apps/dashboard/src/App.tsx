@@ -294,7 +294,7 @@ export default function App() {
         method: "PUT",
         body: JSON.stringify({
           ...strategyForm,
-          contentPillars: strategyForm.contentPillars.split("\\n").map((item) => item.trim()).filter(Boolean),
+          contentPillars: strategyForm.contentPillars.split("\n").map((item) => item.trim()).filter(Boolean),
           cadencePerWeek: Number(strategyForm.cadencePerWeek),
           videosPerRun: Number(strategyForm.videosPerRun),
           targetWindowDays: Number(strategyForm.targetWindowDays),
@@ -754,7 +754,7 @@ export default function App() {
               <input value={strategyForm.audience} onChange={(e) => setStrategyForm({ ...strategyForm, audience: e.target.value })} maxLength={500} required />
             </label>
             <label>Content pillars (satu per baris)
-              <textarea rows={3} value={strategyForm.contentPillars} onChange={(e) => setStrategyForm({ ...strategyForm, contentPillars: e.target.value })} placeholder={"Edukasi sains\\nFakta unik\\nEksperimen"} required />
+              <textarea rows={3} value={strategyForm.contentPillars} onChange={(e) => setStrategyForm({ ...strategyForm, contentPillars: e.target.value })} placeholder={"Edukasi sains\nFakta unik\nEksperimen"} required />
             </label>
             <label>Format default
               <select value={strategyForm.defaultFormat} onChange={(e) => setStrategyForm({ ...strategyForm, defaultFormat: e.target.value })}><option value="explainer">Explainer</option><option value="tutorial">Tutorial</option><option value="list">List</option><option value="review">Review</option><option value="story">Story</option></select>
