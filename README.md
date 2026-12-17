@@ -78,6 +78,14 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 - [x] API registry channel: daftar, buat, dan perbarui channel.
 - [x] Integration test CRUD PostgreSQL lulus di CI.
 - [x] Dashboard channel management lulus build di CI.
+
+## Keamanan API — fondasi autentikasi
+
+- [x] Bearer token wajib untuk seluruh endpoint API selain health check.
+- [x] API menolak semua akses API jika token server belum dikonfigurasi.
+- [x] Dashboard menyediakan sesi token dan tombol keluar.
+- [x] Unit test middleware autentikasi.
+- [ ] Role/permission scope, audit log, rate limiting, dan TLS untuk deployment publik.
 - [x] Metadata dasar: nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status draft/active/paused/archived.
 - [x] PostgreSQL migration dan integration test CRUD di CI.
 - [x] Dashboard channel management: registrasi, daftar, aktivasi, dan pause.
