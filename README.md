@@ -17,6 +17,8 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Daily upload cap diperiksa sebelum dispatch job yang akan auto-publish.
 - [x] Jadwal dapat dibuat tanpa topik manual ketika auto_research channel aktif; engine menjalankan research/plan dan memilih topik hasil riset.
 - [x] Analytics collector berjalan otomatis tiap 6 jam (dapat dikonfigurasi), hanya untuk channel aktif dengan policy enabled dan Master ON; snapshot channel dan video disimpan ke PostgreSQL.
+- [x] Engine menemukan hingga 5 upload terbaru dari uploads playlist setiap 6 jam dan menganalisis video baru maksimal sekali per 24 jam; collector memakai fallback learning refresh dengan backoff untuk laporan lama tanpa learning snapshot.
+- [x] Strategy agent memakai learning high-confidence secara otomatis untuk format/length/hook/title pada future plans jika kedua grup pembanding memiliki minimal 4 video; auto_generate aktif menjadi izin autonomous learning.
 - [x] Dashboard mendukung jadwal auto-topic dengan mengosongkan field topik.
 - [x] Privacy upload per channel mendukung `private`, `unlisted`, dan `public`; setting diteruskan ke workspace engine dan dipakai saat schedule/upload dibuat.
 - [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
