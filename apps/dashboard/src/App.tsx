@@ -804,6 +804,11 @@ export default function App() {
           <div className="panel-heading"><div><p className="eyebrow">ANALYTICS SNAPSHOT</p><h2>Data channel</h2></div></div>
           {!analyticsData ? <div className="empty">Pilih channel lalu muat analytics.</div> :
             <pre className="review-json">{JSON.stringify(analyticsData, null, 2)}</pre>}
+          <div className="panel-heading"><div><p className="eyebrow">SNAPSHOT HISTORY</p><h2>Riwayat 30 pengambilan</h2></div><span className="pill queued">{analyticsHistory.length} snapshot</span></div>
+          {analyticsHistory.length === 0 ? <div className="empty">Belum ada snapshot tersimpan.</div> :
+            <div className="job-list">{analyticsHistory.map((snapshot) => <div className="job" key={snapshot.id}>
+              <div><strong>{new Date(snapshot.captured_at).toLocaleString()}</strong><small>Views: {snapshot.channel_views ?? "—"} · Subscribers: {snapshot.subscribers_hidden ? "hidden" : snapshot.subscribers ?? "—"} · Videos: {snapshot.video_count ?? "—"}</small><small>Recent 28d: {snapshot.recent_available ? (snapshot.recent_views ?? 0) + " views · " + (snapshot.watch_hours ?? 0) + " watch hours · net " + (snapshot.net_subscribers ?? 0) + " subscribers" : snapshot.recent_reason || "Analytics API unavailable"}</small></div>
+            </div>)}</div>}
           <small className="hint">Data bergantung pada izin YouTube Analytics API dan ketersediaan data pada channel.</small>
         </article>
       </section>
