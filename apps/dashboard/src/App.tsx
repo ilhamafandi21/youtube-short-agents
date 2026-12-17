@@ -653,7 +653,7 @@ export default function App() {
           <p className="muted">Ide tersimpan di workspace channel masing-masing. Produksi dari ide tetap melewati gerbang Master Orchestrator.</p>
           <form onSubmit={submitIdea}>
             <label>Channel
-              <select value={ideaChannelID} onChange={(e) => setIdeaChannelID(e.target.value)} required>
+              <select value={ideaChannelID} onChange={(e) => { setIdeaChannelID(e.target.value); setStrategyLoaded(false); }} required>
                 <option value="">Pilih workspace channel</option>
                 {channels.filter((channel) => channel.engine_workspace_status === "ready" && channel.status !== "archived").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
               </select>
@@ -719,7 +719,7 @@ export default function App() {
             </label>
             <div className="grid"><label>Videos per week<input type="number" min="1" max="7" value={strategyForm.cadencePerWeek} onChange={(e) => setStrategyForm({ ...strategyForm, cadencePerWeek: e.target.value })} /></label><label>Videos per run<input type="number" min="1" max="5" value={strategyForm.videosPerRun} onChange={(e) => setStrategyForm({ ...strategyForm, videosPerRun: e.target.value })} /></label></div>
             <label>Target window (days)<input type="number" min="7" max="365" value={strategyForm.targetWindowDays} onChange={(e) => setStrategyForm({ ...strategyForm, targetWindowDays: e.target.value })} /></label>
-            <button className="primary" type="submit" disabled={busy || !ideaChannelID || !strategyForm.objective.trim() || !strategyForm.audience.trim()}>Simpan strategi sebagai draft</button>
+            <button className="primary" type="submit" disabled={busy || !ideaChannelID || !strategyLoaded || !strategyForm.objective.trim() || !strategyForm.audience.trim()}>Simpan strategi sebagai draft</button>
           </form>
           {strategyLoaded && <small className="hint">Strategi termuat untuk channel yang sedang dipilih pada Bank Ide.</small>}
         </article>
