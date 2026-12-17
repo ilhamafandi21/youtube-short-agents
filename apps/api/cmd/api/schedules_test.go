@@ -74,7 +74,7 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 	if err := json.Unmarshal(created.Body.Bytes(), &schedule); err != nil {
 		t.Fatalf("decode created schedule: %v", err)
 	}
-	if schedule.ID == "" || schedule.IntervalMinutes != 120 || !schedule.Enabled || schedule.ChannelID != channelID {
+	if schedule.ID == "" || schedule.IntervalMinutes != 120 || !schedule.Enabled || schedule.ChannelID != channelID || schedule.Input["length"] != "short" {
 		t.Fatalf("unexpected created schedule: %#v", schedule)
 	}
 
@@ -98,7 +98,7 @@ func TestScheduleCRUDAndValidation(t *testing.T) {
 	if err := json.Unmarshal(updated.Body.Bytes(), &schedule); err != nil {
 		t.Fatalf("decode updated schedule: %v", err)
 	}
-	if schedule.IntervalMinutes != 240 || schedule.Enabled || schedule.Input["topic"] != "updated topic" {
+	if schedule.IntervalMinutes != 240 || schedule.Enabled || schedule.Input["topic"] != "updated topic" || schedule.Input["length"] != "short" {
 		t.Fatalf("unexpected updated schedule: %#v", schedule)
 	}
 
