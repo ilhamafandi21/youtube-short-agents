@@ -31,7 +31,7 @@
 - [x] Polling background status engine melalui worker Go.
 - [x] Sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
 - [x] Endpoint resume/cancel melalui Go adapter; resume tunduk pada Master Orchestrator ON.
-- [ ] Buktikan Master OFF memblokir seluruh dispatch.
+- [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap diizinkan sebagai emergency stop.
 - [ ] Buktikan scheduler internal tidak bisa diaktifkan dari alur platform.
 - [ ] Uji produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, resume, status job, secrets, dan isolasi channel.
