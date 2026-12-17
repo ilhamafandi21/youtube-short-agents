@@ -1,0 +1,156 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+)
+
+type productionJob struct {
+	ID string
+	Kind string
+	Status string
+	Input map[string]any
+}
+
+func (s *server) loadProductionJob(r *http.Request) (productionJob, bool) {
+	var job productionJob
+	var raw []byte
+	err := s.db.QueryRow(r.Context(), "SELECT id::text, kind, status, input FROM jobs WHERE id=$1",
+		r.PathValue("id")).Scan(&job.ID, &job.Kind, &job.Status, &raw)
+	if err != nil {
+		writeError(wFromRequest(r), http.StatusNotFound, "job tidak ditemukan")
+		return job, false
+	}
+	if err := json.Unmarshal(raw, &job.Input); err != nil {
+		writeError(wFromRequest(r), http.StatusInternalServerError, "data input job tidak valid")
+		return job, false
+	}
+	if job.Kind != "production" {
+		writeError(wFromRequest(r), http.StatusConflict, "job ini bukan job produksi")
+		return job, false
+	}
+	return job, true
+}
+
+// wFromRequest is replaced at each handler call site; it exists only to keep
+// job loading shared without hiding the actual response writer.
+func wFromRequest(_ *http.Request) http.ResponseWriter { return nil }
+
+func (s *server) getJobContent(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.loadProductionJob(r)
+	if !ok { return }
+	productionID := stringValue(job.Input, "production_id")
+	workspaceID := stringValue(job.Input, "engine_workspace_id")
+	if productionID == "" || workspaceID == "" {
+		writeError(w, http.StatusConflict, "hasil produksi belum tersedia")
+		return
+	}
+	content, err := s.engine.getContent(r.Context(), productionID, workspaceID)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "gagal mengambil konten untuk review: "+err.Error())
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(content)
+}
+
+func (s *server) approveJob(w http.ResponseWriter, r *http.Request) {
+	var request struct { Notes string `json:"notes"` }
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&request); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, "body JSON tidak valid")
+		return
+	}
+	job, ok := s.loadProductionJob(r)
+	if !ok { return }
+	if job.Status != "succeeded" {
+		writeError(w, http.StatusConflict, "job harus selesai sebelum dapat disetujui")
+		return
+	}
+	productionID := stringValue(job.Input, "production_id")
+	workspaceID := stringValue(job.Input, "engine_workspace_id")
+	if productionID == "" || workspaceID == "" {
+		writeError(w, http.StatusConflict, "hasil produksi belum tersedia")
+		return
+	}
+	result, err := s.engine.approveContent(r.Context(), productionID, workspaceID, strings.TrimSpace(request.Notes))
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "engine menolak approval: "+err.Error())
+		return
+	}
+	if err := checkEngineSuccess(result); err != nil {
+		writeError(w, http.StatusConflict, err.Error())
+		return
+	}
+	job.Input["platform_approved"] = true
+	job.Input["approval_notes"] = strings.TrimSpace(request.Notes)
+	job.Input["approved_at"] = time.Now().UTC().Format(time.RFC3339)
+	patch, _ := json.Marshal(job.Input)
+	if _, err := s.db.Exec(r.Context(), "UPDATE jobs SET input=$1::jsonb WHERE id=$2", string(patch), job.ID); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal menyimpan approval platform")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": job.ID, "approved": true, "engine_result": result})
+}
+
+func (s *server) publishJob(w http.ResponseWriter, r *http.Request) {
+	job, ok := s.loadProductionJob(r)
+	if !ok { return }
+	if approved, _ := job.Input["platform_approved"].(bool); !approved {
+		writeError(w, http.StatusConflict, "approval manusia wajib dilakukan sebelum upload")
+		return
+	}
+	channelID := stringValue(job.Input, "channel_id")
+	workspaceID := stringValue(job.Input, "engine_workspace_id")
+	productionID := stringValue(job.Input, "production_id")
+	if channelID == "" || workspaceID == "" || productionID == "" {
+		writeError(w, http.StatusConflict, "metadata channel atau hasil produksi belum lengkap")
+		return
+	}
+	var channelStatus, workspaceStatus, youtubeChannelID, channelWorkspaceID string
+	if err := s.db.QueryRow(r.Context(), `SELECT status, engine_workspace_status, COALESCE(youtube_channel_id,''),
+		COALESCE(engine_workspace_id,'') FROM channels WHERE id=$1`, channelID).Scan(
+		&channelStatus, &workspaceStatus, &youtubeChannelID, &channelWorkspaceID); err != nil {
+		writeError(w, http.StatusNotFound, "channel tidak ditemukan")
+		return
+	}
+	if channelStatus != "active" || workspaceStatus != "ready" || youtubeChannelID == "" || channelWorkspaceID != workspaceID {
+		writeError(w, http.StatusConflict, "channel harus aktif, terhubung ke YouTube, dan memakai workspace yang sesuai")
+		return
+	}
+	result, err := s.engine.publishContent(r.Context(), productionID, workspaceID)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "upload YouTube gagal: "+err.Error())
+		return
+	}
+	if err := checkEngineSuccess(result); err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	job.Input["published"] = true
+	job.Input["published_privacy"] = "private"
+	job.Input["published_at"] = time.Now().UTC().Format(time.RFC3339)
+	job.Input["publish_result"] = result
+	patch, _ := json.Marshal(job.Input)
+	if _, err := s.db.Exec(r.Context(), "UPDATE jobs SET input=$1::jsonb WHERE id=$2", string(patch), job.ID); err != nil {
+		writeError(w, http.StatusInternalServerError, "upload berhasil tetapi status platform gagal disimpan")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": job.ID, "published": true, "privacy": "private", "engine_result": result})
+}
+
+func checkEngineSuccess(raw json.RawMessage) error {
+	var envelope struct {
+		Success *bool `json:"success"`
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &envelope); err != nil { return err }
+	if envelope.Success != nil && !*envelope.Success {
+		if envelope.Error == "" { envelope.Error = "engine operation failed" }
+		return errors.New(envelope.Error)
+	}
+	return nil
+}
