@@ -103,7 +103,7 @@ func main() {
 	mux.HandleFunc("POST /api/v1/jobs", s.createJob)
 
 	httpServer := &http.Server{
-		Addr: ":8080", Handler: cors(mux, os.Getenv("CORS_ALLOWED_ORIGINS")),
+		Addr: ":8080", Handler: cors(requireAPIToken(mux, os.Getenv("API_AUTH_TOKEN")), os.Getenv("CORS_ALLOWED_ORIGINS")),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	go func() {
