@@ -209,6 +209,10 @@ type videoAnalyticsHistoryItem struct {
 	SubscribersLost *int64 `json:"subscribers_lost"`
 	NetSubscribers *int64 `json:"net_subscribers"`
 	PerformanceScore *float64 `json:"performance_score"`
+	LearningStatus string `json:"learning_status"`
+	LearningAttempts int `json:"learning_attempts"`
+	LearningLastAttemptAt *string `json:"learning_last_attempt_at"`
+	LearningLastError *string `json:"learning_last_error"`
 }
 
 func (s *server) getChannelVideoAnalyticsHistory(w http.ResponseWriter, r *http.Request) {
@@ -272,7 +276,8 @@ func (s *server) getChannelVideoAnalyticsHistory(w http.ResponseWriter, r *http.
 	rows, err := s.db.Query(r.Context(), `SELECT id::text, channel_id::text, video_id, title,
 		published_at, reporting_start, reporting_end, collected_at, analyzed_at, views, impressions,
 		average_ctr, total_watch_time_minutes, average_view_duration_seconds, average_view_percentage,
-		engagement_rate, likes, comments, subscribers_gained, subscribers_lost, net_subscribers, performance_score
+		engagement_rate, likes, comments, subscribers_gained, subscribers_lost, net_subscribers, performance_score,
+		learning_status, learning_attempts, learning_last_attempt_at, learning_last_error
 		FROM video_analytics_snapshots
 		WHERE channel_id=$1 AND ($2::date IS NULL OR reporting_end >= $2::date)
 		AND ($3::date IS NULL OR reporting_start <= $3::date)
@@ -291,9 +296,12 @@ func (s *server) getChannelVideoAnalyticsHistory(w http.ResponseWriter, r *http.
 		var views, impressions, likes, comments, gained, lost, net sql.NullInt64
 		var ctr, watch, duration, percentage, engagement, score sql.NullFloat64
 		var reportingStart, reportingEnd, collectedAt time.Time
+		var learningLastAttemptAt sql.NullTime
+		var learningLastError sql.NullString
 		if err := rows.Scan(&item.ID, &item.ChannelID, &item.VideoID, &title, &publishedAt,
 			&reportingStart, &reportingEnd, &collectedAt, &analyzedAt, &views, &impressions,
-			&ctr, &watch, &duration, &percentage, &engagement, &likes, &comments, &gained, &lost, &net, &score); err != nil {
+			&ctr, &watch, &duration, &percentage, &engagement, &likes, &comments, &gained, &lost, &net, &score,
+			&item.LearningStatus, &item.LearningAttempts, &learningLastAttemptAt, &learningLastError); err != nil {
 			writeError(w, http.StatusInternalServerError, "gagal membaca riwayat analytics video")
 			return
 		}
@@ -316,6 +324,8 @@ func (s *server) getChannelVideoAnalyticsHistory(w http.ResponseWriter, r *http.
 		if percentage.Valid { value := percentage.Float64; item.AverageViewPercentage = &value }
 		if engagement.Valid { value := engagement.Float64; item.EngagementRate = &value }
 		if score.Valid { value := score.Float64; item.PerformanceScore = &value }
+		if learningLastAttemptAt.Valid { value := learningLastAttemptAt.Time.UTC().Format(time.RFC3339); item.LearningLastAttemptAt = &value }
+		if learningLastError.Valid { value := learningLastError.String; item.LearningLastError = &value }
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
