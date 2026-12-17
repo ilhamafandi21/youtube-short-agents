@@ -237,6 +237,9 @@ func TestEngineClientReviewAndPublishUseWorkspace(t *testing.T) {
 			approveCalls++
 			_, _ = w.Write([]byte(`{"success":true,"result":{"review_status":"approved"}}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/publish/production-123":
+			var body map[string]string
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatalf("decode publish body: %v", err) }
+			if body["privacyStatus"] != "public" { t.Fatalf("publish privacy = %q, want public", body["privacyStatus"]) }
 			publishCalls++
 			_, _ = w.Write([]byte(`{"success":true,"result":{"videoId":"youtube-video-123"}}`))
 		default:
@@ -253,7 +256,7 @@ func TestEngineClientReviewAndPublishUseWorkspace(t *testing.T) {
 	if err != nil || checkEngineSuccess(approved) != nil {
 		t.Fatalf("approveContent() error = %v", err)
 	}
-	published, err := client.publishContent(ctx, "production-123", "channel-science")
+	published, err := client.publishContent(ctx, "production-123", "channel-science", "public")
 	if err != nil || checkEngineSuccess(published) != nil {
 		t.Fatalf("publishContent() error = %v", err)
 	}
