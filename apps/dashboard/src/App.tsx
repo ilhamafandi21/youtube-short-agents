@@ -11,6 +11,7 @@ type SystemStatus = {
 };
 type Job = { id: string; kind: string; status: string; created_at: string };
 type Idea = { id: string; topic: string; style?: string; status?: string };
+type ChannelAnalytics = { success?: boolean; result?: { available?: boolean; reason?: string; channel?: { title?: string; subscribers?: number | null; views?: number; videos?: number }; recent?: { available?: boolean; reason?: string; startDate?: string; endDate?: string; views?: number; watchHours?: number; netSubscribers?: number } } };
 type Schedule = {
   id: string; channel_id: string; channel_name: string;
   interval_minutes: number; enabled: boolean; input: { topic?: string };
@@ -59,6 +60,8 @@ export default function App() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [ideas, setIdeas] = useState<Idea[]>([]);
+  const [channelAnalytics, setChannelAnalytics] = useState<ChannelAnalytics | null>(null);
+  const [analyticsChannelName, setAnalyticsChannelName] = useState("");
   const [ideaChannelID, setIdeaChannelID] = useState("");
   const [ideaTopic, setIdeaTopic] = useState("");
   const [ideaStyle, setIdeaStyle] = useState("educational");
@@ -133,6 +136,8 @@ export default function App() {
     setChannels([]);
     setSchedules([]);
     setIdeas([]);
+    setChannelAnalytics(null);
+    setAnalyticsChannelName("");
   }
 
   async function loadJob(jobId: string) {
@@ -249,6 +254,20 @@ export default function App() {
     }
   }
 
+  async function loadChannelAnalytics(channel: Channel) {
+    setBusy(true);
+    setNotice("");
+    setAnalyticsChannelName(channel.name);
+    try {
+      const result = await request<ChannelAnalytics>("/v1/channels/" + channel.id + "/analytics?refresh=1");
+      setChannelAnalytics(result);
+    } catch (error) {
+      setChannelAnalytics(null);
+      setNotice(error instanceof Error ? error.message : "Gagal mengambil analytics channel");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function submitIdea(event: FormEvent) {
     event.preventDefault();
     if (!ideaChannelID) return;
