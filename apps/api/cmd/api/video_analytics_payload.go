@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 )
 
 const maxVideoAnalyticsPayloadBytes = 4 << 20
@@ -27,8 +28,11 @@ func validateVideoAnalyticsPayload(payload []byte) ([]byte, error) {
 	if envelope == nil {
 		return nil, errors.New("video analytics envelope must be a JSON object")
 	}
-	if decoder.Decode(new(any)) == nil {
-		return nil, errors.New("video analytics payload contains trailing JSON")
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		if err == nil {
+			return nil, errors.New("video analytics payload contains trailing JSON")
+		}
+		return nil, fmt.Errorf("decode trailing video analytics data: %w", err)
 	}
 
 	resultRaw, ok := envelope["result"]
