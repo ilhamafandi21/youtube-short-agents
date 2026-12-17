@@ -28,7 +28,7 @@ Karena Go harus menjadi satu-satunya pengendali, build image sekarang menjalanka
 - Tetap tidak mempublikasikan port engine ke host; engine hanya tersedia pada jaringan Docker internal.
 - Mempertahankan konfigurasi provider slideshow lokal dan API key melalui environment, bukan Git.
 
-GitHub Actions membangun image dan menjalankan container nyata, memeriksa `/health`, serta memastikan endpoint resume global dan per-workspace sama-sama mengembalikan HTTP 403. Ini memverifikasi jalur scheduler tersebut pada image yang dibangun CI; belum membuktikan produksi MP4, TTS, atau runtime di mesin pengembang. Semua dispatch produksi tetap harus melalui Go Control Plane dan gerbang Master Orchestrator.
+GitHub Actions sudah membangun image dan menjalankan container nyata, memeriksa `/health`, serta memastikan endpoint resume global mengembalikan HTTP 403. Pemeriksaan route resume per-workspace sudah ditambahkan ke CI dan sedang menunggu hasil run terbaru. Ini belum membuktikan produksi MP4, TTS, atau runtime di mesin pengembang. Semua dispatch produksi tetap harus melalui Go Control Plane dan gerbang Master Orchestrator.
 
 ## Build dan jalankan POC
 
@@ -76,7 +76,8 @@ Test ini memverifikasi gerbang database dan perilaku adapter menggunakan engine 
 ## Batas tahap ini
 
 Belum dinyatakan lulus:
-- Build image POC dan verifikasi endpoint health serta penolakan resume global/per-workspace di CI sudah dilakukan.
+- Build image POC, health check, dan penolakan resume global sudah lulus di CI.
+- Verifikasi penolakan resume per-workspace sedang diuji di CI.
 - Uji Docker lokal pada mesin pengembang masih diperlukan.
 - Uji integrasi dengan engine upstream nyata dan verifikasi hasil MP4.
 - Produksi MP4 lokal tanpa provider berbayar dengan Ollama + TTS lokal + FFmpeg.
