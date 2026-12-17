@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -48,6 +49,15 @@ func TestChannelStrategyConfigurationIsWorkspaceScoped(t *testing.T) {
 			_, _ = w.Write([]byte(`{"channelStrategy":{"objective":"Educate","audience":"Curious viewers","contentPillars":["Science"]}}`))
 		case r.Method == http.MethodPut && r.URL.Path == "/api/operator/strategy":
 			saveCalls++
+			var payload map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+				t.Errorf("decode engine strategy payload: %v", err)
+			}
+			if payload["status"] != "draft" || payload["cadencePerWeek"] != float64(1) ||
+				payload["videosPerRun"] != float64(1) || payload["targetWindowDays"] != float64(28) ||
+				payload["defaultFormat"] != "explainer" || payload["defaultLength"] != "medium" || payload["primaryKpi"] != "views" {
+				t.Errorf("strategy defaults or draft status incorrect: %#v", payload)
+			}
 			_, _ = w.Write([]byte(`{"success":true,"result":{"objective":"Teach science","audience":"Students","contentPillars":["Space"],"status":"draft"}}`))
 		default:
 			http.NotFound(w, r)
@@ -61,6 +71,14 @@ func TestChannelStrategyConfigurationIsWorkspaceScoped(t *testing.T) {
 	s.getChannelStrategy(getRec, getReq)
 	if getRec.Code != http.StatusOK || !bytes.Contains(getRec.Body.Bytes(), []byte("Educate")) {
 		t.Fatalf("get strategy returned %d: %s", getRec.Code, getRec.Body.String())
+	}
+	invalidReq := httptest.NewRequest(http.MethodPut, "/api/v1/channels/"+channelID+"/strategy",
+		bytes.NewBufferString(`{"objective":"Teach science","audience":"Students","contentPillars":["Space"],"cadencePerWeek":0}`))
+	invalidReq.SetPathValue("id", channelID)
+	invalidRec := httptest.NewRecorder()
+	s.saveChannelStrategy(invalidRec, invalidReq)
+	if invalidRec.Code != http.StatusBadRequest || saveCalls != 0 {
+		t.Fatalf("invalid cadence returned %d calls=%d: %s", invalidRec.Code, saveCalls, invalidRec.Body.String())
 	}
 	putReq := httptest.NewRequest(http.MethodPut, "/api/v1/channels/"+channelID+"/strategy",
 		bytes.NewBufferString(`{"objective":"Teach science","audience":"Students","contentPillars":["Space"],"status":"active"}`))
