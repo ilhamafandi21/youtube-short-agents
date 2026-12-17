@@ -387,6 +387,14 @@ func stringValue(values map[string]any, key string) string {
 	return strings.TrimSpace(value)
 }
 
+func (c *engineClient) updateWorkspaceAutomationPolicy(ctx context.Context, workspaceID string, approvalRequired bool) error {
+	result, err := c.workspaceJSON(ctx, http.MethodPut,
+		"/api/workspaces/"+url.PathEscape(workspaceID)+"/automation-policy",
+		workspaceID, map[string]bool{"approvalRequired": approvalRequired})
+	if err != nil { return err }
+	return checkEngineSuccess(result)
+}
+
 func (c *engineClient) getWorkspaceDashboard(ctx context.Context, workspaceID string) (json.RawMessage, error) {
 	return c.workspaceJSON(ctx, http.MethodGet, "/api/dashboard", workspaceID, nil)
 }
