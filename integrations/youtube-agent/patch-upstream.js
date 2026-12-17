@@ -249,14 +249,36 @@ replaceExactlyOnce(
       }
       const ctx = agent.workspaces.requireContext(req.params.workspaceId);
       const approvalRequired = req.body?.approvalRequired !== false;
+      const privacyStatus = ['private', 'unlisted', 'public'].includes(req.body?.privacyStatus)
+        ? req.body.privacyStatus
+        : 'private';
       await ctx.db.setSetting('approval_required', String(approvalRequired));
-      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired } });
+      await ctx.db.setSetting('default_privacy_status', privacyStatus);
+      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus } });
     } catch (error) {
       return res.status(error.status || 400).json({ success: false, error: error.message, code: error.code });
     }
   });
 
   router.put('/:workspaceId/tokens', protect, async (req, res) => {`
+);
+
+replaceExactlyOnce(
+  'agents/publishing-scheduling-agent.js',
+  `          privacyStatus: productionData.privacyStatus || process.env.DEFAULT_PRIVACY_STATUS || 'private',`,
+  `          privacyStatus: productionData.privacyStatus || await this.db.getSetting('default_privacy_status') || process.env.DEFAULT_PRIVACY_STATUS || 'private',`
+);
+
+replaceExactlyOnce(
+  'index.js',
+  `      privacyStatus: editorData.privacyStatus || process.env.DEFAULT_PRIVACY_STATUS || 'private',`,
+  `      privacyStatus: editorData.privacyStatus || await this.db.getSetting('default_privacy_status') || process.env.DEFAULT_PRIVACY_STATUS || 'private',`
+);
+
+replaceExactlyOnce(
+  'index.js',
+  `        privacyStatus: editorData.privacyStatus || process.env.DEFAULT_PRIVACY_STATUS || 'private',`,
+  `        privacyStatus: editorData.privacyStatus || await this.db.getSetting('default_privacy_status') || process.env.DEFAULT_PRIVACY_STATUS || 'private',`
 );
 
 replaceExactlyOnce(
