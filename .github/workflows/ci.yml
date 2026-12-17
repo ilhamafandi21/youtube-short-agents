@@ -67,6 +67,7 @@ jobs:
         with:
           node-version: "20"
       - run: node --check integrations/youtube-agent/patch-upstream.js
+      - run: node --test integrations/youtube-agent/research-source-validator.test.js
 
   engine-runtime:
     runs-on: ubuntu-latest
