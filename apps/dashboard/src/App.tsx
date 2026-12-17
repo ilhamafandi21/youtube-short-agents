@@ -11,6 +11,7 @@ type SystemStatus = {
 };
 type Job = { id: string; kind: string; status: string; created_at: string };
 type JobDetail = Job & {
+  input?: Record<string, unknown>;
   engine_status?: string;
   stage?: string;
   progress?: number;
@@ -48,6 +49,7 @@ export default function App() {
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [jobDetail, setJobDetail] = useState<JobDetail | null>(null);
+  const [jobContent, setJobContent] = useState<Record<string, any> | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [channelName, setChannelName] = useState("");
   const [channelId, setChannelId] = useState("");
@@ -103,8 +105,68 @@ export default function App() {
     try {
       const detail = await request<JobDetail>("/v1/jobs/" + jobId);
       setJobDetail(detail);
+      setJobContent(null);
+      if (detail.status === "succeeded" && detail.input?.production_id) {
+        try {
+          const content = await request<Record<string, any>>("/v1/jobs/" + jobId + "/content");
+          setJobContent(content);
+        } catch {
+          setJobContent(null);
+        }
+      }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Gagal mengambil detail job");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadJobContent(jobId: string) {
+    setBusy(true);
+    try {
+      const content = await request<Record<string, any>>("/v1/jobs/" + jobId + "/content");
+      setJobContent(content);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal memuat konten untuk review");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function approveSelectedJob() {
+    if (!jobDetail) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await request("/v1/jobs/" + jobDetail.id + "/approve", {
+        method: "POST",
+        body: JSON.stringify({ notes: "Human approval from platform dashboard" }),
+      });
+      const updated = await request<JobDetail>("/v1/jobs/" + jobDetail.id);
+      setJobDetail(updated);
+      setNotice("Konten disetujui. Upload tetap memerlukan tindakan terpisah.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Approval gagal");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function publishSelectedJob() {
+    if (!jobDetail) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await request("/v1/jobs/" + jobDetail.id + "/publish", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      const updated = await request<JobDetail>("/v1/jobs/" + jobDetail.id);
+      setJobDetail(updated);
+      await refresh();
+      setNotice("Video berhasil dikirim ke YouTube dengan privacy PRIVATE.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Upload YouTube gagal");
     } finally {
       setBusy(false);
     }
@@ -242,6 +304,11 @@ export default function App() {
     }
   }
 
+  const jobChannelID = String(jobDetail?.input?.channel_id ?? "");
+  const jobChannel = channels.find((channel) => channel.id === jobChannelID);
+  const platformApproved = jobDetail?.input?.platform_approved === true;
+  const alreadyPublished = jobDetail?.input?.published === true;
+
   return (
     <main className="shell">
       <header className="topbar">
@@ -333,6 +400,20 @@ export default function App() {
             {jobDetail.error && <p className="notice">{jobDetail.error}</p>}
             {jobDetail.engine_sync_error && <p className="hint">{jobDetail.engine_sync_error}</p>}
             {jobDetail.artifact_available && <button className="primary" onClick={() => void downloadArtifact()} disabled={busy}>Unduh MP4</button>}
+            {jobDetail.status === "succeeded" && jobDetail.input?.production_id && <button className="refresh" onClick={() => void loadJobContent(jobDetail.id)} disabled={busy}>Muat konten untuk review</button>}
+            {jobContent && <div className="review-panel">
+              <div className="health-row"><span>Review engine</span><b>{jobContent.review_status || "needs_review"}</b></div>
+              <h3>{jobContent.editorData?.title || jobContent.strategy?.topic || jobDetail.title || "Konten produksi"}</h3>
+              {jobContent.editorData?.description && <p className="muted">{jobContent.editorData.description}</p>}
+              <details>
+                <summary>Lihat naskah dan metadata konten</summary>
+                <pre className="review-json">{JSON.stringify({ editorData: jobContent.editorData, qualityChecks: jobContent.qualityChecks, assets: jobContent.assets }, null, 2)}</pre>
+              </details>
+            </div>}
+            {jobDetail.status === "succeeded" && jobDetail.input?.production_id && !platformApproved && <button className="primary" onClick={() => void approveSelectedJob()} disabled={busy}>Setujui konten</button>}
+            {platformApproved && !alreadyPublished && <button className="primary" onClick={() => void publishSelectedJob()} disabled={busy || !jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id}>Upload ke YouTube (PRIVATE)</button>}
+            {platformApproved && !alreadyPublished && (!jobChannel || jobChannel.status !== "active" || !jobChannel.youtube_channel_id) && <small className="hint">Aktifkan channel dan hubungkan akun YouTube sebelum upload.</small>}
+            {alreadyPublished && <div className="health-row"><span>Upload</span><b className="good">PUBLISHED · PRIVATE</b></div>}
           </div>}
         </article>
       </section>
@@ -340,7 +421,7 @@ export default function App() {
       <section className="grid lower">
         <article className="panel">
           <p className="eyebrow">CHANNEL REGISTRY</p><h2>Daftarkan channel</h2>
-          <p className="muted">Simpan identitas dan niche channel. OAuth belum dihubungkan pada tahap ini.</p>
+          <p className="muted">Simpan identitas, niche, workspace terisolasi, dan koneksi YouTube per channel.</p>
           <form onSubmit={submitChannel}>
             <label>Nama channel
               <input value={channelName} onChange={(e) => setChannelName(e.target.value)} placeholder="Contoh: Sains Singkat" required />
