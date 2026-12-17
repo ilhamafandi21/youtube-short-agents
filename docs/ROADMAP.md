@@ -76,7 +76,7 @@
 
 ## Tahap 3E — Autonomous channel policy
 - [x] Persistensi policy otomatisasi per channel.
-- [x] API GET/PUT policy: enabled, auto research, auto generate, auto publish, privacy target, daily upload cap, dan require fact-check.
+- [x] API GET/PUT policy: enabled, auto research, auto generate, auto publish, privacy target, daily upload cap, require fact-check, dan consent aset AI-generated.
 - [x] Default fail-closed: policy disabled sampai diaktifkan; target publikasi private; batas upload harian; fact-check wajib.
 - [x] Integration test default policy, validasi privacy, dan penyimpanan policy ditambahkan.
 - [x] Dashboard untuk mengatur policy per channel.
@@ -92,7 +92,7 @@
 - [x] Analytics collector background dengan interval default 6 jam, menghormati Master ON dan channel automation policy, menyimpan snapshot channel/video.
 - [x] Adaptive cadence berdasarkan dua reporting window setara, minimal tiga video yang sama, median performance score, perubahan interval +/-30 menit, batas 120–43200 menit, dan audit trail idempotent.
 - [ ] Analytics feedback yang mengubah strategi konten/topik secara otomatis berdasarkan bukti, kapasitas dan quota.
-- [ ] Automated media-rights verifier; publishing tetap harus memblokir konten tanpa bukti hak penggunaan aset.
+- [x] Automated media-rights verifier: provenance stock Pexels/Pixabay (HTTPS, ID, creator, license) dan AI-generated (provider/model + consent channel); simulasi/tanpa provenance diblokir.
 - [ ] Retry/backoff, idempotency end-to-end, quota enforcement, audit log, dan alerting.
 
 ## Tahap 4 — Pipeline konten orisinal
