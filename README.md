@@ -103,10 +103,10 @@ Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
 3. Tambahkan authorized redirect URI yang persis sama dengan `GOOGLE_OAUTH_REDIRECT_URL`:
    `http://localhost:3000/api/v1/oauth/google/callback`
 4. Isi `GOOGLE_OAUTH_CLIENT_ID` dan `GOOGLE_OAUTH_CLIENT_SECRET` pada file `.env`.
-5. Pastikan engine POC aktif dan channel sudah memiliki status engine workspace `ready`.
+5. Pastikan engine POC aktif dan channel sudah memiliki status engine workspace `ready`. Setiap workspace baru otomatis diberi konfigurasi provider Ollama lokal (`LOCAL_AI_BASE_URL` dan `LOCAL_AI_MODEL`) karena workspace terisolasi tidak memakai fallback credential environment global.
 6. Buka dashboard, pilih **Connect YouTube** pada channel yang ingin dihubungkan, lalu selesaikan consent Google.
 
-OAuth hanya meminta scope upload dan read-only. State callback bersifat sekali pakai dan kedaluwarsa dalam 10 menit. Access/refresh token dikirim langsung ke endpoint internal engine dan disimpan pada token store workspace channel dengan permission file owner-only; token tidak disimpan dalam tabel platform. Untuk VPS, ubah redirect URI ke alamat HTTPS publik yang persis didaftarkan pada Google Cloud.
+Jika akun Google mengelola beberapa channel YouTube, isi YouTube Channel ID target pada registrasi channel sebelum menekan Connect YouTube agar akun yang benar dapat dipilih. OAuth hanya meminta scope upload dan read-only. State callback bersifat sekali pakai dan kedaluwarsa dalam 10 menit. Access/refresh token dikirim langsung ke endpoint internal engine dan disimpan pada token store workspace channel dengan permission file owner-only; token tidak disimpan dalam tabel platform. Untuk VPS, ubah redirect URI ke alamat HTTPS publik yang persis didaftarkan pada Google Cloud.
 
 ## Yang tersedia pada Tahap 1
 
