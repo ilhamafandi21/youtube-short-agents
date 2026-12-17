@@ -15,7 +15,7 @@ Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **fr
 - [x] Nilai metrik yang tidak tersedia tetap NULL; tidak diubah menjadi nol.
 - [x] PostgreSQL `video_analytics_snapshots` dengan unique key channel + video + reporting window dan idempotent upsert.
 - [x] Endpoint history channel-scoped dengan pagination (`limit`, `offset`) dan filter tanggal (`from`, `to`).
-- [x] Integration test untuk normalisasi, menolak data simulasi, upsert idempotent, pagination/filter dasar, dan isolasi antar-channel telah ditambahkan.
+- [x] Integration test untuk normalisasi, menolak data simulasi, upsert idempotent, pagination/filter dasar, isolasi antar-channel, dan persistensi melalui endpoint fetch telah ditambahkan.
 - [ ] Hasil CI untuk commit ini belum diverifikasi.
 - [ ] UI tabel video, analysis service, rekomendasi, human review, dan audit trail belum dibuat.
 
