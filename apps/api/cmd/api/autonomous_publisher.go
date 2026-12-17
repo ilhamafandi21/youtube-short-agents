@@ -75,7 +75,7 @@ func (s *server) processAutonomousPublish(ctx context.Context, jobID string) {
 		return
 	}
 	approved, factCheckRequired, unverifiedClaims, err := autonomousContentPublishable(content)
-	if err != nil || !approved || (requireFactCheck && (factCheckRequired || unverifiedClaims > 0)) {
+	if err != nil || !approved || !requireFactCheck || factCheckRequired || unverifiedClaims > 0 {
 		reason := "content belum berstatus approved oleh quality/evidence gate"
 		if err != nil { reason = "content bundle tidak valid: " + err.Error() }
 		if factCheckRequired || unverifiedClaims > 0 { reason = "content memiliki klaim yang memerlukan fact-check" }
