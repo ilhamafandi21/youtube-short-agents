@@ -491,19 +491,19 @@ replaceExactlyOnce(
 
 replaceExactlyOnce(
   'agents/analytics-optimization-agent.js',
-  \`    this.performanceData = new Map();
-    this.learning = new ChannelLearningEngine(db);\`,
-  \`    this.performanceData = new Map();
+  `    this.performanceData = new Map();
+    this.learning = new ChannelLearningEngine(db);`,
+  `    this.performanceData = new Map();
     this.lastDiscoveryAt = 0;
     this.lastDiscoveryVideoIds = [];
-    this.learning = new ChannelLearningEngine(db);\`
+    this.learning = new ChannelLearningEngine(db);`
 );
 
 replaceExactlyOnce(
   'agents/analytics-optimization-agent.js',
-  \`  async getRecentAnalytics(days = 7) {
-    const recentReports = Array.from(this.performanceData.values())\`,
-  \`  async discoverAndAnalyzeRecentVideos(limit = 5) {
+  `  async getRecentAnalytics(days = 7) {
+    const recentReports = Array.from(this.performanceData.values())`,
+  `  async discoverAndAnalyzeRecentVideos(limit = 5) {
     if (!this.youtube || !this.youtube.channels?.list || !this.youtube.playlistItems?.list) return [];
     const now = Date.now();
     if (now - this.lastDiscoveryAt < 6 * 60 * 60 * 1000) return this.lastDiscoveryVideoIds;
@@ -528,12 +528,12 @@ replaceExactlyOnce(
         try {
           await this.analyzeVideoPerformance(videoId, { measurementWindow: '7d' });
         } catch (error) {
-          this.logger.warn(\`Automatic analytics analysis failed for \${videoId}: \${error.message}\`);
+          this.logger.warn(`Automatic analytics analysis failed for \${videoId}: \${error.message}`);
         }
       }
       return videoIds;
     } catch (error) {
-      this.logger.warn(\`Automatic recent-video discovery unavailable: \${error.message}\`);
+      this.logger.warn(`Automatic recent-video discovery unavailable: \${error.message}`);
       return [];
     }
   }
@@ -543,7 +543,7 @@ replaceExactlyOnce(
       ? (await this.db.getSetting('allow_autonomous_learning')) === 'true'
       : false;
     if (autonomousLearningEnabled) await this.discoverAndAnalyzeRecentVideos(5);
-    const recentReports = Array.from(this.performanceData.values())\`
+    const recentReports = Array.from(this.performanceData.values())`
 );
 
 const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
