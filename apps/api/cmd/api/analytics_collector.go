@@ -81,5 +81,7 @@ func (s *server) collectChannelAnalytics(ctx context.Context, channelID, workspa
 	}
 	if err := s.storeVideoAnalyticsSnapshots(req, channelID, validated); err != nil {
 		log.Printf("simpan analytics video gagal untuk %s: %v", channelID, err)
+		return
 	}
+	s.applyAdaptiveCadence(req.Context(), channelID)
 }
