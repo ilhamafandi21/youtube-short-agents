@@ -433,6 +433,12 @@ replaceExactlyOnce(
 
 
 replaceExactlyOnce(
+  'utils/channel-learning-engine.js',
+  `primaryKpi: goal.id, autoApply: false`,
+  `primaryKpi: goal.id, autoApply: best.count >= 4 && weakest.count >= 4`
+);
+
+replaceExactlyOnce(
   'agents/content-strategy-agent.js',
   `    const approvedLearnings = this.db.listLearningRecommendations
       ? await this.db.listLearningRecommendations({ status: 'approved', limit: 10 })
@@ -447,7 +453,7 @@ replaceExactlyOnce(
         const proposed = item.proposedChange || {};
         const dimension = evidence.dimension || proposed.dimension;
         const allowedDimension = ['format', 'length', 'hookLength', 'titleLength'].includes(item.category) ||
-          (item.category === 'outcome_alignment' && dimension === 'pillar' && Boolean(proposed.primaryKpi));
+          (item.category === 'outcome_alignment' && dimension === 'pillar' && Boolean(proposed.primaryKpi) && proposed.autoApply === true);
         const bestCount = Number(evidence.best?.count || 0);
         const weakestCount = Number(evidence.weakest?.count || 0);
         if (item.confidence === 'high' && allowedDimension && proposed.target === 'future_plans' &&
@@ -556,6 +562,7 @@ const publishingScheduling = fs.readFileSync(path.join(root, 'agents/publishing-
 const videoGenerator = fs.readFileSync(path.join(root, 'utils/ai-video-generator.js'), 'utf8');
 const productionManager = fs.readFileSync(path.join(root, 'agents/production-management-agent.js'), 'utf8');
 const contentStrategy = fs.readFileSync(path.join(root, 'agents/content-strategy-agent.js'), 'utf8');
+const channelLearning = fs.readFileSync(path.join(root, 'utils/channel-learning-engine.js'), 'utf8');
 const analyticsAgent = fs.readFileSync(path.join(root, 'agents/analytics-optimization-agent.js'), 'utf8');
 if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('width: 1080, height: 1920') || !productionManager.includes("resolution: '1080x1920'") || !upstreamIndex.includes('sanitizeResearchSources') || !upstreamIndex.includes('evaluateScriptEvidence') || !upstreamIndex.includes('factCheckRequired') || !upstreamIndex.includes('validatedSourceCatalog') || !upstreamIndex.includes('researchAndPlanChannel') || !upstreamIndex.includes("'research', 5") || !upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') || !upstreamIndex.includes("short: '1-3 minutes'") ||
     !scheduler.includes('this.isEnabled = false;') ||
@@ -570,6 +577,7 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !contentStrategy.includes('allow_autonomous_learning') ||
     !contentStrategy.includes('reviewLearningRecommendation') ||
     !contentStrategy.includes("dimension === 'pillar'") ||
+    !channelLearning.includes('autoApply: best.count >= 4 && weakest.count >= 4') ||
     !contentStrategy.includes('bestCount >= 4 && weakestCount >= 4') ||
     !analyticsAgent.includes('discoverAndAnalyzeRecentVideos') ||
     !upstreamIndex.includes('learning: report.learningSnapshot || null') ||
@@ -579,4 +587,4 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
-console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, evidence-gated autonomous learning (including KPI-aligned pillar allocation), per-channel YouTube privacy settings, and media provenance capture.');
+console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, evidence-gated autonomous learning (including sample-gated KPI-aligned pillar allocation), per-channel YouTube privacy settings, and media provenance capture.');
