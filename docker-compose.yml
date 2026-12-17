@@ -51,6 +51,7 @@ services:
       YOUTUBE_AGENT_URL: ${YOUTUBE_AGENT_URL:-http://youtube-agent:3456}
       YOUTUBE_AGENT_API_KEY: ${YOUTUBE_AGENT_API_KEY:-}
       ENGINE_STATUS_POLL_INTERVAL: ${ENGINE_STATUS_POLL_INTERVAL:-15s}
+      PLATFORM_SCHEDULER_INTERVAL: ${PLATFORM_SCHEDULER_INTERVAL:-30s}
       ARTIFACTS_DIR: /var/lib/youtube-short-agents/artifacts
     ports:
       - "${API_PORT:-8080}:8080"
