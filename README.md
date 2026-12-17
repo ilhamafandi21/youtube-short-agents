@@ -4,6 +4,28 @@ Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **fr
 
 > **Status:** Tahap 3 — Go API sudah dapat mengirim job produksi ke engine POC dan menyinkronkan status job. Integration test PostgreSQL untuk gerbang Master OFF lulus di CI. Docker build dan smoke test container CI sudah lulus untuk health serta endpoint resume global. CI seluruh job lulus, termasuk build container dan verifikasi endpoint resume global serta per-workspace.
 
+## Progress terbaru — 17 Desember 2026
+
+**Tahap 6 — validasi awal analytics video (implementasi pertama):**
+- [x] Menambahkan validator kontrak payload analytics video dari workspace engine.
+- [x] Memastikan envelope `result` berupa object dan field `totalVideos` (jika tersedia) merupakan integer non-negatif.
+- [x] Memvalidasi `topPerformers` dan `insights` sebagai array jika field tersedia; field metrik yang tidak tersedia tidak dibuat-buat.
+- [x] Membatasi payload analytics video hingga 4 MiB dan menolak JSON malformed/trailing data.
+- [x] Menambahkan unit test untuk payload valid, parsial, malformed, tipe field salah, nilai negatif/fractional, trailing JSON, dan batas ukuran.
+- [ ] Menjalankan CI untuk commit implementasi ini; hasil workflow belum terverifikasi.
+- [ ] Normalisasi dan persistensi snapshot metrik per video di PostgreSQL belum diimplementasikan.
+- [ ] UI tabel video dan human-reviewed strategy feedback belum diimplementasikan.
+
+Dokumen desain dan urutan implementasi: [Analytics Feedback Loop](docs/ANALYTICS_FEEDBACK_LOOP.md).
+
+**Tahap berikutnya:**
+1. Tambahkan skema PostgreSQL untuk snapshot analytics per video dengan upsert idempotent.
+2. Tambahkan endpoint history per channel dengan pagination dan batas rentang tanggal.
+3. Bangun analysis service yang hanya membandingkan reporting window sebanding dan mengembalikan `insufficient_data` bila sampel tidak cukup.
+4. Tambahkan draft rekomendasi, review accept/reject, dan audit trail; rekomendasi tidak boleh mengubah strategi atau memicu publishing secara otomatis.
+5. Ganti tampilan JSON mentah dashboard dengan tabel performa video dan panel review rekomendasi.
+6. Jalankan seluruh CI dan lakukan verifikasi live menggunakan OAuth operator sebelum mengaktifkan pengumpulan terjadwal.
+
 ## Tujuan
 
 Membangun alur produksi konten YouTube Shorts orisinal dari riset sampai video siap ditinjau. Proyek ini bukan clipper dan tidak mengambil video pihak lain untuk diunggah ulang.
