@@ -10,8 +10,10 @@ Analytics is an operational feedback signal. The default configured workflow is 
 2. **Normalize and validate** — channel and per-video responses are checked against the pinned engine contract. Simulated video reports and reports without valid reporting periods are excluded. Negative/non-finite metrics are rejected; unavailable metrics remain NULL.
 3. **Persist** — channel snapshots are retained as a bounded history. Video snapshots use an idempotent unique key of channel, video, and reporting window, preserving the raw report payload without credentials.
 4. **Analyze** — adaptive cadence compares the two latest reporting windows that each contain at least three scored videos. Only video IDs present in both windows are included, and reporting-window lengths must match.
-5. **Apply** — if the current median score is at least 15% higher than the previous median, enabled schedules move 30 minutes faster. If it is at least 15% lower, schedules move 30 minutes slower. Changes are bounded to 120–43,200 minutes (2 hours–30 days), persisted transactionally, and protected by a unique audit key so the same pair of windows cannot adjust a schedule twice.
-6. **Audit** — the per-channel history endpoint exposes prior interval, new interval, medians, matched sample count, reporting windows, and timestamp.
+5. **Learn** — each real video is sent to the engine's existing analytics/retention analysis endpoint at most once per 24 hours. Attempts are idempotent per video/reporting window and use bounded exponential backoff (15 minutes to 6 hours). Successful analysis feeds the existing ChannelLearningEngine and creates evidence-backed recommendations.
+6. **Apply strategy learning** — when channel auto-generation is enabled, only high-confidence recommendations for format, length, hook, and title are auto-approved, and only when both comparison groups contain at least four videos. Approved learnings are supplied to future autonomous content plans; low-confidence, packaging experiments, and recommendations without matched evidence remain pending.
+7. **Apply cadence** — if the current median score is at least 15% higher than the previous median, enabled schedules move 30 minutes faster. If it is at least 15% lower, schedules move 30 minutes slower. Changes are bounded to 120–43,200 minutes (2 hours–30 days), persisted transactionally, and protected by a unique audit key so the same pair of windows cannot adjust a schedule twice.
+8. **Audit** — the per-channel history endpoint exposes prior interval, new interval, medians, matched sample count, reporting windows, and timestamp.
 
 ## Adaptive cadence API
 
@@ -38,7 +40,8 @@ The pinned engine's current analytics agent returns a limited set of recent top-
 
 - Build a complete video inventory and stable reporting-window collection, rather than relying only on the current top-performer subset.
 - Evaluate topic, hook, duration, format, and audience signals only where the required YouTube metrics are available and comparable.
-- Feed validated insights into channel strategy and idea selection using bounded, reversible policy changes with an audit trail.
+- Expand autonomous learning beyond format/length/hook/title to topic and pillar selection after complete video inventory and stronger matched evidence are available.
+- Add an explicit audit view for auto-approved learning recommendations and strategy-plan decisions.
 - Add quota-aware scheduling, provider retry/backoff, dead-letter handling, and operational alerting.
 - Media provenance is now captured by the pinned engine and checked by the publisher: Pexels/Pixabay stock license metadata, or AI provider/model metadata with explicit per-channel consent. Unknown/simulated assets remain blocked.
 - Verify live OAuth, real analytics collection, and upload behavior using an operator-controlled test channel.
