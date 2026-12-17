@@ -833,7 +833,7 @@ export default function App() {
         </article>
       </section>
           <p className="eyebrow">AUTOMATION SCHEDULE</p><h2>Jadwalkan produksi</h2>
-          <p className="muted">Buat produksi berulang untuk channel aktif dengan workspace siap. Interval minimum 2 jam.</p>
+          <p className="muted">Buat produksi berulang. Jika auto-research aktif pada channel, topik akan dipilih otomatis; jika tidak, isi topik. Interval minimum 2 jam.</p>
           <form onSubmit={submitSchedule}>
             <label>Channel
               <select value={scheduleChannelID} onChange={(e) => setScheduleChannelID(e.target.value)} required>
@@ -842,12 +842,12 @@ export default function App() {
               </select>
             </label>
             <label>Topik produksi
-              <input value={scheduleTopic} onChange={(e) => setScheduleTopic(e.target.value)} placeholder="Contoh: fakta sains yang jarang diketahui" required />
+              <input value={scheduleTopic} onChange={(e) => setScheduleTopic(e.target.value)} placeholder="Kosongkan untuk auto-research dan pemilihan topik AI" />
             </label>
             <label>Interval (jam)
               <input type="number" min="2" max="720" step="1" value={scheduleHours} onChange={(e) => setScheduleHours(e.target.value)} required />
             </label>
-            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled || !scheduleChannelID || !scheduleTopic.trim() || Number(scheduleHours) < 2 || Number(scheduleHours) > 720}>Simpan jadwal aktif</button>
+            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled || !scheduleChannelID || Number(scheduleHours) < 2 || Number(scheduleHours) > 720}>Simpan jadwal aktif</button>
             {!status?.orchestrator_enabled && <small className="hint">Master Orchestrator OFF: jadwal tidak akan dieksekusi.</small>}
           </form>
         </article>
