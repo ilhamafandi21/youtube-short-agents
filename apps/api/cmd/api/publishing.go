@@ -176,7 +176,9 @@ func (s *server) publishJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, publishErr := s.engine.publishContent(r.Context(), productionID, workspaceID)
+	privacy := stringValue(job.Input, "publish_privacy")
+	if privacy != "private" && privacy != "unlisted" && privacy != "public" { privacy = "private" }
+	result, publishErr := s.engine.publishContent(r.Context(), productionID, workspaceID, privacy)
 	if publishErr == nil {
 		publishErr = checkEngineSuccess(result)
 	}
