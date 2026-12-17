@@ -26,8 +26,10 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Upload di-reserve sebelum side effect; hasil tidak pasti masuk `reconciliation_required` dan tidak di-retry otomatis untuk mencegah duplikasi.
 - [x] Konten yang belum approved atau memiliki klaim yang butuh fact-check masuk `blocked_review`, bukan dipaksa publish.
 - [ ] Retry/recovery aman untuk kegagalan sebelum side effect, audit trail terstruktur, dan rekonsiliasi otomatis masih belum selesai.
+- [ ] Hak media/rights confirmation perlu automatic verifier yang nyata sebelum jalur publishing bisa dianggap sepenuhnya hands-off; gate tidak boleh dilewati hanya demi auto-upload.
 - [ ] Autonomous cadence yang mengatur jumlah produksi berdasarkan kapasitas channel, quota, dan hasil analytics belum selesai.
-- [ ] CI terbaru untuk sinkronisasi policy workspace sedang berjalan; jangan anggap upload end-to-end terverifikasi sebelum seluruh CI dan live OAuth test selesai.
+- [x] Go integration tests dan `go vet` lulus pada commit implementasi terbaru; dashboard build, Python compile, dan engine patch check juga lulus.
+- [ ] Engine runtime Docker build/health verification masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
 - [ ] Analytics feedback loop yang benar-benar mengubah strategi/cadence berdasarkan hasil aktual, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
