@@ -93,8 +93,8 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusBadRequest, "max_daily_uploads harus 1 sampai 20")
 		return
 	}
-	if request.PublishPrivacy == "public" && !*request.AutoPublish {
-		writeError(w, http.StatusBadRequest, "publish_privacy public hanya relevan saat auto_publish aktif")
+	if request.PublishPrivacy != "private" && !*request.AutoPublish {
+		writeError(w, http.StatusBadRequest, "publish_privacy selain private hanya relevan saat auto_publish aktif")
 		return
 	}
 	channelID := r.PathValue("id")
