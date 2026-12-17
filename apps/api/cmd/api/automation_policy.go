@@ -82,6 +82,10 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 		writeError(w, http.StatusBadRequest, "saat ini engine hanya mendukung publikasi otomatis dengan privacy private")
 		return
 	}
+	if *request.AutoPublish && !*request.RequireFactCheck {
+		writeError(w, http.StatusBadRequest, "fact-check gate wajib aktif untuk autonomous publishing")
+		return
+	}
 	if request.MaxDailyUploads == 0 {
 		request.MaxDailyUploads = 3
 	}
