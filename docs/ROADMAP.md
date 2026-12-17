@@ -80,6 +80,7 @@
 - [x] Default fail-closed: policy disabled sampai diaktifkan; target publikasi private; batas upload harian; fact-check wajib.
 - [x] Integration test default policy, validasi privacy, dan penyimpanan policy ditambahkan.
 - [x] Dashboard untuk mengatur policy per channel.
+- [x] Sinkronisasi `approval_required` ke workspace engine existing saat policy disimpan.
 - [ ] Dashboard untuk memantau autonomous runs, blocked review, publishing, dan reconciliation.
 - [x] Enforcement policy pada scheduler dispatch: channel policy aktif dan auto_generate wajib; policy, publish mode, daily cap, dan fact-check flag diteruskan ke job.
 - [x] Autonomous publisher worker untuk konten engine-approved dengan evidence gate, channel/master guard, daily cap, private-only mode, dan idempotent upload reservation.
@@ -87,6 +88,7 @@
 - [x] Schedule tanpa topik manual ketika auto_research aktif; engine menjalankan research/plan dan memilih topik dari hasil riset.
 - [x] Analytics collector background dengan interval default 6 jam, menghormati Master ON dan channel automation policy, menyimpan snapshot channel/video.
 - [ ] Autonomous cadence berdasarkan kapasitas, quota, performa, recovery/retry aman, audit trail terstruktur, dan analytics feedback yang mengubah strategi.
+- [ ] Automated media-rights verifier; publishing tetap harus memblokir konten tanpa bukti hak penggunaan aset.
 - [ ] Retry/backoff, idempotency end-to-end, quota enforcement, audit log, dan alerting.
 
 ## Tahap 4 — Pipeline konten orisinal
