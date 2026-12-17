@@ -74,6 +74,8 @@
 - [ ] Role-based access control, audit log, rate limiting, dan TLS deployment.
 
 ## Tahap 4 — Pipeline konten orisinal
+- [x] Backlog ide per channel melalui workspace engine dan dashboard platform.
+- [x] Generate job produksi dari ide dengan gerbang Master Orchestrator.
 - [ ] Riset dan validasi sumber.
 - [ ] Strategi channel, ide, naskah, storyboard.
 - [ ] Visual/audio melalui adapter.
