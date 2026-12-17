@@ -35,7 +35,7 @@ func TestAutonomousPublisherPublishesOnlyEngineApprovedContent(t *testing.T) {
 		RETURNING id::text`).Scan(&channelID); err != nil { t.Fatalf("create channel: %v", err) }
 	if _, err := db.Exec(ctx, `INSERT INTO channel_automation_policies
 		(channel_id, enabled, auto_research, auto_generate, auto_publish, publish_privacy, max_daily_uploads, require_fact_check)
-		VALUES ($1,true,true,true,true,'private',3,true)`, channelID); err != nil { t.Fatalf("create automation policy: %v", err) }
+		VALUES ($1,true,true,true,true,'public',3,true)`, channelID); err != nil { t.Fatalf("create automation policy: %v", err) }
 	input, _ := json.Marshal(map[string]any{
 		"channel_id": channelID, "engine_workspace_id": "automation-workspace",
 		"production_id": "production-autonomous-1", "engine_job_id": "engine-job-1",
@@ -66,7 +66,7 @@ func TestAutonomousPublisherPublishesOnlyEngineApprovedContent(t *testing.T) {
 	if err := db.QueryRow(ctx, "SELECT input FROM jobs WHERE id=$1", jobID).Scan(&saved); err != nil { t.Fatalf("read job: %v", err) }
 	var result map[string]any
 	if err := json.Unmarshal(saved, &result); err != nil { t.Fatal(err) }
-	if result["published"] != true || result["publish_state"] != "published" || result["published_privacy"] != "private" {
+	if result["published"] != true || result["publish_state"] != "published" || result["published_privacy"] != "public" {
 		t.Fatalf("autonomous publish state not persisted: %#v", result)
 	}
 	if publishCalls != 1 { t.Fatalf("publish calls = %d, want 1", publishCalls) }
