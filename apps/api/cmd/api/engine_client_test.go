@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -97,5 +98,29 @@ func TestPlatformJobStatusCancelRequested(t *testing.T) {
 		if !ok || got != "cancelling" {
 			t.Errorf("platformJobStatus(%q, true) = (%q, %v), want (cancelling, true)", engineStatus, got, ok)
 		}
+	}
+}
+
+func TestEngineClientDownloadVideo(t *testing.T) {
+	const productionID = "production-123"
+	const video = "test-mp4-bytes"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/api/content/"+productionID+"/asset/video" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		if r.Header.Get("x-api-key") != "test-secret" || r.Header.Get("x-workspace-id") != "default" {
+			t.Fatalf("missing engine authentication/workspace headers")
+		}
+		w.Header().Set("Content-Type", "video/mp4")
+		_, _ = w.Write([]byte(video))
+	}))
+	defer server.Close()
+
+	client := newEngineClient(server.URL, "test-secret")
+	var destination bytes.Buffer
+	size, contentType, err := client.downloadVideo(context.Background(), productionID, &destination)
+	if err != nil { t.Fatalf("downloadVideo() error = %v", err) }
+	if size != int64(len(video)) || contentType != "video/mp4" || destination.String() != video {
+		t.Fatalf("unexpected download: size=%d type=%q body=%q", size, contentType, destination.String())
 	}
 }
