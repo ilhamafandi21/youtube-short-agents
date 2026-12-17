@@ -37,17 +37,17 @@ func (s *server) processAutonomousPublish(ctx context.Context, jobID string) {
 	if !autoPublish || published || stringValue(input, "publish_state") != "" { return }
 
 	var channelStatus, workspaceStatus, youtubeChannelID, channelWorkspaceID, privacy string
-	var policyEnabled, policyAutoPublish, requireFactCheck bool
+	var policyEnabled, policyAutoPublish, requireFactCheck, allowAIGeneratedMedia bool
 	var maxDailyUploads int
 	if err := tx.QueryRow(ctx, `SELECT ch.status, ch.engine_workspace_status,
 		COALESCE(ch.youtube_channel_id,''), COALESCE(ch.engine_workspace_id,''),
 		COALESCE(p.enabled,false), COALESCE(p.auto_publish,false),
 		COALESCE(p.publish_privacy,'private'), COALESCE(p.max_daily_uploads,3),
-		COALESCE(p.require_fact_check,true)
+		COALESCE(p.require_fact_check,true), COALESCE(p.allow_ai_generated_media,false)
 		FROM channels ch LEFT JOIN channel_automation_policies p ON p.channel_id=ch.id
 		WHERE ch.id=$1 FOR UPDATE OF ch`, channelID).Scan(
 		&channelStatus, &workspaceStatus, &youtubeChannelID, &channelWorkspaceID,
-		&policyEnabled, &policyAutoPublish, &privacy, &maxDailyUploads, &requireFactCheck); err != nil {
+		&policyEnabled, &policyAutoPublish, &privacy, &maxDailyUploads, &requireFactCheck, &allowAIGeneratedMedia); err != nil {
 		return
 	}
 	if !policyEnabled || !policyAutoPublish || channelStatus != "active" ||
@@ -80,6 +80,11 @@ func (s *server) processAutonomousPublish(ctx context.Context, jobID string) {
 		if err != nil { reason = "content bundle tidak valid: " + err.Error() }
 		if factCheckRequired || unverifiedClaims > 0 { reason = "content memiliki klaim yang memerlukan fact-check" }
 		s.markAutonomousPublishFailure(ctx, jobID, "blocked_review", reason)
+		return
+	}
+	rightsVerified, rightsReason := autonomousMediaRightsVerified(content, allowAIGeneratedMedia)
+	if !rightsVerified {
+		s.markAutonomousPublishFailure(ctx, jobID, "blocked_review", rightsReason)
 		return
 	}
 
