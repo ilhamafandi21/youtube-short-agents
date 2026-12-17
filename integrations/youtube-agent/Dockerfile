@@ -5,8 +5,7 @@ ARG UPSTREAM_COMMIT=33900b02ee17389d39e830b4906d90ca61c54fd8
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3456 \
-    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
-    AUTOMATION_START_PAUSED=true
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /opt
 COPY patch-upstream.js /opt/patch-upstream.js
