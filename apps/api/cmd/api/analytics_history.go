@@ -73,6 +73,12 @@ func (s *server) storeChannelAnalyticsSnapshot(r *http.Request, channelID string
 		payload.Result.Recent.SubscribersGained, payload.Result.Recent.SubscribersLost,
 		payload.Result.Recent.NetSubscribers, payload.Result.Recent.Available,
 		payload.Result.Recent.Reason, string(raw))
+	if err != nil { return err }
+	_, err = s.db.Exec(r.Context(), `DELETE FROM channel_analytics_snapshots
+		WHERE channel_id=$1 AND id NOT IN (
+			SELECT id FROM channel_analytics_snapshots WHERE channel_id=$1
+			ORDER BY captured_at DESC LIMIT 90
+		)`, channelID)
 	return err
 }
 
