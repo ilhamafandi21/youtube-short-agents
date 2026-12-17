@@ -278,11 +278,11 @@ replaceExactlyOnce(
   `      if (!scheduleEntry) {
         throw new Error(`Content not found in queue: ${contentId}`);
       }
+      if (scheduleEntry.status === 'published') return scheduleEntry;
       if (['private', 'unlisted', 'public'].includes(options.privacyStatus)) {
         scheduleEntry.metadata = { ...scheduleEntry.metadata, privacyStatus: options.privacyStatus };
         await this.db.updateScheduleEntry(scheduleEntry);
-      }
-      if (scheduleEntry.status === 'published') return scheduleEntry;`
+      }`
 );
 
 replaceExactlyOnce(
