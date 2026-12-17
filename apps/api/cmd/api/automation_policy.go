@@ -123,9 +123,9 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 		max_daily_uploads=EXCLUDED.max_daily_uploads, require_fact_check=EXCLUDED.require_fact_check,
 		allow_ai_generated_media=EXCLUDED.allow_ai_generated_media, updated_at=NOW()
 		RETURNING channel_id::text, enabled, auto_research, auto_generate, auto_publish,
-		publish_privacy, max_daily_uploads, require_fact_check, updated_at`,
+		publish_privacy, max_daily_uploads, require_fact_check, allow_ai_generated_media, updated_at`,
 		channelID, *request.Enabled, *request.AutoResearch, *request.AutoGenerate,
-		*request.AutoPublish, request.PublishPrivacy, request.MaxDailyUploads, *request.RequireFactCheck).Scan(
+		*request.AutoPublish, request.PublishPrivacy, request.MaxDailyUploads, *request.RequireFactCheck, allowAIGeneratedMedia).Scan(
 		&policy.ChannelID, &policy.Enabled, &policy.AutoResearch, &policy.AutoGenerate,
 		&policy.AutoPublish, &policy.PublishPrivacy, &policy.MaxDailyUploads,
 		&policy.RequireFactCheck, &policy.AllowAIGeneratedMedia, &policy.UpdatedAt)
