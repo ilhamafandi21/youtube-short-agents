@@ -13,6 +13,7 @@ import (
 
 type videoAnalyticsSnapshot struct {
 	VideoID string `json:"videoId"`
+	LearningSnapshot json.RawMessage `json:"learningSnapshot"`
 	VideoDetails struct {
 		Title string `json:"title"`
 		PublishedAt string `json:"publishedAt"`
