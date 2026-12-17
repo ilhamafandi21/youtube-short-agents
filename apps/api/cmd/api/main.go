@@ -211,6 +211,21 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 			expires_at TIMESTAMPTZ NOT NULL,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`,
+		`CREATE TABLE IF NOT EXISTS schedules (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			channel_id UUID NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+			kind TEXT NOT NULL DEFAULT 'production' CHECK (kind='production'),
+			input JSONB NOT NULL DEFAULT '{}'::jsonb,
+			interval_minutes INTEGER NOT NULL CHECK (interval_minutes >= 120),
+			enabled BOOLEAN NOT NULL DEFAULT false,
+			next_run_at TIMESTAMPTZ NOT NULL,
+			last_run_at TIMESTAMPTZ,
+			last_job_id UUID REFERENCES jobs(id) ON DELETE SET NULL,
+			last_error TEXT,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+			updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		)`,
+		`CREATE INDEX IF NOT EXISTS schedules_due_idx ON schedules (enabled, next_run_at)`,
 		`INSERT INTO app_settings (key, value)
 			VALUES ('orchestrator', '{"enabled": false}'::jsonb)
 			ON CONFLICT (key) DO NOTHING`,
