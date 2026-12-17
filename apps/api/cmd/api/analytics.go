@@ -34,3 +34,32 @@ func (s *server) getChannelAnalytics(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(result)
 }
+
+func (s *server) getChannelVideoAnalytics(w http.ResponseWriter, r *http.Request) {
+	var channelStatus, workspaceStatus, workspaceID, youtubeChannelID string
+	err := s.db.QueryRow(r.Context(), `SELECT status, engine_workspace_status,
+		COALESCE(engine_workspace_id,''), COALESCE(youtube_channel_id,'')
+		FROM channels WHERE id=$1`, r.PathValue("id")).Scan(
+		&channelStatus, &workspaceStatus, &workspaceID, &youtubeChannelID)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "channel tidak ditemukan")
+		return
+	}
+	if channelStatus == "archived" || workspaceStatus != "ready" || workspaceID == "" ||
+		youtubeChannelID == "" || s.engine == nil || !s.engine.enabled() {
+		writeError(w, http.StatusConflict, "channel harus terhubung ke YouTube dan workspace engine harus siap")
+		return
+	}
+	result, err := s.engine.getWorkspaceVideoAnalytics(r.Context(), workspaceID)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "gagal mengambil performa video dari workspace channel")
+		return
+	}
+	if !json.Valid(result) {
+		writeError(w, http.StatusBadGateway, "format analytics video dari engine tidak valid")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(result)
+}
