@@ -76,8 +76,9 @@
 ## Tahap 4 — Pipeline konten orisinal
 - [x] Backlog ide per channel melalui workspace engine dan dashboard platform.
 - [x] Generate job produksi dari ide dengan gerbang Master Orchestrator.
+- [x] Konfigurasi strategi per channel melalui API/dashboard; hanya disimpan sebagai draft, tidak menyalakan autonomous operator.
 - [ ] Riset dan validasi sumber.
-- [ ] Strategi channel, ide, naskah, storyboard.
+- [x] Konfigurasi strategi channel dan backlog ide; naskah/storyboard otomatis masih perlu verifikasi end-to-end.
 - [ ] Visual/audio melalui adapter.
 - [ ] Server TTS lokal Kokoro/Piper dan uji audio narasi end-to-end.
 - [ ] Rendering FFmpeg, quality checks, asset library.
