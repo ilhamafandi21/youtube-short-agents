@@ -106,9 +106,10 @@ func (s *server) updateChannelAutomationPolicy(w http.ResponseWriter, r *http.Re
 		return
 	}
 	allowAIGeneratedMedia := request.AllowAIGeneratedMedia != nil && *request.AllowAIGeneratedMedia
+	allowAutonomousLearning := *request.Enabled && *request.AutoGenerate
 	if workspaceID != "" && s.engine != nil && s.engine.enabled() {
 		approvalRequired := !(*request.Enabled && *request.AutoGenerate && *request.AutoPublish)
-		if err := s.engine.updateWorkspaceAutomationPolicy(r.Context(), workspaceID, approvalRequired, request.PublishPrivacy, allowAIGeneratedMedia); err != nil {
+		if err := s.engine.updateWorkspaceAutomationPolicy(r.Context(), workspaceID, approvalRequired, request.PublishPrivacy, allowAIGeneratedMedia, allowAutonomousLearning); err != nil {
 			writeError(w, http.StatusBadGateway, "gagal menerapkan autonomous policy pada workspace engine: "+err.Error())
 			return
 		}
