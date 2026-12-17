@@ -64,7 +64,7 @@
 - [x] Provisioning ulang untuk channel yang dibuat saat engine belum aktif.
 - [x] OAuth authorization-code flow per channel dengan state sekali pakai dan scope upload/read-only.
 - [x] Penyimpanan credential client dan refresh token pada workspace engine yang terisolasi.
-- [ ] Live OAuth verification dengan Google Cloud credentials operator.
+- [ ] Live OAuth dan pembacaan analytics verification dengan Google Cloud credentials operator.
 
 ## Tahap 3D — Keamanan API
 - [x] Bearer token middleware untuk seluruh endpoint API selain health check.
@@ -91,6 +91,8 @@
 - [ ] Penjadwalan berdasarkan data audiens/channel.
 
 ## Tahap 6 — Analytics
-- [ ] Metrik channel/video.
+- [x] Adapter API analytics read-only per channel melalui workspace engine.
+- [x] Dashboard untuk memuat dan me-refresh snapshot analytics channel.
+- [ ] Normalisasi metrik channel/video menjadi KPI, time series, dan tren.
 - [ ] Eksperimen jadwal dan format.
 - [ ] Umpan balik performa ke strategi dan scheduler.
