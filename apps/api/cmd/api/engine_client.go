@@ -202,8 +202,14 @@ func normalizeWorkspaceID(workspaceID string) string {
 	return workspaceID
 }
 
-func (c *engineClient) configureWorkspaceYouTube(ctx context.Context, workspaceID, clientID, clientSecret, redirectURI string) error {
+func (c *engineClient) configureWorkspaceYouTube(ctx context.Context, workspaceID, clientID, clientSecret, redirectURI, localAIBaseURL, localAIModel string) error {
 	return c.putWorkspaceConfig(ctx, workspaceID, "credentials", map[string]any{
+		"aiProvider": map[string]any{
+			"provider": "ollama",
+			"apiKey": "ollama",
+			"baseURL": normalizeLocalAIBaseURL(localAIBaseURL),
+			"model": normalizeLocalAIModel(localAIModel),
+		},
 		"youtube": map[string]any{
 			"client_id": clientID,
 			"client_secret": clientSecret,
