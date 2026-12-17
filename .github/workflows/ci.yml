@@ -112,3 +112,14 @@ jobs:
             -H "x-api-key: ci-test-key" -H "x-workspace-id: $workspace_id" \
             -H "Content-Type: application/json" -d '{}')
           test "$workspace_status" = "403"
+          # Verify the pinned runtime can render a valid vertical MP4 with an audio track.
+          docker exec youtube-agent-poc ffmpeg -hide_banner -loglevel error -y \
+            -f lavfi -i color=c=black:s=360x640:r=24:d=2 \
+            -f lavfi -i sine=frequency=440:duration=2 -shortest \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac /tmp/shorts-smoke.mp4
+          dimensions=$(docker exec youtube-agent-poc ffprobe -v error -select_streams v:0 \
+            -show_entries stream=width,height -of csv=s=x:p=0 /tmp/shorts-smoke.mp4)
+          test "$dimensions" = "360x640"
+          audio_codec=$(docker exec youtube-agent-poc ffprobe -v error -select_streams a:0 \
+            -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 /tmp/shorts-smoke.mp4)
+          test -n "$audio_codec"
