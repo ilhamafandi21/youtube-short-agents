@@ -59,14 +59,14 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] Temukan risiko: scheduler upstream default aktif saat runtime workspace siap.
 - [x] Siapkan patch build-time yang menonaktifkan scheduler internal dan menolak resume melalui endpoint global maupun per-workspace.
 - [x] Siapkan Dockerfile terisolasi dan profile opsional `agent-poc` tanpa port host.
-- [ ] Build dan jalankan image pada Docker lokal.
+- [x] Build dan smoke test image Docker di CI; uji Docker lokal pada mesin pengembang masih diperlukan.
 - [x] Implementasikan Go adapter untuk submit produksi melalui API engine dengan API key.
 - [x] Implementasikan sinkronisasi status engine saat `GET /api/v1/jobs/{id}` dipanggil.
 - [x] Implementasikan kontrol resume/cancel job melalui Go API dengan gerbang Master ON untuk resume.
 - [x] Implementasikan worker polling status engine (default 15 detik, dapat dikonfigurasi).
 - [x] Implementasikan sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
 - [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap tersedia sebagai emergency stop.
-- [ ] Build Docker dan verifikasi runtime bahwa scheduler upstream tidak dapat diaktifkan kembali.\n- [ ] Produksi MP4 lokal tanpa provider berbayar.
+- [x] CI build Docker dan verifikasi runtime bahwa scheduler upstream tidak dapat diaktifkan kembali melalui endpoint global maupun per-workspace.\n- [ ] Produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
 
 Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
