@@ -11,6 +11,7 @@ type SystemStatus = {
 };
 type Job = { id: string; kind: string; status: string; created_at: string };
 type Idea = { id: string; topic: string; style?: string; status?: string };
+type ChannelStrategy = { objective?: string; audience?: string; contentPillars?: string[]; cadencePerWeek?: number; videosPerRun?: number; defaultFormat?: string; defaultLength?: string; primaryKpi?: string; targetWindowDays?: number };
 type Schedule = {
   id: string; channel_id: string; channel_name: string;
   interval_minutes: number; enabled: boolean; input: { topic?: string };
@@ -67,6 +68,8 @@ export default function App() {
   const [ideaLength, setIdeaLength] = useState("medium");
   const [editingIdeaID, setEditingIdeaID] = useState("");
   const [editingIdeaTopic, setEditingIdeaTopic] = useState("");
+  const [strategyForm, setStrategyForm] = useState({ objective: "", audience: "", contentPillars: "", cadencePerWeek: "1", videosPerRun: "1", defaultFormat: "explainer", defaultLength: "medium", primaryKpi: "views", targetWindowDays: "28" });
+  const [strategyLoaded, setStrategyLoaded] = useState(false);
   const [scheduleChannelID, setScheduleChannelID] = useState("");
   const [scheduleTopic, setScheduleTopic] = useState("");
   const [scheduleHours, setScheduleHours] = useState("2");
@@ -251,6 +254,57 @@ export default function App() {
     }
   }
 
+  async function loadChannelStrategy() {
+    if (!ideaChannelID) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const strategy = await request<ChannelStrategy>("/v1/channels/" + ideaChannelID + "/strategy");
+      setStrategyForm({
+        objective: strategy.objective || "",
+        audience: strategy.audience || "",
+        contentPillars: (strategy.contentPillars || []).join("\n"),
+        cadencePerWeek: String(strategy.cadencePerWeek || 1),
+        videosPerRun: String(strategy.videosPerRun || 1),
+        defaultFormat: strategy.defaultFormat || "explainer",
+        defaultLength: strategy.defaultLength || "medium",
+        primaryKpi: strategy.primaryKpi || "views",
+        targetWindowDays: String(strategy.targetWindowDays || 28),
+      });
+      setStrategyLoaded(true);
+      setNotice("Strategi channel berhasil dimuat.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal memuat strategi channel");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveChannelStrategy(event: FormEvent) {
+    event.preventDefault();
+    if (!ideaChannelID) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await request("/v1/channels/" + ideaChannelID + "/strategy", {
+        method: "PUT",
+        body: JSON.stringify({
+          ...strategyForm,
+          contentPillars: strategyForm.contentPillars.split("\\n").map((item) => item.trim()).filter(Boolean),
+          cadencePerWeek: Number(strategyForm.cadencePerWeek),
+          videosPerRun: Number(strategyForm.videosPerRun),
+          targetWindowDays: Number(strategyForm.targetWindowDays),
+          status: "draft",
+        }),
+      });
+      setStrategyLoaded(true);
+      setNotice("Strategi disimpan sebagai draft. Operator otomatis belum dijalankan.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal menyimpan strategi channel");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function submitIdea(event: FormEvent) {
     event.preventDefault();
     if (!ideaChannelID) return;
@@ -639,6 +693,37 @@ export default function App() {
         </article>
       </section>
 
+      <section className="grid lower">
+        <article className="panel">
+          <p className="eyebrow">CHANNEL STRATEGY</p><h2>Strategi channel</h2>
+          <p className="muted">Atur tujuan, audiens, pilar konten, dan target. Disimpan sebagai draft; tidak menyalakan autonomous operator.</p>
+          <div className="row-actions"><button className="refresh" onClick={() => void loadChannelStrategy()} disabled={busy || !ideaChannelID}>Muat strategi channel terpilih</button></div>
+          <form onSubmit={saveChannelStrategy}>
+            <label>Objective
+              <textarea rows={2} value={strategyForm.objective} onChange={(e) => setStrategyForm({ ...strategyForm, objective: e.target.value })} maxLength={1000} required />
+            </label>
+            <label>Target audience
+              <input value={strategyForm.audience} onChange={(e) => setStrategyForm({ ...strategyForm, audience: e.target.value })} maxLength={500} required />
+            </label>
+            <label>Content pillars (satu per baris)
+              <textarea rows={3} value={strategyForm.contentPillars} onChange={(e) => setStrategyForm({ ...strategyForm, contentPillars: e.target.value })} placeholder={"Edukasi sains\\nFakta unik\\nEksperimen"} required />
+            </label>
+            <label>Format default
+              <select value={strategyForm.defaultFormat} onChange={(e) => setStrategyForm({ ...strategyForm, defaultFormat: e.target.value })}><option value="explainer">Explainer</option><option value="tutorial">Tutorial</option><option value="list">List</option><option value="review">Review</option><option value="story">Story</option></select>
+            </label>
+            <label>Default length
+              <select value={strategyForm.defaultLength} onChange={(e) => setStrategyForm({ ...strategyForm, defaultLength: e.target.value })}><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select>
+            </label>
+            <label>Primary KPI
+              <select value={strategyForm.primaryKpi} onChange={(e) => setStrategyForm({ ...strategyForm, primaryKpi: e.target.value })}><option value="views">Views</option><option value="watch_hours">Watch hours</option><option value="subscribers">Subscribers</option><option value="engagement">Engagement</option><option value="revenue">Revenue</option></select>
+            </label>
+            <div className="grid"><label>Videos per week<input type="number" min="1" max="7" value={strategyForm.cadencePerWeek} onChange={(e) => setStrategyForm({ ...strategyForm, cadencePerWeek: e.target.value })} /></label><label>Videos per run<input type="number" min="1" max="5" value={strategyForm.videosPerRun} onChange={(e) => setStrategyForm({ ...strategyForm, videosPerRun: e.target.value })} /></label></div>
+            <label>Target window (days)<input type="number" min="7" max="365" value={strategyForm.targetWindowDays} onChange={(e) => setStrategyForm({ ...strategyForm, targetWindowDays: e.target.value })} /></label>
+            <button className="primary" type="submit" disabled={busy || !ideaChannelID || !strategyForm.objective.trim() || !strategyForm.audience.trim()}>Simpan strategi sebagai draft</button>
+          </form>
+          {strategyLoaded && <small className="hint">Strategi termuat untuk channel yang sedang dipilih pada Bank Ide.</small>}
+        </article>
+      </section>
           <p className="eyebrow">AUTOMATION SCHEDULE</p><h2>Jadwalkan produksi</h2>
           <p className="muted">Buat produksi berulang untuk channel aktif dengan workspace siap. Interval minimum 2 jam.</p>
           <form onSubmit={submitSchedule}>
