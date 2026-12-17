@@ -21,7 +21,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Privacy upload per channel mendukung `private`, `unlisted`, dan `public`; setting diteruskan ke workspace engine dan dipakai saat schedule/upload dibuat.
 - [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
 - [x] Endpoint policy menyinkronkan `approval_required` ke workspace engine yang sudah ada, sehingga channel lama tidak harus dibuat ulang untuk memakai autonomous approval.
-- [x] CI run #50070877154 sukses pada seluruh job: Go tests/vet, dashboard build, Python compile, engine patch checks, Docker engine build, health check, dan scheduler safety verification. Pada run #50071185433, Go tests/vet, dashboard, Python, dan engine patch kembali lulus; engine runtime sedang diverifikasi ulang setelah rights provenance patch.
+- [x] CI run #50071185433 sukses pada seluruh job: Go tests/vet, dashboard build, Python compile, engine patch checks, Docker engine build, health check, dan scheduler safety verification setelah integrasi media provenance dan consent AI-generated.
 - [x] Integration test untuk default policy, validasi privacy, dan penyimpanan policy ditambahkan; CI untuk commit ini belum dijalankan.
 - [x] Worker autonomous publishing dipanggil setelah job selesai dan artefak tersinkron; hanya mempublikasikan bundle yang sudah `review_status=approved`, lolos evidence gate, channel aktif/terhubung, Master ON, dan daily cap belum tercapai.
 - [x] Upload di-reserve sebelum side effect; hasil tidak pasti masuk `reconciliation_required` dan tidak di-retry otomatis untuk mencegah duplikasi.
