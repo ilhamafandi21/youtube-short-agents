@@ -65,7 +65,6 @@ export default function App() {
   const [ideaLength, setIdeaLength] = useState("medium");
   const [editingIdeaID, setEditingIdeaID] = useState("");
   const [editingIdeaTopic, setEditingIdeaTopic] = useState("");
-  const [ideaLength, setIdeaLength] = useState("medium");
   const [scheduleChannelID, setScheduleChannelID] = useState("");
   const [scheduleTopic, setScheduleTopic] = useState("");
   const [scheduleHours, setScheduleHours] = useState("2");
