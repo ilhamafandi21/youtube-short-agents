@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -15,32 +16,28 @@ type productionJob struct {
 	Input map[string]any
 }
 
-func (s *server) loadProductionJob(r *http.Request) (productionJob, bool) {
+func (s *server) loadProductionJob(w http.ResponseWriter, r *http.Request) (productionJob, bool) {
 	var job productionJob
 	var raw []byte
 	err := s.db.QueryRow(r.Context(), "SELECT id::text, kind, status, input FROM jobs WHERE id=$1",
 		r.PathValue("id")).Scan(&job.ID, &job.Kind, &job.Status, &raw)
 	if err != nil {
-		writeError(wFromRequest(r), http.StatusNotFound, "job tidak ditemukan")
+		writeError(w, http.StatusNotFound, "job tidak ditemukan")
 		return job, false
 	}
 	if err := json.Unmarshal(raw, &job.Input); err != nil {
-		writeError(wFromRequest(r), http.StatusInternalServerError, "data input job tidak valid")
+		writeError(w, http.StatusInternalServerError, "data input job tidak valid")
 		return job, false
 	}
 	if job.Kind != "production" {
-		writeError(wFromRequest(r), http.StatusConflict, "job ini bukan job produksi")
+		writeError(w, http.StatusConflict, "job ini bukan job produksi")
 		return job, false
 	}
 	return job, true
 }
 
-// wFromRequest is replaced at each handler call site; it exists only to keep
-// job loading shared without hiding the actual response writer.
-func wFromRequest(_ *http.Request) http.ResponseWriter { return nil }
-
 func (s *server) getJobContent(w http.ResponseWriter, r *http.Request) {
-	job, ok := s.loadProductionJob(r)
+	job, ok := s.loadProductionJob(w, r)
 	if !ok { return }
 	productionID := stringValue(job.Input, "production_id")
 	workspaceID := stringValue(job.Input, "engine_workspace_id")
@@ -101,6 +98,10 @@ func (s *server) publishJob(w http.ResponseWriter, r *http.Request) {
 	if !ok { return }
 	if approved, _ := job.Input["platform_approved"].(bool); !approved {
 		writeError(w, http.StatusConflict, "approval manusia wajib dilakukan sebelum upload")
+		return
+	}
+	if published, _ := job.Input["published"].(bool); published {
+		writeError(w, http.StatusConflict, "konten ini sudah diunggah")
 		return
 	}
 	channelID := stringValue(job.Input, "channel_id")
