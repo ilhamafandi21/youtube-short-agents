@@ -62,7 +62,7 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [ ] Build dan jalankan image pada Docker lokal.
 - [x] Implementasikan Go adapter untuk submit produksi melalui API engine dengan API key.
 - [x] Implementasikan sinkronisasi status engine saat `GET /api/v1/jobs/{id}` dipanggil.
-- [x] Implementasikan kontrol resume/cancel job melalui Go API dengan gerbang Master ON untuk resume.
+- [x] Implementasikan kontrol resume/cancel job melalui Go API dengan gerbang Master ON untuk resume.\n- [x] Implementasikan worker polling status engine (default 15 detik, dapat dikonfigurasi).
 - [ ] Implementasikan sinkronisasi artefak MP4.
 - [ ] Buktikan Master OFF memblokir dispatch engine.
 - [ ] Produksi MP4 lokal tanpa provider berbayar.
