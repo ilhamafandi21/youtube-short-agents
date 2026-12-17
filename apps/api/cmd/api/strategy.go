@@ -62,12 +62,60 @@ func (s *server) saveChannelStrategy(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "contentPillars wajib berisi 1 sampai 8 pilar")
 		return
 	}
-	for _, item := range pillars {
+	for index, item := range pillars {
 		pillar, valid := item.(string)
-		if !valid || strings.TrimSpace(pillar) == "" || len([]rune(strings.TrimSpace(pillar))) > 100 {
+		pillar = strings.TrimSpace(pillar)
+		if !valid || pillar == "" || len([]rune(pillar)) > 100 {
 			writeError(w, http.StatusBadRequest, "setiap content pillar harus berupa teks 1 sampai 100 karakter")
 			return
 		}
+		pillars[index] = pillar
+	}
+	strategy["objective"] = objective
+	strategy["audience"] = audience
+
+	numericDefaults := map[string]float64{"cadencePerWeek": 1, "videosPerRun": 1, "targetWindowDays": 28}
+	numericRanges := map[string][2]float64{
+		"cadencePerWeek": {1, 7},
+		"videosPerRun": {1, 5},
+		"targetWindowDays": {7, 365},
+	}
+	for key, fallback := range numericDefaults {
+		value, exists := strategy[key]
+		if !exists {
+			strategy[key] = fallback
+			continue
+		}
+		number, valid := value.(float64)
+		bounds := numericRanges[key]
+		if !valid || number != float64(int(number)) || number < bounds[0] || number > bounds[1] {
+			writeError(w, http.StatusBadRequest, key+" berada di luar rentang yang diizinkan")
+			return
+		}
+	}
+	enumDefaults := map[string]string{
+		"defaultFormat": "explainer",
+		"defaultLength": "medium",
+		"primaryKpi": "views",
+	}
+	enumAllowed := map[string]map[string]bool{
+		"defaultFormat": {"explainer": true, "tutorial": true, "list": true, "review": true, "story": true},
+		"defaultLength": {"short": true, "medium": true, "long": true},
+		"primaryKpi": {"views": true, "watch_hours": true, "subscribers": true, "engagement": true, "revenue": true},
+	}
+	for key, fallback := range enumDefaults {
+		value, exists := strategy[key]
+		if !exists {
+			strategy[key] = fallback
+			continue
+		}
+		option, valid := value.(string)
+		option = strings.TrimSpace(option)
+		if !valid || !enumAllowed[key][option] {
+			writeError(w, http.StatusBadRequest, key+" tidak dikenal")
+			return
+		}
+		strategy[key] = option
 	}
 	// Strategy is saved as configuration only. Autonomous operator start is intentionally
 	// not exposed because it could dispatch internally outside the platform Master gate.
