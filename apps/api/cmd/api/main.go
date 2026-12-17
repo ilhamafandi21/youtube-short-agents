@@ -113,6 +113,15 @@ func main() {
 		localTTSModel: strings.TrimSpace(os.Getenv("LOCAL_TTS_MODEL")),
 	}
 	if s.artifactDir == "" { s.artifactDir = "/var/lib/youtube-short-agents/artifacts" }
+	schedulerInterval := 30 * time.Second
+	if configured := strings.TrimSpace(os.Getenv("PLATFORM_SCHEDULER_INTERVAL")); configured != "" {
+		if parsed, parseErr := time.ParseDuration(configured); parseErr == nil && parsed > 0 {
+			schedulerInterval = parsed
+		} else {
+			log.Printf("PLATFORM_SCHEDULER_INTERVAL tidak valid; menggunakan default %s", schedulerInterval)
+		}
+	}
+	go s.runPlatformScheduler(ctx, schedulerInterval)
 	if s.engine.enabled() {
 		pollInterval := 15 * time.Second
 		if configured := strings.TrimSpace(os.Getenv("ENGINE_STATUS_POLL_INTERVAL")); configured != "" {
@@ -144,6 +153,10 @@ func main() {
 	mux.HandleFunc("POST /api/v1/jobs/{id}/resume", s.resumeJob)
 	mux.HandleFunc("POST /api/v1/jobs/{id}/cancel", s.cancelJob)
 	mux.HandleFunc("POST /api/v1/jobs", s.createJob)
+	mux.HandleFunc("GET /api/v1/schedules", s.listSchedules)
+	mux.HandleFunc("POST /api/v1/schedules", s.createSchedule)
+	mux.HandleFunc("PUT /api/v1/schedules/{id}", s.updateSchedule)
+	mux.HandleFunc("DELETE /api/v1/schedules/{id}", s.deleteSchedule)
 
 	httpServer := &http.Server{
 		Addr: ":8080", Handler: cors(requireAPIToken(mux, os.Getenv("API_AUTH_TOKEN")), os.Getenv("CORS_ALLOWED_ORIGINS")),
