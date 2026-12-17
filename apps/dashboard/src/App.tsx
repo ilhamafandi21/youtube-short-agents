@@ -61,10 +61,6 @@ export default function App() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [analyticsChannelID, setAnalyticsChannelID] = useState("");
   const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
-  const [strategyChannelID, setStrategyChannelID] = useState("");
-  const [strategyObjective, setStrategyObjective] = useState("");
-  const [strategyAudience, setStrategyAudience] = useState("");
-  const [strategyPillars, setStrategyPillars] = useState("");
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [ideaChannelID, setIdeaChannelID] = useState("");
   const [ideaTopic, setIdeaTopic] = useState("");
@@ -379,50 +375,6 @@ export default function App() {
       setNotice(forceRefresh ? "Analytics channel berhasil diperbarui dari engine." : "Analytics channel berhasil dimuat.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Gagal mengambil analytics channel");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function loadChannelStrategy() {
-    if (!strategyChannelID) return;
-    setBusy(true);
-    setNotice("");
-    try {
-      const strategy = await request<Record<string, unknown>>("/v1/channels/" + strategyChannelID + "/strategy");
-      setStrategyObjective(String(strategy.objective ?? ""));
-      setStrategyAudience(String(strategy.audience ?? ""));
-      setStrategyPillars(Array.isArray(strategy.contentPillars) ? strategy.contentPillars.map(String).join("\n") : "");
-      setNotice("Strategi channel berhasil dimuat.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Gagal memuat strategi channel");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveChannelStrategy(event: FormEvent) {
-    event.preventDefault();
-    if (!strategyChannelID) return;
-    const pillars = strategyPillars.split("\n").map((item) => item.trim()).filter(Boolean);
-    if (pillars.length < 1 || pillars.length > 8) {
-      setNotice("Isi 1 sampai 8 content pillar, satu per baris.");
-      return;
-    }
-    setBusy(true);
-    setNotice("");
-    try {
-      await request("/v1/channels/" + strategyChannelID + "/strategy", {
-        method: "PUT",
-        body: JSON.stringify({
-          objective: strategyObjective.trim(),
-          audience: strategyAudience.trim(),
-          contentPillars: pillars,
-        }),
-      });
-      setNotice("Strategi channel tersimpan sebagai draft. Autonomous operator belum dijalankan.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Gagal menyimpan strategi channel");
     } finally {
       setBusy(false);
     }
@@ -852,33 +804,7 @@ export default function App() {
         </article>
       </section>
 
-      <section className="grid lower">
-        <article className="panel">
-          <p className="eyebrow">CHANNEL STRATEGY</p><h2>Strategi konten channel</h2>
-          <p className="muted">Simpan objective, target audience, dan content pillars pada workspace channel. Ini hanya menyimpan konfigurasi draft; tidak mengaktifkan autonomous operator.</p>
-          <label>Channel
-            <select value={strategyChannelID} onChange={(e) => setStrategyChannelID(e.target.value)}>
-              <option value="">Pilih workspace channel</option>
-              {channels.filter((channel) => channel.status !== "archived" && channel.engine_workspace_status === "ready").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
-            </select>
-          </label>
-          <button className="refresh" onClick={() => void loadChannelStrategy()} disabled={busy || !strategyChannelID}>Muat strategi</button>
-        </article>
-        <article className="panel">
-          <form onSubmit={saveChannelStrategy}>
-            <label>Objective
-              <textarea rows={3} maxLength={1000} value={strategyObjective} onChange={(e) => setStrategyObjective(e.target.value)} placeholder="Tujuan utama channel dan nilai yang diberikan kepada penonton." required />
-            </label>
-            <label>Target audience
-              <textarea rows={2} maxLength={500} value={strategyAudience} onChange={(e) => setStrategyAudience(e.target.value)} placeholder="Siapa penonton utama channel ini?" required />
-            </label>
-            <label>Content pillars <span className="hint">(1–8, satu per baris)</span>
-              <textarea rows={5} value={strategyPillars} onChange={(e) => setStrategyPillars(e.target.value)} placeholder={"Sains populer\nFakta sejarah\nTeknologi"} required />
-            </label>
-            <button className="primary" type="submit" disabled={busy || !strategyChannelID || !strategyObjective.trim() || !strategyAudience.trim()}>Simpan strategi draft</button>
-          </form>
-        </article>
-      </section>
+
 
       </>}
       {notice && <div className="notice" role="status">{notice}</div>}
