@@ -141,6 +141,7 @@ func main() {
 	mux.HandleFunc("GET /api/v1/channels", s.listChannels)
 	mux.HandleFunc("POST /api/v1/channels", s.createChannel)
 	mux.HandleFunc("PUT /api/v1/channels/{id}", s.updateChannel)
+	mux.HandleFunc("GET /api/v1/channels/{id}/analytics", s.getChannelAnalytics)
 	mux.HandleFunc("GET /api/v1/channels/{id}/ideas", s.listChannelIdeas)
 	mux.HandleFunc("POST /api/v1/channels/{id}/ideas", s.createChannelIdea)
 	mux.HandleFunc("PATCH /api/v1/channels/{id}/ideas/{ideaID}", s.updateChannelIdea)
