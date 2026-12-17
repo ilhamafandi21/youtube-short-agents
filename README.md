@@ -18,8 +18,12 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
 - [x] CI dashboard build sukses; Go integration test sempat menemukan satu fixture cleanup yang belum ikut mengosongkan tabel policy dan sudah diperbaiki. CI terbaru sedang berjalan.
 - [x] Integration test untuk default policy, validasi privacy, dan penyimpanan policy ditambahkan; CI untuk commit ini belum dijalankan.
-- [ ] Worker autonomous lifecycle untuk auto-publish setelah quality/evidence/rights gate, rekonsiliasi upload, retry/recovery, dan audit trail belum selesai.
+- [x] Worker autonomous publishing dipanggil setelah job selesai dan artefak tersinkron; hanya mempublikasikan bundle yang sudah `review_status=approved`, lolos evidence gate, channel aktif/terhubung, Master ON, dan daily cap belum tercapai.
+- [x] Upload di-reserve sebelum side effect; hasil tidak pasti masuk `reconciliation_required` dan tidak di-retry otomatis untuk mencegah duplikasi.
+- [x] Konten yang belum approved atau memiliki klaim yang butuh fact-check masuk `blocked_review`, bukan dipaksa publish.
+- [ ] Retry/recovery aman untuk kegagalan sebelum side effect, audit trail terstruktur, dan rekonsiliasi otomatis masih belum selesai.
 - [ ] Auto topic discovery yang mengisi jadwal tanpa input topik manual belum selesai; scheduler saat ini masih memerlukan topik pada input jadwal.
+- [ ] CI untuk worker autonomous publishing terbaru sedang berjalan; jangan anggap upload end-to-end terverifikasi sebelum CI dan live OAuth test selesai.
 - [ ] Analytics feedback loop, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
