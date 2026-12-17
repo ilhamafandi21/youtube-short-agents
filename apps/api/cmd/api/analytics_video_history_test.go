@@ -40,10 +40,10 @@ func TestPersistAndReadVideoAnalyticsHistory(t *testing.T) {
 	if err != nil { t.Fatalf("connect test database: %v", err) }
 	defer db.Close()
 	if err := migrate(ctx, db); err != nil { t.Fatalf("migrate test database: %v", err) }
-	if _, err := db.Exec(ctx, "TRUNCATE TABLE channel_automation_policies, video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels, jobs"); err != nil {
+	if _, err := db.Exec(ctx, "TRUNCATE TABLE adaptive_cadence_adjustments, channel_automation_policies, video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels, jobs"); err != nil {
 		t.Fatalf("clear fixtures: %v", err)
 	}
-	t.Cleanup(func(){ _, _ = db.Exec(context.Background(), "TRUNCATE TABLE channel_automation_policies, video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels, jobs") })
+	t.Cleanup(func(){ _, _ = db.Exec(context.Background(), "TRUNCATE TABLE adaptive_cadence_adjustments, channel_automation_policies, video_analytics_snapshots, channel_analytics_snapshots, schedules, oauth_states, channels, jobs") })
 	var channelA, channelB string
 	for _, target := range []*string{&channelA,&channelB} {
 		if err := db.QueryRow(ctx, "INSERT INTO channels (name) VALUES ('Video history test') RETURNING id::text").Scan(target); err != nil {
