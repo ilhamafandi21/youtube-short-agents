@@ -377,7 +377,7 @@ replaceExactlyOnce(
   'utils/ai-video-generator.js',
   `      paths.push(assetPath);
     }
-
+      
     return paths;
   }
 
