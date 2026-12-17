@@ -182,6 +182,18 @@ func (c *engineClient) postJobAction(ctx context.Context, jobID, action string, 
 	return nil
 }
 
+func normalizeLocalAIBaseURL(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" { return "http://ollama:11434/v1" }
+	return value
+}
+
+func normalizeLocalAIModel(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" { return "qwen3:4b" }
+	return value
+}
+
 func normalizeWorkspaceID(workspaceID string) string {
 	workspaceID = strings.TrimSpace(workspaceID)
 	if workspaceID == "" {
@@ -245,7 +257,7 @@ func (c *engineClient) putWorkspaceConfig(ctx context.Context, workspaceID, reso
 	return nil
 }
 
-func (c *engineClient) createWorkspace(ctx context.Context, name, timezone string) (string, error) {
+func (c *engineClient) createWorkspace(ctx context.Context, name, timezone, localAIBaseURL, localAIModel string) (string, error) {
 	if !c.enabled() {
 		return "", errors.New("YouTube agent belum dikonfigurasi")
 	}
@@ -255,6 +267,12 @@ func (c *engineClient) createWorkspace(ctx context.Context, name, timezone strin
 		"approvalRequired": true,
 		"automationPaused": true,
 		"timezone": timezone,
+		"credentials": map[string]any{"aiProvider": map[string]any{
+			"provider": "ollama",
+			"apiKey": "ollama",
+			"baseURL": normalizeLocalAIBaseURL(localAIBaseURL),
+			"model": normalizeLocalAIModel(localAIModel),
+		}},
 	})
 	if err != nil {
 		return "", err
