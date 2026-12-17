@@ -166,6 +166,24 @@ docker compose --profile agent-poc ps
 ```
 Model disimpan pada volume Docker `ollama_models` dan tidak perlu diunduh ulang setiap restart. Ollama maupun engine tidak dipublikasikan ke port host. Default ini memakai model teks lokal Qwen3 4B dan renderer slideshow FFmpeg; narasi suara lokal memerlukan server Kokoro/Piper terpisah yang dapat dijangkau container. Jangan mengisi credential cloud jika ingin menghindari biaya. Scheduler internal upstream dipaksa nonaktif oleh patch build-time; semua kontrol otomatis harus melalui Go Master Orchestrator. Lihat [runbook POC](docs/STAGE3_POC.md).
 
+### Runtime AI dan TTS lokal
+
+Profile `agent-poc` menyediakan:
+- Ollama untuk text generation lokal (model default `qwen3:4b`).
+- Kokoro FastAPI CPU `v0.10.0` untuk narasi lokal OpenAI-compatible; hanya jaringan internal Docker, tanpa port host.
+- Engine memakai `TTS_PROVIDER=local`, voice `af_heart`, model `kokoro`.
+
+Jalankan setelah menyalin `.env.example` menjadi `.env` dan mengisi API token:
+```powershell
+docker compose --profile agent-poc up -d ollama kokoro
+docker compose --profile agent-poc exec ollama ollama pull qwen3:4b
+docker compose --profile agent-poc build youtube-agent
+docker compose --profile agent-poc up -d youtube-agent
+docker compose --profile agent-poc ps
+```
+
+Kokoro CPU dapat membutuhkan RAM dan waktu inisialisasi yang cukup besar. Build/start service bukan bukti audio berhasil dihasilkan; verifikasi narasi WAV/MP3 dan MP4 hasil pipeline masih menjadi pengujian runtime wajib. Untuk mesin dengan GPU NVIDIA, konfigurasi image GPU Kokoro perlu dipilih dan diuji secara terpisah.
+
 ## Keamanan dan biaya
 
 Jangan commit `.env`, API key, token, OAuth secret, atau kredensial channel. Provider cloud/paid tidak dikonfigurasi di profile POC. Default video provider adalah slideshow lokal. Engine hanya berada pada jaringan internal Docker dan API key wajib disetel saat menjalankan profile POC.
