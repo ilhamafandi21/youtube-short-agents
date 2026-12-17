@@ -103,8 +103,14 @@ func (s *server) processAutonomousPublish(ctx context.Context, jobID string) {
 
 func autonomousContentPublishable(raw json.RawMessage) (approved, factCheckRequired bool, unverifiedClaims int, err error) {
 	var bundle struct {
+		Status string `json:"status"`
 		ReviewStatus string `json:"review_status"`
 		ReviewStatusCamel string `json:"reviewStatus"`
+		Assets struct {
+			FinalVideo struct {
+				Simulated bool `json:"simulated"`
+			} `json:"finalVideo"`
+		} `json:"assets"`
 		Script struct {
 			FactCheckRequired bool `json:"factCheckRequired"`
 			UnverifiedClaimCount int `json:"unverifiedClaimCount"`
@@ -114,7 +120,7 @@ func autonomousContentPublishable(raw json.RawMessage) (approved, factCheckRequi
 	if err := json.Unmarshal(raw, &bundle); err != nil { return false, false, 0, err }
 	status := bundle.ReviewStatus
 	if status == "" { status = bundle.ReviewStatusCamel }
-	return status == "approved", bundle.Script.FactCheckRequired,
+	return bundle.Status == "ready" && status == "approved" && !bundle.Assets.FinalVideo.Simulated, bundle.Script.FactCheckRequired,
 		bundle.Script.UnverifiedClaimCount, nil
 }
 
