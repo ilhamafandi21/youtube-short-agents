@@ -6,25 +6,30 @@ Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **fr
 
 ## Progress terbaru — 17 Desember 2026
 
-**Tahap 6 — validasi awal analytics video (implementasi pertama):**
-- [x] Menambahkan validator kontrak payload analytics video dari workspace engine.
-- [x] Memastikan envelope `result` berupa object dan field `totalVideos` (jika tersedia) merupakan integer non-negatif.
-- [x] Memvalidasi `topPerformers` dan `insights` sebagai array jika field tersedia; field metrik yang tidak tersedia tidak dibuat-buat.
-- [x] Membatasi payload analytics video hingga 4 MiB dan menolak JSON malformed/trailing data.
-- [x] Menambahkan unit test untuk payload valid/parsial, tipe envelope/array/item yang salah, nilai negatif/fractional, trailing JSON, dan batas ukuran.\n- [x] Memvalidasi setiap `topPerformers` sebagai object dan setiap `insights` sebagai string tanpa mewajibkan metrik opsional yang belum terverifikasi.
-- [ ] Menjalankan CI untuk commit implementasi ini; hasil workflow belum terverifikasi.
-- [ ] Normalisasi dan persistensi snapshot metrik per video di PostgreSQL belum diimplementasikan; kontrak reporting window dan field provider masih harus diverifikasi dari runtime engine.
-- [ ] UI tabel video dan human-reviewed strategy feedback belum diimplementasikan.
+**Tahap 6 — analytics video: persistensi awal dan API history**
 
-Dokumen desain dan urutan implementasi: [Analytics Feedback Loop](docs/ANALYTICS_FEEDBACK_LOOP.md).
+- [x] Validasi envelope payload, array, item top performer, insight, batas ukuran, dan JSON malformed.
+- [x] Kontrak payload diverifikasi terhadap source engine yang dipatok pada commit `33900b02ee17389d39e830b4906d90ca61c54fd8`: setiap top performer adalah performance report dengan `videoId`, `videoDetails`, `analytics`, `performance`, dan `analyzedAt`.
+- [x] Normalisasi field yang tersedia: video ID/title/published date, reporting period, views, impressions, CTR, watch time, average view duration/percentage, engagement, likes/comments, subscriber deltas, dan performance score.
+- [x] Data simulasi serta report tanpa reporting window valid tidak disimpan sebagai bukti analytics.
+- [x] Nilai metrik yang tidak tersedia tetap NULL; tidak diubah menjadi nol.
+- [x] PostgreSQL `video_analytics_snapshots` dengan unique key channel + video + reporting window dan idempotent upsert.
+- [x] Endpoint history channel-scoped dengan pagination (`limit`, `offset`) dan filter tanggal (`from`, `to`).
+- [x] Integration test untuk normalisasi, menolak data simulasi, upsert idempotent, pagination/filter dasar, dan isolasi antar-channel telah ditambahkan.
+- [ ] Hasil CI untuk commit ini belum diverifikasi.
+- [ ] UI tabel video, analysis service, rekomendasi, human review, dan audit trail belum dibuat.
+
+Endpoint baru: `GET /api/v1/channels/{id}/analytics/videos/history?limit=30&offset=0&from=YYYY-MM-DD&to=YYYY-MM-DD`.
+
+Dokumen desain dan batasan data: [Analytics Feedback Loop](docs/ANALYTICS_FEEDBACK_LOOP.md).
 
 **Tahap berikutnya:**
-1. Tambahkan skema PostgreSQL untuk snapshot analytics per video dengan upsert idempotent.
-2. Tambahkan endpoint history per channel dengan pagination dan batas rentang tanggal.
-3. Bangun analysis service yang hanya membandingkan reporting window sebanding dan mengembalikan `insufficient_data` bila sampel tidak cukup.
-4. Tambahkan draft rekomendasi, review accept/reject, dan audit trail; rekomendasi tidak boleh mengubah strategi atau memicu publishing secara otomatis.
-5. Ganti tampilan JSON mentah dashboard dengan tabel performa video dan panel review rekomendasi.
-6. Jalankan seluruh CI dan lakukan verifikasi live menggunakan OAuth operator sebelum mengaktifkan pengumpulan terjadwal.
+1. Jalankan dan perbaiki seluruh Go test/CI termasuk PostgreSQL integration test.
+2. Tambahkan API contract tests untuk reporting period, metrik NULL, dan pagination/date boundary.
+3. Bangun analysis service dengan perbandingan reporting window sebanding dan hasil `insufficient_data`.
+4. Tambahkan recommendation draft, accept/reject human review, dan audit trail.
+5. Bangun dashboard tabel performa video dan panel review rekomendasi.
+6. Verifikasi live menggunakan OAuth channel operator sebelum collection terjadwal diaktifkan.
 
 ## Tujuan
 
