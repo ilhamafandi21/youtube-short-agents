@@ -29,6 +29,11 @@ type JobDetail = Job & {
   artifact_available?: boolean;
   artifact_url?: string;
 };
+type AutomationPolicy = {
+  channel_id: string; enabled: boolean; auto_research: boolean; auto_generate: boolean;
+  auto_publish: boolean; publish_privacy: "private" | "unlisted" | "public";
+  max_daily_uploads: number; require_fact_check: boolean; updated_at?: string;
+};
 type Channel = {
   id: string;
   name: string;
@@ -111,6 +116,8 @@ export default function App() {
   const [scheduleChannelID, setScheduleChannelID] = useState("");
   const [scheduleTopic, setScheduleTopic] = useState("");
   const [scheduleHours, setScheduleHours] = useState("2");
+  const [policyChannelID, setPolicyChannelID] = useState("");
+  const [automationPolicy, setAutomationPolicy] = useState<AutomationPolicy | null>(null);
   const [channelName, setChannelName] = useState("");
   const [channelId, setChannelId] = useState("");
   const [channelNiche, setChannelNiche] = useState("");
@@ -158,6 +165,36 @@ export default function App() {
       .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : "Gagal memuat ide channel"); });
     return () => { active = false; };
   }, [apiToken, ideaChannelID]);
+
+  useEffect(() => {
+    if (!apiToken || !policyChannelID) { setAutomationPolicy(null); return; }
+    let active = true;
+    request<AutomationPolicy>("/v1/channels/" + policyChannelID + "/automation-policy")
+      .then((policy) => { if (active) setAutomationPolicy(policy); })
+      .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : "Gagal memuat automation policy"); });
+    return () => { active = false; };
+  }, [apiToken, policyChannelID]);
+
+  async function saveAutomationPolicy(event: FormEvent) {
+    event.preventDefault();
+    if (!automationPolicy || !policyChannelID) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const saved = await request<AutomationPolicy>("/v1/channels/" + policyChannelID + "/automation-policy", {
+        method: "PUT", body: JSON.stringify({
+          enabled: automationPolicy.enabled, auto_research: automationPolicy.auto_research,
+          auto_generate: automationPolicy.auto_generate, auto_publish: automationPolicy.auto_publish,
+          publish_privacy: automationPolicy.publish_privacy, max_daily_uploads: automationPolicy.max_daily_uploads,
+          require_fact_check: automationPolicy.require_fact_check
+        })
+      });
+      setAutomationPolicy(saved);
+      setNotice("Automation policy channel berhasil disimpan.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal menyimpan automation policy");
+    } finally { setBusy(false); }
+  }
 
   function submitToken(event: FormEvent) {
     event.preventDefault();
@@ -822,6 +859,36 @@ export default function App() {
               <div><span className={schedule.enabled ? "pill online" : "pill offline"}>{schedule.enabled ? "AKTIF" : "PAUSE"}</span><button className="refresh" onClick={() => void toggleSchedule(schedule)} disabled={busy}>{schedule.enabled ? "Pause" : "Aktifkan"}</button><button className="refresh" onClick={() => void deleteSchedule(schedule)} disabled={busy}>Hapus</button></div>
             </div>)}</div>}
           <small className="hint">Jadwal berjalan hanya ketika Master Orchestrator ON, channel aktif, dan workspace engine siap.</small>
+        </article>
+      </section>
+
+      <section className="grid lower">
+        <article className="panel">
+          <p className="eyebrow">AUTONOMOUS OPERATIONS</p><h2>Automation policy per channel</h2>
+          <p className="muted">Aktifkan siklus otomatis. Publikasi default private; fact-check tetap menjadi quality gate.</p>
+          <label>Channel
+            <select value={policyChannelID} onChange={(e) => setPolicyChannelID(e.target.value)}>
+              <option value="">Pilih channel</option>
+              {channels.map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
+            </select>
+          </label>
+          {automationPolicy && <form onSubmit={saveAutomationPolicy}>
+            <label className="check"><input type="checkbox" checked={automationPolicy.enabled} onChange={(e) => setAutomationPolicy({ ...automationPolicy, enabled: e.target.checked })} /> Aktifkan autonomous workflow</label>
+            <label className="check"><input type="checkbox" checked={automationPolicy.auto_research} onChange={(e) => setAutomationPolicy({ ...automationPolicy, auto_research: e.target.checked })} /> Research otomatis</label>
+            <label className="check"><input type="checkbox" checked={automationPolicy.auto_generate} onChange={(e) => setAutomationPolicy({ ...automationPolicy, auto_generate: e.target.checked })} /> Produksi otomatis</label>
+            <label className="check"><input type="checkbox" checked={automationPolicy.auto_publish} onChange={(e) => setAutomationPolicy({ ...automationPolicy, auto_publish: e.target.checked })} /> Publishing otomatis</label>
+            <label>Privasi publikasi
+              <select value={automationPolicy.publish_privacy} onChange={(e) => setAutomationPolicy({ ...automationPolicy, publish_privacy: e.target.value as AutomationPolicy["publish_privacy"] })}>
+                <option value="private">Private (default)</option><option value="unlisted">Unlisted</option><option value="public">Public</option>
+              </select>
+            </label>
+            <label>Batas upload per hari
+              <input type="number" min="1" max="20" value={automationPolicy.max_daily_uploads} onChange={(e) => setAutomationPolicy({ ...automationPolicy, max_daily_uploads: Number(e.target.value) })} />
+            </label>
+            <label className="check"><input type="checkbox" checked={automationPolicy.require_fact_check} onChange={(e) => setAutomationPolicy({ ...automationPolicy, require_fact_check: e.target.checked })} /> Wajib fact-check sebelum publish</label>
+            <button className="primary" type="submit" disabled={busy}>Simpan automation policy</button>
+          </form>}
+          {!policyChannelID && <div className="empty">Pilih channel untuk mengatur otomatisasi.</div>}
         </article>
       </section>
 
