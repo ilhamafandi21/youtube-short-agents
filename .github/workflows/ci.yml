@@ -93,12 +93,21 @@ jobs:
             sleep 5
           done
           test -s /tmp/engine-health.json
+          workspace_response=$(curl -fsS -X POST http://127.0.0.1:3456/api/workspaces \
+            -H "x-api-key: ci-test-key" -H "x-workspace-id: default" \
+            -H "Content-Type: application/json" \
+            -d '{"name":"CI Isolated Workspace","isolatedCredentials":true,"approvalRequired":true,"automationPaused":true,"timezone":"Asia/Jakarta"}')
+          workspace_id=$(printf '%s' "$workspace_response" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).result.id")
+          test -n "$workspace_id"
+          dashboard_status=$(curl -sS -o /tmp/workspace-dashboard.json -w "%{http_code}" \
+            http://127.0.0.1:3456/api/dashboard -H "x-api-key: ci-test-key" -H "x-workspace-id: $workspace_id")
+          test "$dashboard_status" = "200"
           status=$(curl -sS -o /tmp/automation-response.json -w "%{http_code}" \
             -X POST http://127.0.0.1:3456/api/automation/resume \
             -H "x-api-key: ci-test-key" -H "Content-Type: application/json" -d '{}')
           test "$status" = "403"
           workspace_status=$(curl -sS -o /tmp/workspace-automation-response.json -w "%{http_code}" \
-            -X POST http://127.0.0.1:3456/api/workspaces/default/automation/resume \
-            -H "x-api-key: ci-test-key" -H "x-workspace-id: default" \
+            -X POST "http://127.0.0.1:3456/api/workspaces/$workspace_id/automation/resume" \
+            -H "x-api-key: ci-test-key" -H "x-workspace-id: $workspace_id" \
             -H "Content-Type: application/json" -d '{}')
           test "$workspace_status" = "403"
