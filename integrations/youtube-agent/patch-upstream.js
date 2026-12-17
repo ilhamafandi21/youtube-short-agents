@@ -34,8 +34,38 @@ replaceExactlyOnce(
 
 replaceExactlyOnce(
   'index.js',
-  `const lengthLabels = { short: '2-4 minutes', medium: '8-12 minutes', long: '15-20 minutes' };`,
-  `const lengthLabels = { short: '1-3 minutes', medium: '8-12 minutes', long: '15-20 minutes' };`
+  `    const strategyContext = rawStrategyContext || {};`,
+  `    let strategyContext = rawStrategyContext || {};`
+);
+replaceExactlyOnce(
+  'index.js',
+  `    const profile = await this.db.getChannelProfile() || {};
+    const lengthLabels = { short: '2-4 minutes', medium: '8-12 minutes', long: '15-20 minutes' };`,
+  `    const profile = await this.db.getChannelProfile() || {};
+    const channelStrategy = await this.db.getChannelStrategy() || {};
+    if (typeof this.agents.strategy?.researchAndPlanChannel === 'function') {
+      try {
+        const researchResult = await this.runGenerationStage(jobId, 'research', 5, () =>
+          this.agents.strategy.researchAndPlanChannel({ ...channelStrategy, videos_per_run: 1 })
+        );
+        const plan = Array.isArray(researchResult?.plan) ? researchResult.plan : [];
+        const planned = plan.find(item => item.topic === topic) || plan[0] || {};
+        strategyContext = {
+          ...strategyContext,
+          objective: strategyContext.objective || channelStrategy.objective,
+          audience: strategyContext.audience || channelStrategy.audience,
+          valueProposition: strategyContext.valueProposition || channelStrategy.value_proposition,
+          constraints: strategyContext.constraints || channelStrategy.constraints,
+          pillar: strategyContext.pillar || planned.pillar || channelStrategy.contentPillars?.[0] || null,
+          angle: planned.angle || strategyContext.angle,
+          rationale: planned.rationale || strategyContext.rationale,
+          researchSources: researchResult?.research?.sourceCatalog || []
+        };
+      } catch (error) {
+        this.logger.warn('Live research stage unavailable; continuing with saved channel strategy: ' + error.message);
+      }
+    }
+    const lengthLabels = { short: '1-3 minutes', medium: '8-12 minutes', long: '15-20 minutes' };`
 );
 
 replaceExactlyOnce(
@@ -161,7 +191,7 @@ const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
 const workspaceManager = fs.readFileSync(path.join(root, 'utils/channel-workspace-manager.js'), 'utf8');
-if (!upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') || !upstreamIndex.includes("short: '1-3 minutes'") ||
+if (!upstreamIndex.includes('researchAndPlanChannel') || !upstreamIndex.includes("'research', 5") || !upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') || !upstreamIndex.includes("short: '1-3 minutes'") ||
     !scheduler.includes('this.isEnabled = false;') ||
     !scheduler.includes('Internal scheduler resume is disabled') ||
     !workspaceRoutes.includes('Internal scheduler is disabled; use the platform Master Orchestrator') ||
