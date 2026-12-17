@@ -12,6 +12,11 @@ type SystemStatus = {
 type Job = { id: string; kind: string; status: string; created_at: string };
 type Idea = { id: string; topic: string; style?: string; status?: string };
 type AnalyticsSnapshot = { id: string; captured_at: string; channel_views: number | null; subscribers: number | null; subscribers_hidden: boolean; video_count: number | null; recent_views: number | null; watch_hours: number | null; subscribers_gained: number | null; subscribers_lost: number | null; net_subscribers: number | null; recent_available: boolean; recent_reason?: string };
+type VideoLearningHistory = {
+  id: string; video_id: string; title?: string | null; reporting_start: string; reporting_end: string;
+  views?: number | null; performance_score?: number | null; learning_status: "pending" | "running" | "failed" | "completed";
+  learning_attempts: number; learning_last_attempt_at?: string | null; learning_last_error?: string | null;
+};
 type ChannelStrategy = { objective?: string; audience?: string; contentPillars?: string[]; cadencePerWeek?: number; videosPerRun?: number; defaultFormat?: string; defaultLength?: string; primaryKpi?: string; targetWindowDays?: number };
 type Schedule = {
   id: string; channel_id: string; channel_name: string;
@@ -110,6 +115,7 @@ export default function App() {
   const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
   const [videoAnalyticsData, setVideoAnalyticsData] = useState<Record<string, unknown> | null>(null);
   const [analyticsHistory, setAnalyticsHistory] = useState<AnalyticsSnapshot[]>([]);
+  const [videoLearningHistory, setVideoLearningHistory] = useState<VideoLearningHistory[]>([]);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [ideaChannelID, setIdeaChannelID] = useState("");
   const [ideaTopic, setIdeaTopic] = useState("");
@@ -233,6 +239,7 @@ export default function App() {
     setAnalyticsData(null);
     setVideoAnalyticsData(null);
     setAnalyticsHistory([]);
+    setVideoLearningHistory([]);
   }
 
   async function loadJob(jobId: string) {
@@ -483,8 +490,10 @@ export default function App() {
     setNotice("");
     try {
       const data = await request<Record<string, unknown>>("/v1/channels/" + analyticsChannelID + "/analytics/videos");
+      const history = await request<VideoLearningHistory[]>("/v1/channels/" + analyticsChannelID + "/analytics/videos/history?limit=30");
       setVideoAnalyticsData(data);
-      setNotice("Performa video channel berhasil dimuat.");
+      setVideoLearningHistory(history);
+      setNotice("Performa video dan status autonomous learning berhasil dimuat.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Gagal mengambil performa video");
     } finally {
@@ -953,7 +962,7 @@ export default function App() {
           <p className="eyebrow">CHANNEL ANALYTICS</p><h2>Performa YouTube</h2>
           <p className="muted">Ambil data analytics langsung melalui workspace channel yang terhubung. Permintaan refresh dapat memicu pengambilan data terbaru dari YouTube.</p>
           <label>Channel
-            <select value={analyticsChannelID} onChange={(e) => { setAnalyticsChannelID(e.target.value); setAnalyticsData(null); setVideoAnalyticsData(null); setAnalyticsHistory([]); }}>
+            <select value={analyticsChannelID} onChange={(e) => { setAnalyticsChannelID(e.target.value); setAnalyticsData(null); setVideoAnalyticsData(null); setAnalyticsHistory([]); setVideoLearningHistory([]); }}>
               <option value="">Pilih channel terhubung</option>
               {channels.filter((channel) => Boolean(channel.youtube_channel_id) && channel.engine_workspace_status === "ready").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
             </select>
@@ -971,6 +980,17 @@ export default function App() {
           <div className="panel-heading"><div><p className="eyebrow">VIDEO PERFORMANCE</p><h2>Performa konten</h2></div></div>
           {!videoAnalyticsData ? <div className="empty">Muat performa video untuk melihat top performers dan insight dari workspace channel.</div> :
             <pre className="review-json">{JSON.stringify(videoAnalyticsData, null, 2)}</pre>}
+          <div className="panel-heading"><div><p className="eyebrow">AUTONOMOUS LEARNING</p><h2>Status analisis per video</h2></div><span className="pill queued">{videoLearningHistory.length} video</span></div>
+          {videoLearningHistory.length === 0 ? <div className="empty">Belum ada snapshot learning. Collector akan memproses video nyata yang tersedia dari YouTube Analytics.</div> :
+            <div className="job-list">{videoLearningHistory.map((video) => <div className="job" key={video.id}>
+              <div>
+                <strong>{video.title || video.video_id}</strong>
+                <small>{video.reporting_start} – {video.reporting_end} · Views: {video.views ?? "—"} · Score: {video.performance_score == null ? "—" : video.performance_score.toFixed(1)}</small>
+                <small>Learning: {video.learning_status} · Attempts: {video.learning_attempts}{video.learning_last_attempt_at ? " · " + new Date(video.learning_last_attempt_at).toLocaleString() : ""}</small>
+                {video.learning_last_error && <small className="error-text">{video.learning_last_error}</small>}
+              </div>
+              <span className={"pill " + (video.learning_status === "completed" ? "success" : video.learning_status === "failed" ? "danger" : "queued")}>{video.learning_status}</span>
+            </div>)}</div>}
           {latestAnalytics && <>
             <div className="analytics-kpis">{analyticsMetrics.map((metric) => <div className="analytics-kpi" key={metric.label}>
               <span>{metric.label}</span><strong>{metric.value}</strong><small>{renderMetricChange(metric.change)}</small>
