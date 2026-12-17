@@ -53,6 +53,14 @@ func TestChannelAutomationPolicyDefaultsAndValidation(t *testing.T) {
 	if invalidRec.Code != http.StatusBadRequest {
 		t.Fatalf("invalid privacy returned %d: %s", invalidRec.Code, invalidRec.Body.String())
 	}
+	unsafeReq := httptest.NewRequest(http.MethodPut, "/api/v1/channels/"+channelID+"/automation-policy",
+		bytes.NewBufferString(`{"enabled":true,"auto_research":true,"auto_generate":true,"auto_publish":true,"publish_privacy":"private","max_daily_uploads":3,"require_fact_check":false}`))
+	unsafeReq.SetPathValue("id", channelID)
+	unsafeRec := httptest.NewRecorder()
+	s.updateChannelAutomationPolicy(unsafeRec, unsafeReq)
+	if unsafeRec.Code != http.StatusBadRequest {
+		t.Fatalf("disabling fact-check with auto-publish returned %d: %s", unsafeRec.Code, unsafeRec.Body.String())
+	}
 	putReq := httptest.NewRequest(http.MethodPut, "/api/v1/channels/"+channelID+"/automation-policy",
 		bytes.NewBufferString(`{"enabled":true,"auto_research":true,"auto_generate":true,"auto_publish":true,"publish_privacy":"private","max_daily_uploads":5,"require_fact_check":true}`))
 	putReq.SetPathValue("id", channelID)
