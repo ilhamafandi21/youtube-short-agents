@@ -143,3 +143,58 @@ func (s *server) updateChannel(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, channel)
 }
+
+func (s *server) provisionChannel(w http.ResponseWriter, r *http.Request) {
+	if s.engine == nil || !s.engine.enabled() {
+		writeError(w, http.StatusServiceUnavailable, "YouTube engine belum dikonfigurasi atau belum aktif")
+		return
+	}
+	tx, err := s.db.Begin(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal memulai transaksi provisioning")
+		return
+	}
+	defer tx.Rollback(r.Context())
+
+	var channel channelRecord
+	err = tx.QueryRow(r.Context(), `SELECT id::text, name, COALESCE(youtube_channel_id,''), COALESCE(niche,''),
+		language, timezone, status, COALESCE(engine_workspace_id,''), engine_workspace_status, created_at, updated_at
+		FROM channels WHERE id=$1 FOR UPDATE`, r.PathValue("id")).Scan(
+		&channel.ID, &channel.Name, &channel.YouTubeChannelID, &channel.Niche, &channel.Language,
+		&channel.Timezone, &channel.Status, &channel.EngineWorkspaceID, &channel.EngineWorkspaceStatus,
+		&channel.CreatedAt, &channel.UpdatedAt)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "channel tidak ditemukan")
+		return
+	}
+	if channel.EngineWorkspaceID != "" && channel.EngineWorkspaceStatus == "ready" {
+		if err := tx.Commit(r.Context()); err != nil {
+			writeError(w, http.StatusInternalServerError, "gagal menyimpan status channel")
+			return
+		}
+		writeJSON(w, http.StatusOK, channel)
+		return
+	}
+	workspaceID, err := s.engine.createWorkspace(r.Context(), channel.Name, channel.Timezone)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, "gagal membuat workspace engine: "+err.Error())
+		return
+	}
+	err = tx.QueryRow(r.Context(), `UPDATE channels SET engine_workspace_id=$1, engine_workspace_status='ready', updated_at=NOW()
+		WHERE id=$2
+		RETURNING id::text, name, COALESCE(youtube_channel_id,''), COALESCE(niche,''),
+		language, timezone, status, COALESCE(engine_workspace_id,''), engine_workspace_status, created_at, updated_at`,
+		workspaceID, channel.ID).Scan(
+		&channel.ID, &channel.Name, &channel.YouTubeChannelID, &channel.Niche, &channel.Language,
+		&channel.Timezone, &channel.Status, &channel.EngineWorkspaceID, &channel.EngineWorkspaceStatus,
+		&channel.CreatedAt, &channel.UpdatedAt)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal menyimpan mapping workspace channel")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		writeError(w, http.StatusInternalServerError, "gagal menyimpan provisioning channel")
+		return
+	}
+	writeJSON(w, http.StatusOK, channel)
+}
