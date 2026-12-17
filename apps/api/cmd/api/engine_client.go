@@ -387,10 +387,18 @@ func stringValue(values map[string]any, key string) string {
 	return strings.TrimSpace(value)
 }
 
-func (c *engineClient) updateWorkspaceAutomationPolicy(ctx context.Context, workspaceID string, approvalRequired bool, privacyStatus string, allowAIGeneratedMedia bool) error {
+func (c *engineClient) updateWorkspaceAutomationPolicy(ctx context.Context, workspaceID string, approvalRequired bool, privacyStatus string, allowAIGeneratedMedia bool, allowAutonomousLearning bool) error {
 	result, err := c.workspaceJSON(ctx, http.MethodPut,
 		"/api/workspaces/"+url.PathEscape(workspaceID)+"/automation-policy",
-		workspaceID, map[string]any{"approvalRequired": approvalRequired, "privacyStatus": privacyStatus, "allowAIGeneratedMedia": allowAIGeneratedMedia})
+		workspaceID, map[string]any{"approvalRequired": approvalRequired, "privacyStatus": privacyStatus, "allowAIGeneratedMedia": allowAIGeneratedMedia, "allowAutonomousLearning": allowAutonomousLearning})
+	if err != nil { return err }
+	return checkEngineSuccess(result)
+}
+
+func (c *engineClient) refreshWorkspaceVideoLearning(ctx context.Context, workspaceID, videoID string) error {
+	result, err := c.workspaceJSON(ctx, http.MethodPost,
+		"/api/retention/"+url.PathEscape(videoID)+"/refresh",
+		workspaceID, map[string]string{"measurementWindow": "7d"})
 	if err != nil { return err }
 	return checkEngineSuccess(result)
 }
