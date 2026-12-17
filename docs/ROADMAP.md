@@ -77,6 +77,8 @@
 - [x] Backlog ide per channel melalui workspace engine dan dashboard platform.
 - [x] Generate job produksi dari ide dengan gerbang Master Orchestrator.
 - [x] Strategy context channel (objective, audience, value proposition, constraints, content pillar) diteruskan ke pipeline saat generate dari ide.
+- [x] Research stage memanggil trend/competitor research agent dan meneruskan source catalog ke strategy stage.
+- [x] Research fallback menjaga pipeline tetap berjalan tanpa mengarang URL/sumber ketika sinyal live tidak tersedia.
 - [x] API, scheduler, dan pipeline engine menggunakan durasi Shorts 1–3 menit.
 - [x] Konfigurasi strategi per channel melalui API/dashboard; hanya disimpan sebagai draft, tidak menyalakan autonomous operator.
 - [ ] Riset dan validasi sumber.
