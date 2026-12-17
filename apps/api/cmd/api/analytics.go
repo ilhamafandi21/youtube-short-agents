@@ -61,6 +61,10 @@ func (s *server) getChannelVideoAnalytics(w http.ResponseWriter, r *http.Request
 		return
 	}
 	result = validated
+	if err := s.storeVideoAnalyticsSnapshots(r, r.PathValue("id"), result); err != nil {
+		writeError(w, http.StatusInternalServerError, "analytics video berhasil diambil tetapi gagal disimpan")
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(result)
