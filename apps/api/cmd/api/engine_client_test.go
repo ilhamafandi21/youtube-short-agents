@@ -30,7 +30,7 @@ func TestEngineClientGetStatus(t *testing.T) {
 	defer server.Close()
 
 	client := newEngineClient(server.URL, "test-secret")
-	got, err := client.getStatus(context.Background(), jobID)
+	got, err := client.getStatus(context.Background(), jobID, "default")
 	if err != nil {
 		t.Fatalf("getStatus() error = %v", err)
 	}
@@ -89,8 +89,8 @@ func TestEngineClientJobActions(t *testing.T) {
 	}))
 	defer server.Close()
 	client := newEngineClient(server.URL, "test-secret")
-	if err := client.resume(context.Background(), "job-1", "script"); err != nil { t.Fatalf("resume() error = %v", err) }
-	if err := client.cancel(context.Background(), "job-1", "stop"); err != nil { t.Fatalf("cancel() error = %v", err) }
+	if err := client.resume(context.Background(), "job-1", "script", "default"); err != nil { t.Fatalf("resume() error = %v", err) }
+	if err := client.cancel(context.Background(), "job-1", "stop", "default"); err != nil { t.Fatalf("cancel() error = %v", err) }
 	if !seen["resume"] || !seen["cancel"] { t.Fatalf("actions not received: %#v", seen) }
 }
 
@@ -121,9 +121,43 @@ func TestEngineClientDownloadVideo(t *testing.T) {
 
 	client := newEngineClient(server.URL, "test-secret")
 	var destination bytes.Buffer
-	size, contentType, err := client.downloadVideo(context.Background(), productionID, &destination)
+	size, contentType, err := client.downloadVideo(context.Background(), productionID, "default", &destination)
 	if err != nil { t.Fatalf("downloadVideo() error = %v", err) }
 	if size != int64(len(video)) || contentType != "video/mp4" || destination.String() != video {
 		t.Fatalf("unexpected download: size=%d type=%q body=%q", size, contentType, destination.String())
 	}
+}
+
+func TestEngineClientUsesSelectedWorkspace(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("x-workspace-id"); got != "channel-science" {
+			t.Fatalf("x-workspace-id = %q, want channel-science", got)
+		}
+		_, _ = w.Write([]byte(`{"success":true,"result":{"jobId":"job-channel"}}`))
+	}))
+	defer server.Close()
+	client := newEngineClient(server.URL, "test-secret")
+	jobID, err := client.submit(context.Background(), map[string]any{"topic":"Black holes"}, "channel-science")
+	if err != nil { t.Fatalf("submit() error = %v", err) }
+	if jobID != "job-channel" { t.Fatalf("job ID = %q, want job-channel", jobID) }
+}
+
+func TestEngineClientCreateWorkspace(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/workspaces" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		if r.Header.Get("x-api-key") != "test-secret" { t.Fatal("missing API key") }
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
+		if body["isolatedCredentials"] != true || body["approvalRequired"] != true || body["automationPaused"] != true {
+			t.Fatalf("workspace safety defaults missing: %#v", body)
+		}
+		_, _ = w.Write([]byte(`{"success":true,"result":{"id":"science-channel"}}`))
+	}))
+	defer server.Close()
+	client := newEngineClient(server.URL, "test-secret")
+	id, err := client.createWorkspace(context.Background(), "Science Channel", "Asia/Jakarta")
+	if err != nil { t.Fatalf("createWorkspace() error = %v", err) }
+	if id != "science-channel" { t.Fatalf("workspace ID = %q", id) }
 }
