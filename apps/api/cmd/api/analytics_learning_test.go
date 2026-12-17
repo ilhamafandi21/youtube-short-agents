@@ -56,7 +56,7 @@ func TestAnalyticsLearningRefreshIsIdempotentAndBackedOff(t *testing.T) {
 			http.Error(w, "analytics provider unavailable", http.StatusBadGateway)
 			return
 		}
-		_, _ = w.Write([]byte(`{"success":true,"result":{"measured":true}}`))
+		_, _ = w.Write([]byte(`{"success":true,"result":{"measured":true},"learning":{"confidence":"high"},"analytics":{"simulated":false}}`))
 	}))
 	defer engineServer.Close()
 	s := &server{db: db, engine: newEngineClient(engineServer.URL, "test-secret")}
