@@ -76,6 +76,8 @@
 ## Tahap 4 — Pipeline konten orisinal
 - [x] Backlog ide per channel melalui workspace engine dan dashboard platform.
 - [x] Generate job produksi dari ide dengan gerbang Master Orchestrator.
+- [x] Strategy context channel (objective, audience, value proposition, constraints, content pillar) diteruskan ke pipeline saat generate dari ide.
+- [x] API, scheduler, dan pipeline engine menggunakan durasi Shorts 1–3 menit.
 - [x] Konfigurasi strategi per channel melalui API/dashboard; hanya disimpan sebagai draft, tidak menyalakan autonomous operator.
 - [ ] Riset dan validasi sumber.
 - [x] Konfigurasi strategi channel dan backlog ide; naskah/storyboard otomatis masih perlu verifikasi end-to-end.
