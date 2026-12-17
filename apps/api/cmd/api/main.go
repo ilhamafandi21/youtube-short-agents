@@ -72,6 +72,17 @@ func main() {
 	}
 
 	s := &server{db: db, engine: newEngineClient(os.Getenv("YOUTUBE_AGENT_URL"), os.Getenv("YOUTUBE_AGENT_API_KEY"))}
+	if s.engine.enabled() {
+		pollInterval := 15 * time.Second
+		if configured := strings.TrimSpace(os.Getenv("ENGINE_STATUS_POLL_INTERVAL")); configured != "" {
+			if parsed, parseErr := time.ParseDuration(configured); parseErr == nil && parsed > 0 {
+				pollInterval = parsed
+			} else {
+				log.Printf("ENGINE_STATUS_POLL_INTERVAL tidak valid; menggunakan default %s", pollInterval)
+			}
+		}
+		go s.runEngineStatusPoller(ctx, pollInterval)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.HandleFunc("GET /api/v1/system/status", s.systemStatus)
@@ -332,7 +343,7 @@ func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
 	}
 	engineJobID := stringValue(job.Input, "engine_job_id")
 	if engineJobID != "" && s.engine.enabled() {
-		engineStatus, syncErr := s.engine.getStatus(r.Context(), engineJobID)
+		engineStatus, mapped, syncErr := s.syncEngineStatus(r.Context(), job.ID, engineJobID)
 		if syncErr != nil {
 			job.EngineSyncError = "status engine belum dapat disinkronkan"
 		} else {
@@ -341,19 +352,7 @@ func (s *server) getJob(w http.ResponseWriter, r *http.Request) {
 			job.Progress = engineStatus.Progress
 			job.Title = engineStatus.Title
 			job.Error = engineStatus.Error
-			if mapped, ok := platformJobStatus(engineStatus.Status, engineStatus.CancelRequested); ok {
-				job.Status = mapped
-				patch, _ := json.Marshal(map[string]any{
-					"engine_status": engineStatus.Status,
-					"engine_stage": engineStatus.Stage,
-					"engine_progress": engineStatus.Progress,
-					"engine_title": engineStatus.Title,
-					"engine_error": engineStatus.Error,
-				})
-				_, _ = s.db.Exec(r.Context(),
-					"UPDATE jobs SET status=$1, input=input || $2::jsonb WHERE id=$3",
-					mapped, string(patch), job.ID)
-			}
+			if mapped != "" { job.Status = mapped }
 		}
 	}
 	writeJSON(w, http.StatusOK, job)
