@@ -17,7 +17,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type server struct { db *pgxpool.Pool; engine *engineClient; artifactDir string }
+type server struct {
+	db *pgxpool.Pool
+	engine *engineClient
+	artifactDir string
+	oauthClientID string
+	oauthClientSecret string
+	oauthRedirectURL string
+	oauthHTTPClient *http.Client
+	googleTokenURL string
+	googleChannelsURL string
+}
 
 type jobRequest struct {
 	Kind      string         `json:"kind"`
@@ -75,7 +85,21 @@ func main() {
 		log.Fatalf("migrasi database gagal: %v", err)
 	}
 
-	s := &server{db: db, engine: newEngineClient(os.Getenv("YOUTUBE_AGENT_URL"), os.Getenv("YOUTUBE_AGENT_API_KEY")), artifactDir: strings.TrimSpace(os.Getenv("ARTIFACTS_DIR"))}
+	oauthRedirectURL := strings.TrimSpace(os.Getenv("GOOGLE_OAUTH_REDIRECT_URL"))
+	if oauthRedirectURL == "" {
+		oauthRedirectURL = "http://localhost:3000/api/v1/oauth/google/callback"
+	}
+	s := &server{
+		db: db,
+		engine: newEngineClient(os.Getenv("YOUTUBE_AGENT_URL"), os.Getenv("YOUTUBE_AGENT_API_KEY")),
+		artifactDir: strings.TrimSpace(os.Getenv("ARTIFACTS_DIR")),
+		oauthClientID: strings.TrimSpace(os.Getenv("GOOGLE_OAUTH_CLIENT_ID")),
+		oauthClientSecret: strings.TrimSpace(os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET")),
+		oauthRedirectURL: oauthRedirectURL,
+		oauthHTTPClient: &http.Client{Timeout: 20 * time.Second},
+		googleTokenURL: "https://oauth2.googleapis.com/token",
+		googleChannelsURL: "https://www.googleapis.com/youtube/v3/channels",
+	}
 	if s.artifactDir == "" { s.artifactDir = "/var/lib/youtube-short-agents/artifacts" }
 	if s.engine.enabled() {
 		pollInterval := 15 * time.Second
@@ -97,6 +121,8 @@ func main() {
 	mux.HandleFunc("POST /api/v1/channels", s.createChannel)
 	mux.HandleFunc("PUT /api/v1/channels/{id}", s.updateChannel)
 	mux.HandleFunc("POST /api/v1/channels/{id}/provision", s.provisionChannel)
+	mux.HandleFunc("POST /api/v1/channels/{id}/oauth/start", s.startYouTubeOAuth)
+	mux.HandleFunc("GET /api/v1/oauth/google/callback", s.googleOAuthCallback)
 	mux.HandleFunc("GET /api/v1/jobs", s.listJobs)
 	mux.HandleFunc("GET /api/v1/jobs/{id}", s.getJob)
 	mux.HandleFunc("GET /api/v1/jobs/{id}/artifact", s.getJobArtifact)
@@ -164,6 +190,12 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 		)`,
 		`ALTER TABLE channels ADD COLUMN IF NOT EXISTS engine_workspace_id TEXT`,
 		`ALTER TABLE channels ADD COLUMN IF NOT EXISTS engine_workspace_status TEXT NOT NULL DEFAULT 'not_configured'`,
+		`CREATE TABLE IF NOT EXISTS oauth_states (
+			state_hash TEXT PRIMARY KEY,
+			channel_id UUID NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+			expires_at TIMESTAMPTZ NOT NULL,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		)`,
 		`INSERT INTO app_settings (key, value)
 			VALUES ('orchestrator', '{"enabled": false}'::jsonb)
 			ON CONFLICT (key) DO NOTHING`,
