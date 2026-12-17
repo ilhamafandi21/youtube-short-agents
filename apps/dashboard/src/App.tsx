@@ -64,7 +64,7 @@ export default function App() {
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [ideaChannelID, setIdeaChannelID] = useState("");
   const [ideaTopic, setIdeaTopic] = useState("");
-  const [ideaStyle, setIdeaStyle] = useState("educational");
+  const [ideaStyle, setIdeaStyle] = useState("explainer");
   const [ideaLength, setIdeaLength] = useState("medium");
   const [editingIdeaID, setEditingIdeaID] = useState("");
   const [editingIdeaTopic, setEditingIdeaTopic] = useState("");
@@ -663,7 +663,7 @@ export default function App() {
             </label>
             <label>Gaya konten
               <select value={ideaStyle} onChange={(e) => setIdeaStyle(e.target.value)}>
-                <option value="educational">Edukasi</option><option value="storytelling">Storytelling</option><option value="list">Listicle</option><option value="documentary">Dokumenter</option>
+                <option value="explainer">Explainer</option><option value="tutorial">Tutorial</option><option value="list">List</option><option value="review">Review</option><option value="story">Story</option>
               </select>
             </label>            <label>Panjang video
               <select value={ideaLength} onChange={(e) => setIdeaLength(e.target.value)}>
