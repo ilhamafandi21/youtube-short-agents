@@ -10,6 +10,16 @@ type SystemStatus = {
   queue: string;
 };
 type Job = { id: string; kind: string; status: string; created_at: string };
+type JobDetail = Job & {
+  engine_status?: string;
+  stage?: string;
+  progress?: number;
+  title?: string;
+  error?: string;
+  engine_sync_error?: string;
+  artifact_available?: boolean;
+  artifact_url?: string;
+};
 type Channel = {
   id: string;
   name: string;
@@ -35,6 +45,7 @@ export default function App() {
   const [tokenInput, setTokenInput] = useState("");
   const [status, setStatus] = useState<SystemStatus | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [jobDetail, setJobDetail] = useState<JobDetail | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [channelName, setChannelName] = useState("");
   const [channelId, setChannelId] = useState("");
@@ -81,6 +92,42 @@ export default function App() {
     setStatus(null);
     setJobs([]);
     setChannels([]);
+  }
+
+  async function loadJob(jobId: string) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const detail = await request<JobDetail>("/v1/jobs/" + jobId);
+      setJobDetail(detail);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal mengambil detail job");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function downloadArtifact() {
+    if (!jobDetail?.artifact_url) return;
+    setBusy(true);
+    try {
+      const token = sessionStorage.getItem("api_token") ?? "";
+      const response = await fetch(API + jobDetail.artifact_url, {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (!response.ok) throw new Error("Video belum tersedia atau unduhan gagal");
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "youtube-short-" + jobDetail.id + ".mp4";
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Gagal mengunduh video");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function toggleOrchestrator() {
@@ -239,8 +286,18 @@ export default function App() {
           {jobs.length === 0 ? <div className="empty">Belum ada job yang tercatat.</div> :
             <div className="job-list">{jobs.map((job) => <div className="job" key={job.id}>
               <div><strong>{job.kind}</strong><small>{new Date(job.created_at).toLocaleString("id-ID")}</small></div>
-              <span className="pill queued">{job.status}</span>
+              <div><span className="pill queued">{job.status}</span><button className="refresh" onClick={() => void loadJob(job.id)} disabled={busy}>Detail</button></div>
             </div>)}</div>}
+          {jobDetail && <div className="detail-panel">
+            <div className="panel-heading"><strong>Detail job</strong><button className="refresh" onClick={() => setJobDetail(null)}>Tutup</button></div>
+            <small>{jobDetail.id}</small>
+            <p className="muted">{jobDetail.title || jobDetail.kind} · {jobDetail.engine_status || jobDetail.status}</p>
+            {jobDetail.stage && <div className="health-row"><span>Stage</span><b>{jobDetail.stage}</b></div>}
+            {typeof jobDetail.progress === "number" && <><div className="health-row"><span>Progress</span><b>{jobDetail.progress}%</b></div><progress max="100" value={jobDetail.progress} /></>}
+            {jobDetail.error && <p className="notice">{jobDetail.error}</p>}
+            {jobDetail.engine_sync_error && <p className="hint">{jobDetail.engine_sync_error}</p>}
+            {jobDetail.artifact_available && <button className="primary" onClick={() => void downloadArtifact()} disabled={busy}>Unduh MP4</button>}
+          </div>}
         </article>
       </section>
 
