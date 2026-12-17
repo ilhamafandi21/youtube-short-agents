@@ -18,6 +18,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [x] Jadwal dapat dibuat tanpa topik manual ketika auto_research channel aktif; engine menjalankan research/plan dan memilih topik hasil riset.
 - [x] Analytics collector berjalan otomatis tiap 6 jam (dapat dikonfigurasi), hanya untuk channel aktif dengan policy enabled dan Master ON; snapshot channel dan video disimpan ke PostgreSQL.
 - [x] Dashboard mendukung jadwal auto-topic dengan mengosongkan field topik.
+- [x] Privacy upload per channel mendukung `private`, `unlisted`, dan `public`; setting diteruskan ke workspace engine dan dipakai saat schedule/upload dibuat.
 - [x] Workspace engine baru dikonfigurasi agar konten yang lolos quality/evidence gate dapat auto-approved; konten yang butuh fact-check tetap masuk review.
 - [x] Endpoint policy menyinkronkan `approval_required` ke workspace engine yang sudah ada, sehingga channel lama tidak harus dibuat ulang untuk memakai autonomous approval.
 - [x] CI dashboard build sukses; Go integration test sempat menemukan satu fixture cleanup yang belum ikut mengosongkan tabel policy dan sudah diperbaiki. CI terbaru sedang berjalan.
@@ -29,7 +30,7 @@ Platform **autonomous automation** untuk riset, produksi, optimasi, dan publikas
 - [ ] Hak media/rights confirmation perlu automatic verifier yang nyata sebelum jalur publishing bisa dianggap sepenuhnya hands-off; gate tidak boleh dilewati hanya demi auto-upload.
 - [ ] Autonomous cadence yang mengatur jumlah produksi berdasarkan kapasitas channel, quota, dan hasil analytics belum selesai.
 - [x] Go integration tests dan `go vet` lulus pada commit implementasi terbaru; dashboard build, Python compile, dan engine patch check juga lulus.
-- [ ] Engine runtime Docker build/health verification masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
+- [ ] Engine runtime Docker build/health verification untuk patch privacy masih berjalan; live OAuth dan upload sungguhan belum diverifikasi.
 - [ ] Analytics feedback loop yang benar-benar mengubah strategi/cadence berdasarkan hasil aktual, live OAuth, dan verifikasi upload otomatis masih harus diselesaikan.
 
 Endpoint policy: `GET/PUT /api/v1/channels/{id}/automation-policy`.
