@@ -68,7 +68,7 @@ export default function App() {
   const [ideaLength, setIdeaLength] = useState("short");
   const [editingIdeaID, setEditingIdeaID] = useState("");
   const [editingIdeaTopic, setEditingIdeaTopic] = useState("");
-  const [strategyForm, setStrategyForm] = useState({ objective: "", audience: "", contentPillars: "", cadencePerWeek: "1", videosPerRun: "1", defaultFormat: "explainer", defaultLength: "medium", primaryKpi: "views", targetWindowDays: "28" });
+  const [strategyForm, setStrategyForm] = useState({ objective: "", audience: "", contentPillars: "", cadencePerWeek: "1", videosPerRun: "1", defaultFormat: "explainer", defaultLength: "short", primaryKpi: "views", targetWindowDays: "28" });
   const [strategyLoaded, setStrategyLoaded] = useState(false);
   const [scheduleChannelID, setScheduleChannelID] = useState("");
   const [scheduleTopic, setScheduleTopic] = useState("");
@@ -267,7 +267,7 @@ export default function App() {
         cadencePerWeek: String(strategy.cadencePerWeek || (strategy as any).cadence_per_week || 1),
         videosPerRun: String(strategy.videosPerRun || (strategy as any).videos_per_run || 1),
         defaultFormat: strategy.defaultFormat || (strategy as any).default_format || "explainer",
-        defaultLength: strategy.defaultLength || (strategy as any).default_length || "medium",
+        defaultLength: strategy.defaultLength || (strategy as any).default_length || "short",
         primaryKpi: strategy.primaryKpi || (strategy as any).primary_kpi || "views",
         targetWindowDays: String(strategy.targetWindowDays || (strategy as any).target_window_days || 28),
       });
@@ -712,7 +712,7 @@ export default function App() {
               <select value={strategyForm.defaultFormat} onChange={(e) => setStrategyForm({ ...strategyForm, defaultFormat: e.target.value })}><option value="explainer">Explainer</option><option value="tutorial">Tutorial</option><option value="list">List</option><option value="review">Review</option><option value="story">Story</option></select>
             </label>
             <label>Default length
-              <select value={strategyForm.defaultLength} onChange={(e) => setStrategyForm({ ...strategyForm, defaultLength: e.target.value })}><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select>
+              <select value={strategyForm.defaultLength} onChange={(e) => setStrategyForm({ ...strategyForm, defaultLength: e.target.value })}><option value="short">Shorts · 1–3 menit</option></select>
             </label>
             <label>Primary KPI
               <select value={strategyForm.primaryKpi} onChange={(e) => setStrategyForm({ ...strategyForm, primaryKpi: e.target.value })}><option value="views">Views</option><option value="watch_hours">Watch hours</option><option value="subscribers">Subscribers</option><option value="engagement">Engagement</option><option value="revenue">Revenue</option></select>
