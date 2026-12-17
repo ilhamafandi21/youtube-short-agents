@@ -386,3 +386,20 @@ func stringValue(values map[string]any, key string) string {
 	value, _ := values[key].(string)
 	return strings.TrimSpace(value)
 }
+
+func (c *engineClient) getWorkspaceDashboard(ctx context.Context, workspaceID string) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodGet, "/api/dashboard", workspaceID, nil)
+}
+
+func (c *engineClient) createWorkspaceIdea(ctx context.Context, workspaceID string, input map[string]any) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodPost, "/api/ideas", workspaceID, input)
+}
+
+func (c *engineClient) updateWorkspaceIdea(ctx context.Context, workspaceID, ideaID string, input map[string]any) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodPatch, "/api/ideas/"+url.PathEscape(ideaID), workspaceID, input)
+}
+
+func (c *engineClient) generateWorkspaceIdea(ctx context.Context, workspaceID, ideaID, length string) (json.RawMessage, error) {
+	if length == "" { length = "medium" }
+	return c.workspaceJSON(ctx, http.MethodPost, "/api/ideas/"+url.PathEscape(ideaID)+"/generate", workspaceID, map[string]string{"length": length})
+}
