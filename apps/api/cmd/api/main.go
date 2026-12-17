@@ -357,6 +357,14 @@ func (s *server) createJob(w http.ResponseWriter, r *http.Request) {
 		request.Input["channel_id"] = request.ChannelID
 		request.Input["engine_workspace_id"] = workspaceID
 	}
+	if request.Kind == "production" {
+		if request.Input == nil { request.Input = map[string]any{} }
+		if requestedLength := strings.ToLower(strings.TrimSpace(stringValue(request.Input, "length"))); requestedLength != "" && requestedLength != "short" {
+			writeError(w, http.StatusBadRequest, "YouTube Short production hanya mendukung length=short")
+			return
+		}
+		request.Input["length"] = "short"
+	}
 	input, err := json.Marshal(request.Input)
 	if err != nil { writeError(w, http.StatusBadRequest, "input job tidak dapat diproses"); return }
 
