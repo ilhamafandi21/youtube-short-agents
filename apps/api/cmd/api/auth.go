@@ -11,7 +11,8 @@ import (
 func requireAPIToken(next http.Handler, configuredToken string) http.Handler {
 	configuredToken = strings.TrimSpace(configuredToken)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/healthz" || r.URL.Path == "/api/v1/oauth/google/callback" {
+		// Google OAuth redirects back without the platform Bearer header; the callback validates its one-time, expiring state.
+		if r.URL.Path == "/healthz" || (r.URL.Path == "/api/v1/oauth/google/callback" && r.Method == http.MethodGet) {
 			next.ServeHTTP(w, r)
 			return
 		}
