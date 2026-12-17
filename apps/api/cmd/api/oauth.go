@@ -113,13 +113,15 @@ func (s *server) googleOAuthCallback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Google did not return a refresh token. Revoke this app's access in your Google Account and retry authorization.", http.StatusBadGateway)
 		return
 	}
-	youtubeID, _, err := s.fetchGoogleChannel(r.Context(), tokens.AccessToken)
-	if err != nil {
-		http.Error(w, "Unable to verify the authorized YouTube channel", http.StatusBadGateway)
+	grantedScopes := strings.Fields(tokens.Scope)
+	if !containsString(grantedScopes, "https://www.googleapis.com/auth/youtube.upload") ||
+		!containsString(grantedScopes, "https://www.googleapis.com/auth/youtube.readonly") {
+		http.Error(w, "Google did not grant the required YouTube upload and read-only scopes", http.StatusForbidden)
 		return
 	}
-	if existingYouTubeID != "" && existingYouTubeID != youtubeID {
-		http.Error(w, "The authorized Google account does not match the YouTube Channel ID saved for this channel", http.StatusConflict)
+	youtubeID, _, err := s.fetchGoogleChannel(r.Context(), tokens.AccessToken, existingYouTubeID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
 	var duplicate bool
@@ -195,7 +197,7 @@ func (s *server) exchangeGoogleCode(ctx context.Context, code string) (googleTok
 	return tokens, nil
 }
 
-func (s *server) fetchGoogleChannel(ctx context.Context, accessToken string) (string, string, error) {
+func (s *server) fetchGoogleChannel(ctx context.Context, accessToken, preferredChannelID string) (string, string, error) {
 	endpoint, err := url.Parse(s.googleChannelsURL)
 	if err != nil {
 		return "", "", err
@@ -225,10 +227,27 @@ func (s *server) fetchGoogleChannel(ctx context.Context, accessToken string) (st
 	if err := json.Unmarshal(payload, &result); err != nil {
 		return "", "", err
 	}
-	if len(result.Items) == 0 || strings.TrimSpace(result.Items[0].ID) == "" {
+	if len(result.Items) == 0 {
 		return "", "", fmt.Errorf("Google account has no accessible YouTube channel")
 	}
+	if preferredChannelID != "" {
+		for _, item := range result.Items {
+			if item.ID == preferredChannelID { return item.ID, item.Snippet.Title, nil }
+		}
+		return "", "", fmt.Errorf("authorized Google account does not contain the YouTube Channel ID saved for this channel")
+	}
+	if len(result.Items) > 1 {
+		return "", "", fmt.Errorf("Google account has multiple YouTube channels; save the target YouTube Channel ID on this platform channel before connecting")
+	}
+	if strings.TrimSpace(result.Items[0].ID) == "" {
+		return "", "", fmt.Errorf("Google returned an empty YouTube channel ID")
+	}
 	return result.Items[0].ID, result.Items[0].Snippet.Title, nil
+}
+
+func containsString(values []string, target string) bool {
+	for _, value := range values { if value == target { return true } }
+	return false
 }
 
 func hashOAuthState(state string) string {
