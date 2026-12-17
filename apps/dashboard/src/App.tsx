@@ -663,7 +663,7 @@ export default function App() {
           {ideas.length === 0 ? <div className="empty">Belum ada ide pada workspace ini.</div> :
             <div className="job-list">{ideas.map((idea) => <div className="job" key={idea.id}>
               <div><strong>{idea.topic}</strong><small>{idea.style || "Gaya belum diatur"} · {idea.status || "idea"}</small></div>
-              <button className="refresh" onClick={() => void generateIdea(idea)} disabled={busy || !status?.orchestrator_enabled}>Buat video</button>
+              <button className="refresh" onClick={() => void generateIdea(idea)} disabled={busy || !status?.orchestrator_enabled || !channels.some((channel) => channel.id === ideaChannelID && channel.status === "active" && channel.engine_workspace_status === "ready")}>Buat video</button>
             </div>)}</div>}
           {!status?.orchestrator_enabled && <small className="hint">Master Orchestrator OFF: ide dapat dilihat, tetapi produksi diblokir.</small>}
         </article>
