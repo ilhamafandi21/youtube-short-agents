@@ -90,3 +90,12 @@ func TestEngineClientJobActions(t *testing.T) {
 	if !seen["resume"] || !seen["cancel"] { t.Fatalf("actions not received: %#v", seen) }
 }
 
+
+func TestPlatformJobStatusCancelRequested(t *testing.T) {
+	for _, engineStatus := range []string{"queued", "running"} {
+		got, ok := platformJobStatus(engineStatus, true)
+		if !ok || got != "cancelling" {
+			t.Errorf("platformJobStatus(%q, true) = (%q, %v), want (cancelling, true)", engineStatus, got, ok)
+		}
+	}
+}
