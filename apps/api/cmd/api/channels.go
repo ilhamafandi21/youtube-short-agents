@@ -132,7 +132,7 @@ func (s *server) updateChannel(w http.ResponseWriter, r *http.Request) {
 		niche=NULLIF($3,''), language=$4, timezone=$5, status=$6, updated_at=NOW()
 		WHERE id=$7
 		RETURNING id::text, name, COALESCE(youtube_channel_id,''), COALESCE(niche,''),
-		language, timezone, status, created_at, updated_at`,
+		language, timezone, status, COALESCE(engine_workspace_id,''), engine_workspace_status, created_at, updated_at`,
 		request.Name, request.YouTubeChannelID, request.Niche, request.Language, request.Timezone,
 		request.Status, r.PathValue("id")).Scan(
 		&channel.ID, &channel.Name, &channel.YouTubeChannelID, &channel.Niche, &channel.Language,
