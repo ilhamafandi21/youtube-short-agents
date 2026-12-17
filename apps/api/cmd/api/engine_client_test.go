@@ -270,14 +270,14 @@ func TestEngineClientUpdatesWorkspaceAutomationPolicy(t *testing.T) {
 		if r.Header.Get("x-api-key") != "test-secret" || r.Header.Get("x-workspace-id") != "channel-science" {
 			t.Fatal("missing engine authentication/workspace headers")
 		}
-		var body map[string]bool
+		var body map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil { t.Fatal(err) }
-		if body["approvalRequired"] { t.Fatalf("approvalRequired = true, want autonomous approval mode") }
+		if body["approvalRequired"] != false || body["privacyStatus"] != "public" { t.Fatalf("unexpected workspace automation policy: %#v", body) }
 		_, _ = w.Write([]byte(`{"success":true,"result":{"approvalRequired":false}}`))
 	}))
 	defer server.Close()
 	client := newEngineClient(server.URL, "test-secret")
-	if err := client.updateWorkspaceAutomationPolicy(context.Background(), "channel-science", false); err != nil {
+	if err := client.updateWorkspaceAutomationPolicy(context.Background(), "channel-science", false, "public"); err != nil {
 		t.Fatalf("updateWorkspaceAutomationPolicy() error = %v", err)
 	}
 }
