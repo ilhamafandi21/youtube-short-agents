@@ -123,8 +123,8 @@ func (c *engineClient) approveContent(ctx context.Context, productionID, workspa
 	return c.workspaceJSON(ctx, http.MethodPost, "/api/content/"+url.PathEscape(productionID)+"/approve", workspaceID, map[string]string{"notes": notes})
 }
 
-func (c *engineClient) publishContent(ctx context.Context, productionID, workspaceID string) (json.RawMessage, error) {
-	return c.workspaceJSON(ctx, http.MethodPost, "/publish/"+url.PathEscape(productionID), workspaceID, map[string]string{})
+func (c *engineClient) publishContent(ctx context.Context, productionID, workspaceID, privacyStatus string) (json.RawMessage, error) {
+	return c.workspaceJSON(ctx, http.MethodPost, "/publish/"+url.PathEscape(productionID), workspaceID, map[string]string{"privacyStatus": privacyStatus})
 }
 
 func (c *engineClient) workspaceJSON(ctx context.Context, method, path, workspaceID string, body any) (json.RawMessage, error) {
