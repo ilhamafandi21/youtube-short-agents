@@ -28,6 +28,8 @@ type Channel = {
   language: string;
   timezone: string;
   status: "draft" | "active" | "paused" | "archived";
+  engine_workspace_id?: string;
+  engine_workspace_status: string;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -54,6 +56,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [kind, setKind] = useState("research");
   const [topic, setTopic] = useState("");
+  const [selectedChannelID, setSelectedChannelID] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -201,11 +204,11 @@ export default function App() {
     try {
       await request("/v1/jobs", {
         method: "POST",
-        body: JSON.stringify({ kind, input: { topic } }),
+        body: JSON.stringify({ kind, channel_id: kind === "production" ? selectedChannelID : undefined, input: { topic } }),
       });
       setTopic("");
       await refresh();
-      setNotice("Job berhasil dicatat. Tahap 1 belum menjalankan eksekusi agent.");
+      setNotice(kind === "production" ? "Job produksi dikirim ke workspace channel." : "Job berhasil dicatat. Eksekusi jenis pekerjaan ini belum diaktifkan.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Gagal membuat job");
     } finally {
@@ -276,7 +279,14 @@ export default function App() {
             <label>Topik / konteks
               <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Contoh: fakta sains luar angkasa" required />
             </label>
-            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled}>Kirim job</button>
+            {kind === "production" && <label>Channel produksi
+              <select value={selectedChannelID} onChange={(e) => setSelectedChannelID(e.target.value)} required>
+                <option value="">Pilih channel aktif</option>
+                {channels.filter((channel) => channel.status === "active" && channel.engine_workspace_status === "ready").map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
+              </select>
+              <small className="hint">Hanya channel aktif dengan workspace engine siap yang dapat dipilih.</small>
+            </label>}
+            <button className="primary" type="submit" disabled={busy || !status?.orchestrator_enabled || (kind === "production" && !selectedChannelID)}>Kirim job</button>
             {!status?.orchestrator_enabled && <small className="hint">Aktifkan Master Orchestrator terlebih dahulu.</small>}
           </form>
         </article>
@@ -322,7 +332,7 @@ export default function App() {
           <div className="panel-heading"><div><p className="eyebrow">CHANNEL PORTFOLIO</p><h2>Channel terdaftar</h2></div><span className="pill queued">{channels.length} channel</span></div>
           {channels.length === 0 ? <div className="empty">Belum ada channel terdaftar.</div> :
             <div className="job-list">{channels.map((channel) => <div className="job" key={channel.id}>
-              <div><strong>{channel.name}</strong><small>{channel.niche || "Niche belum diatur"} · {channel.timezone}</small><small>{channel.youtube_channel_id || "YouTube belum dikoneksikan"}</small></div>
+              <div><strong>{channel.name}</strong><small>{channel.niche || "Niche belum diatur"} · {channel.timezone}</small><small>{channel.youtube_channel_id || "YouTube belum dikoneksikan"}</small><small>Engine workspace: {channel.engine_workspace_status}</small></div>
               <div><span className="pill queued">{channel.status}</span>{channel.status !== "archived" && <button className="refresh" onClick={() => void changeChannelStatus(channel)} disabled={busy}>{channel.status === "active" ? "Pause" : "Aktifkan"}</button>}</div>
             </div>)}</div>}
         </article>
