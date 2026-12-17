@@ -66,7 +66,7 @@ Paket memiliki scheduler internal. Pada integrasi, semua pemicu otomatis harus m
 - API engine hanya bind ke jaringan internal Docker.
 - API key engine disimpan melalui secret/environment lokal dan tidak masuk Git.
 - Jangan expose port engine ke internet atau LAN secara default.
-- OAuth YouTube dan token provider tidak boleh disimpan di README, log, atau database platform dalam bentuk plaintext.
+- OAuth YouTube memakai state sekali pakai, scope minimum, dan callback yang diverifikasi. Client secret serta refresh token disimpan pada credential/token store per-workspace engine dengan permission owner-only; tidak dikembalikan melalui API dan tidak disimpan pada tabel platform.
 - Hak akses file engine dibatasi ke direktori data yang diperlukan.
 - Input riset, URL, dokumen, media, dan skill pihak ketiga dianggap tidak tepercaya.
 - Upload pertama hanya ke status privat/unlisted untuk pengujian yang disetujui; tidak ada publikasi publik tanpa approval.
