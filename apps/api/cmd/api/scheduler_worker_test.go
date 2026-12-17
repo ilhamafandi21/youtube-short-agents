@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -60,7 +62,7 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 		t.Fatalf("create deferred schedule: %v", err)
 	}
 
-	var generateCalls int
+	var generateCalls atomic.Int32
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/generate" {
 			http.NotFound(w, r)
@@ -69,7 +71,7 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 		if got := r.Header.Get("x-workspace-id"); got != "scheduler-workspace" {
 			t.Errorf("workspace header = %q, want scheduler-workspace", got)
 		}
-		generateCalls++
+		generateCalls.Add(1)
 		_, _ = w.Write([]byte(`{"success":true,"result":{"jobId":"scheduled-engine-job"}}`))
 	}))
 	defer engineServer.Close()
@@ -86,8 +88,8 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 	if err := s.dispatchDueSchedules(ctx); err != nil {
 		t.Fatalf("dispatch while Master OFF: %v", err)
 	}
-	if generateCalls != 0 {
-		t.Fatalf("engine received %d requests while Master OFF", generateCalls)
+	if got := generateCalls.Load(); got != 0 {
+		t.Fatalf("engine received %d requests while Master OFF", got)
 	}
 	var jobCount int
 	if err := db.QueryRow(ctx, "SELECT COUNT(*) FROM jobs").Scan(&jobCount); err != nil {
@@ -98,11 +100,24 @@ func TestPlatformSchedulerRespectsMasterAndDispatchesDueSchedule(t *testing.T) {
 	}
 
 	setMaster(true)
-	if err := s.dispatchDueSchedules(ctx); err != nil {
-		t.Fatalf("dispatch while Master ON: %v", err)
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs <- s.dispatchDueSchedules(ctx)
+		}()
 	}
-	if generateCalls != 1 {
-		t.Fatalf("engine received %d requests, want exactly one", generateCalls)
+	wg.Wait()
+	close(errs)
+	for dispatchErr := range errs {
+		if dispatchErr != nil {
+			t.Fatalf("concurrent dispatch while Master ON: %v", dispatchErr)
+		}
+	}
+	if got := generateCalls.Load(); got != 1 {
+		t.Fatalf("concurrent workers sent %d engine requests, want exactly one", got)
 	}
 	var status, engineJobID string
 	if err := db.QueryRow(ctx, "SELECT status, input->>'engine_job_id' FROM jobs ORDER BY created_at DESC LIMIT 1").Scan(&status, &engineJobID); err != nil {
