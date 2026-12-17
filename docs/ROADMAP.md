@@ -74,6 +74,15 @@
 - [x] Unit test autentikasi.
 - [ ] Role-based access control, audit log, rate limiting, dan TLS deployment.
 
+## Tahap 3E — Autonomous channel policy
+- [x] Persistensi policy otomatisasi per channel.
+- [x] API GET/PUT policy: enabled, auto research, auto generate, auto publish, privacy target, daily upload cap, dan require fact-check.
+- [x] Default fail-closed: policy disabled sampai diaktifkan; target publikasi private; batas upload harian; fact-check wajib.
+- [x] Integration test default policy, validasi privacy, dan penyimpanan policy ditambahkan.
+- [ ] Dashboard untuk mengatur dan memantau policy.
+- [ ] Enforcement policy pada scheduler, autonomous topic discovery, worker produksi, quality/evidence gate, publishing, dan analytics feedback.
+- [ ] Retry/backoff, idempotency end-to-end, quota enforcement, audit log, dan alerting.
+
 ## Tahap 4 — Pipeline konten orisinal
 - [x] Backlog ide per channel melalui workspace engine dan dashboard platform.
 - [x] Generate job produksi dari ide dengan gerbang Master Orchestrator.
@@ -122,4 +131,4 @@
 - [ ] Draft rekomendasi, human review accept/reject, dan audit trail.
 - [ ] UI tabel performa video dan panel review rekomendasi menggantikan JSON mentah.
 - [ ] KPI agregat lintas channel, metrik retention/CTR per video (hanya jika tersedia dari API), eksperimen jadwal dan format.
-- [ ] Umpan balik performa ke strategi dan scheduler melalui draft yang disetujui manusia.
+- [ ] Umpan balik performa ke strategi dan scheduler secara otomatis, dengan guardrail minimum sample dan quality/evidence gate.
