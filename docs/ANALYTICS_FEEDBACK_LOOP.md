@@ -12,7 +12,7 @@ The platform already has:
 - Channel KPI and trend views in the dashboard.
 - A per-channel video-performance endpoint and a dashboard view for its returned payload.
 
-The video-performance response is currently presented as a raw JSON payload. It is not yet a normalized, persisted time series, and the strategy pipeline does not yet consume measured performance as structured feedback.
+The video-performance response is currently presented as a raw JSON payload. The Go API now validates the engine response envelope, known collection field types, non-negative integer video count, malformed/trailing JSON, and a 4 MiB payload limit. This is input-contract validation only: the response is not yet normalized into per-video records or persisted as a time series, and the strategy pipeline does not yet consume measured performance as structured feedback.
 
 ## Target workflow
 
