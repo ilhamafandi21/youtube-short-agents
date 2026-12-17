@@ -53,7 +53,7 @@
 - [x] Tabel channel dengan metadata nama, YouTube Channel ID, niche, bahasa, zona waktu, dan status.
 - [x] API daftar, buat, dan perbarui channel.
 - [x] Integration test CRUD PostgreSQL di CI.
-- [ ] UI dashboard untuk mengelola channel.
+- [x] UI dashboard untuk mengelola channel: registrasi, daftar, aktivasi, dan pause.
 - [ ] OAuth dan koneksi channel YouTube dengan scope minimal.
 
 ## Tahap 4 — Pipeline konten orisinal
