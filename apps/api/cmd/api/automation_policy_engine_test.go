@@ -34,6 +34,7 @@ func TestAutomationPolicySynchronizesExistingWorkspaceApproval(t *testing.T) {
 	var approvalRequired []bool
 	var privacyModes []string
 	var aiRightsModes []bool
+	var learningModes []bool
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPut || r.URL.Path != "/api/workspaces/policy-sync-workspace/automation-policy" {
 			t.Errorf("unexpected engine policy request: %s %s", r.Method, r.URL.Path)
@@ -45,6 +46,7 @@ func TestAutomationPolicySynchronizesExistingWorkspaceApproval(t *testing.T) {
 		approvalRequired = append(approvalRequired, body["approvalRequired"] == false)
 		privacyModes = append(privacyModes, body["privacyStatus"].(string))
 		aiRightsModes = append(aiRightsModes, body["allowAIGeneratedMedia"] == true)
+		learningModes = append(learningModes, body["allowAutonomousLearning"] == true)
 		_, _ = w.Write([]byte(`{"success":true,"result":{"approvalRequired":false}}`))
 	}))
 	defer engineServer.Close()
@@ -67,7 +69,7 @@ func TestAutomationPolicySynchronizesExistingWorkspaceApproval(t *testing.T) {
 	if rec := call(false, true); rec.Code != http.StatusOK {
 		t.Fatalf("disable automation returned %d: %s", rec.Code, rec.Body.String())
 	}
-	if len(approvalRequired) != 2 || !approvalRequired[0] || approvalRequired[1] || privacyModes[0] != "private" || privacyModes[1] != "private" || !aiRightsModes[0] || !aiRightsModes[1] {
-		t.Fatalf("workspace policy updates approval=%#v privacy=%#v aiRights=%#v, want approvalRequired=false then true, [private private], [true true]", approvalRequired, privacyModes, aiRightsModes)
+	if len(approvalRequired) != 2 || !approvalRequired[0] || approvalRequired[1] || privacyModes[0] != "private" || privacyModes[1] != "private" || !aiRightsModes[0] || !aiRightsModes[1] || !learningModes[0] || learningModes[1] {
+		t.Fatalf("workspace policy updates approval=%#v privacy=%#v aiRights=%#v learning=%#v, want approvalRequired=false then true, [private private], [true true], [true false]", approvalRequired, privacyModes, aiRightsModes, learningModes)
 	}
 }
