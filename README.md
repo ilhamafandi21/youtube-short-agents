@@ -2,7 +2,7 @@
 
 Platform otomasi produksi YouTube Shorts berbasis agen AI. Proyek dirancang **free-first**, modular, dapat dijalankan lokal melalui Docker, dan nantinya mendukung beberapa channel serta beberapa paket orchestrator.
 
-> **Status:** Tahap 3 — Go API sudah dapat mengirim job produksi ke engine POC dan menyinkronkan status job saat detail job diminta. Uji gerbang Master OFF sudah tercakup dalam integration test PostgreSQL di CI; build Docker dan uji runtime end-to-end masih belum diverifikasi.
+> **Status:** Tahap 3 — Go API sudah dapat mengirim job produksi ke engine POC dan menyinkronkan status job. Integration test PostgreSQL untuk gerbang Master OFF lulus di CI. Build-time hardening kini menutup jalur resume scheduler upstream, tetapi Docker build dan verifikasi runtime masih belum dilakukan.
 
 ## Tujuan
 
@@ -57,7 +57,7 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 
 - [x] Source inspection pada commit upstream yang dipatok.
 - [x] Temukan risiko: scheduler upstream default aktif saat runtime workspace siap.
-- [x] Siapkan patch agar scheduler internal selalu mulai dalam keadaan pause.
+- [x] Siapkan patch build-time yang menonaktifkan scheduler internal dan menolak resume melalui endpoint global maupun per-workspace.
 - [x] Siapkan Dockerfile terisolasi dan profile opsional `agent-poc` tanpa port host.
 - [ ] Build dan jalankan image pada Docker lokal.
 - [x] Implementasikan Go adapter untuk submit produksi melalui API engine dengan API key.
@@ -66,7 +66,7 @@ Dokumentasi: [Laporan audit](docs/ORCHESTRATOR_AUDIT.md) · [Kontrak integrasi](
 - [x] Implementasikan worker polling status engine (default 15 detik, dapat dikonfigurasi).
 - [x] Implementasikan sinkronisasi artefak MP4 ke volume persisten platform dan endpoint unduh.
 - [x] Integration test PostgreSQL membuktikan Master OFF memblokir dispatch dan resume; cancel tetap tersedia sebagai emergency stop.
-- [ ] Produksi MP4 lokal tanpa provider berbayar.
+- [ ] Build Docker dan verifikasi runtime bahwa scheduler upstream tidak dapat diaktifkan kembali.\n- [ ] Produksi MP4 lokal tanpa provider berbayar.
 - [ ] Uji approval, upload privat, resume, isolasi channel, dan resource baseline.
 
 Detail dan runbook: [docs/STAGE3_POC.md](docs/STAGE3_POC.md).
@@ -100,7 +100,7 @@ Untuk membangun engine POC secara opt-in, isi `YOUTUBE_AGENT_API_KEY` di `.env`,
 docker compose --profile agent-poc build youtube-agent
 docker compose --profile agent-poc up -d youtube-agent
 ```
-Engine tidak dipublikasikan ke port host. Jangan resume scheduler dari dashboard engine. Lihat [runbook POC](docs/STAGE3_POC.md).
+Engine tidak dipublikasikan ke port host. Scheduler internal upstream dipaksa nonaktif oleh patch build-time; semua kontrol otomatis harus melalui Go Master Orchestrator. Lihat [runbook POC](docs/STAGE3_POC.md).
 
 ## Keamanan dan biaya
 
