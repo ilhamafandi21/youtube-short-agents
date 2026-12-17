@@ -220,3 +220,41 @@ func TestEngineClientStoresWorkspaceOAuthData(t *testing.T) {
 	}
 	if calls != 2 { t.Fatalf("workspace OAuth calls = %d, want 2", calls) }
 }
+
+func TestEngineClientReviewAndPublishUseWorkspace(t *testing.T) {
+	var approveCalls, publishCalls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-api-key") != "test-secret" || r.Header.Get("x-workspace-id") != "channel-science" {
+			t.Fatalf("workspace headers missing for %s %s", r.Method, r.URL.Path)
+		}
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/content/production-123":
+			_, _ = w.Write([]byte(`{"id":"production-123","review_status":"needs_review"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/content/production-123/approve":
+			approveCalls++
+			_, _ = w.Write([]byte(`{"success":true,"result":{"review_status":"approved"}}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/publish/production-123":
+			publishCalls++
+			_, _ = w.Write([]byte(`{"success":true,"result":{"videoId":"youtube-video-123"}}`))
+		default:
+			t.Fatalf("unexpected engine route: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+	client := newEngineClient(server.URL, "test-secret")
+	ctx := context.Background()
+	if _, err := client.getContent(ctx, "production-123", "channel-science"); err != nil {
+		t.Fatalf("getContent() error = %v", err)
+	}
+	approved, err := client.approveContent(ctx, "production-123", "channel-science", "reviewed")
+	if err != nil || checkEngineSuccess(approved) != nil {
+		t.Fatalf("approveContent() error = %v", err)
+	}
+	published, err := client.publishContent(ctx, "production-123", "channel-science")
+	if err != nil || checkEngineSuccess(published) != nil {
+		t.Fatalf("publishContent() error = %v", err)
+	}
+	if approveCalls != 1 || publishCalls != 1 {
+		t.Fatalf("approve/publish calls = %d/%d, want 1/1", approveCalls, publishCalls)
+	}
+}
