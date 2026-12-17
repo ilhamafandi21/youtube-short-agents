@@ -159,7 +159,7 @@ $token = [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum
 2. **Tahap 2 — Audit orchestrator:** selesai.
 3. **Tahap 3 — POC integrasi:** image engine dipatok dan scheduler dipaksa mulai pause; adapter submit Go, sinkronisasi status, dan pengujian gerbang Master OFF sudah dibuat; uji Docker, artefak MP4 nyata, dan render lokal masih berjalan.
 4. **Tahap 4 — Pipeline konten:** riset, strategi, script, visual, audio, FFmpeg, quality checks, asset storage.
-5. **Tahap 5 — YouTube:** multi-channel, OAuth, upload privat, approval, dan jadwal publikasi berbasis data.
+5. **Tahap 5 — YouTube:** OAuth per channel dan jalur approval → upload privat sudah diimplementasikan; live OAuth/upload dengan akun operator dan penjadwalan publik masih perlu diverifikasi.
 6. **Tahap 6 — Analytics:** evaluasi performa, eksperimen, dan optimasi strategi.
 
 Detail teknis: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) dan [docs/ROADMAP.md](docs/ROADMAP.md).
