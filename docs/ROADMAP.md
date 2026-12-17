@@ -91,7 +91,8 @@
 - [ ] Visual/audio melalui adapter.
 - [x] Service Kokoro FastAPI CPU v0.10.0 ditambahkan ke profile agent-poc, internal-only, terhubung ke engine melalui OpenAI-compatible API.
 - [ ] Verifikasi runtime audio narasi Kokoro dan MP4 hasil pipeline pada Docker.
-- [ ] Rendering FFmpeg, quality checks, asset library.
+- [x] Output slideshow dan hybrid dinormalisasi ke resolusi vertikal 1080x1920 (9:16); metadata produksi mengikuti resolusi aktual target.
+- [ ] Rendering FFmpeg end-to-end dari visual/narasi nyata, quality checks menyeluruh, dan asset library.
 
 ## Tahap 5 — YouTube
 - [x] Multi-channel registry dengan workspace engine dan credential terisolasi per channel.
