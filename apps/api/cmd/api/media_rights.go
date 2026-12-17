@@ -54,6 +54,11 @@ func autonomousMediaRightsVerified(raw json.RawMessage, allowAIGenerated bool) (
 			if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
 				return false, "source URL asset stock harus HTTPS"
 			}
+			host := strings.ToLower(parsed.Hostname())
+			if (provider == "pexels" && host != "pexels.com" && !strings.HasSuffix(host, ".pexels.com")) ||
+				(provider == "pixabay" && host != "pixabay.com" && !strings.HasSuffix(host, ".pixabay.com")) {
+				return false, "domain source URL tidak cocok dengan provider stock"
+			}
 			license := strings.ToLower(strings.TrimSpace(asset.License))
 			if provider == "pexels" && !strings.HasPrefix(license, "pexels license") {
 				return false, "lisensi asset Pexels tidak dapat diverifikasi"
