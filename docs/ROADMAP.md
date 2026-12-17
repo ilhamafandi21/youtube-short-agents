@@ -92,10 +92,10 @@
 - [x] Analytics collector background dengan interval default 6 jam, menghormati Master ON dan channel automation policy, menyimpan snapshot channel/video.
 - [x] Adaptive cadence berdasarkan dua reporting window setara, minimal tiga video yang sama, median performance score, perubahan interval +/-30 menit, batas 120–43200 menit, dan audit trail idempotent.
 - [x] Analytics collector memicu recent-upload discovery (hingga 5 video per siklus, cache 6 jam), learning refresh per video dengan retry/backoff dan idempotency per reporting window.
-- [x] Strategy agent auto-approve hanya learning high-confidence untuk format/length/hook/title (minimal 4 video per grup) dan menerapkannya pada future content plans saat auto_generate aktif.
-- [ ] Perluas feedback ke topic/pillar selection dan audience-demand signals setelah inventory video lengkap; quota-aware adaptive scheduling masih perlu integrasi kuota API.
+- [x] Strategy agent auto-approve learning high-confidence untuk format/length/hook/title dan alokasi pillar yang selaras dengan primary KPI (minimal 4 video per grup) ke future content plans saat auto_generate aktif.
+- [ ] Perluas feedback ke pemilihan topik dan audience-demand signals setelah inventory video lengkap; quota-aware adaptive scheduling masih perlu integrasi kuota API.
 - [x] Automated media-rights verifier: provenance stock Pexels/Pixabay (HTTPS, ID, creator, license) dan AI-generated (provider/model + consent channel); simulasi/tanpa provenance diblokir.
-- [x] CI run #50071185433 sukses seluruh job: Go tests/vet, dashboard build, Python compile, engine patch, Docker build, engine health, dan scheduler safety check.
+- [x] CI run #50075873371: Go tests/vet, dashboard build, Python compile, dan engine patch check lulus; engine Docker runtime verification masih berjalan.
 - [x] Retry/backoff dan idempotency per video/reporting window pada analytics learning refresh.
 - [ ] Retry/backoff end-to-end untuk dispatch/publishing, quota enforcement API, audit log operasional, dan alerting.
 
