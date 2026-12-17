@@ -56,6 +56,31 @@ replaceExactlyOnce(
 );
 
 replaceExactlyOnce(
+  'routes/workspaces-routes.js',
+  `  router.post('/:workspaceId/automation/:action', protect, async (req, res) => {
+    try {
+      if (agent.demoMode) {
+        return res.status(403).json({ success: false, error: 'Automation controls are disabled in interactive demo mode' });
+      }
+      if (!agent.workspaces) {
+        return res.status(503).json({ success: false, error: 'Multi-channel workspace manager is not initialized' });
+      }
+      const result = await agent.workspaces.setChannelAutomation(req.params.workspaceId, req.params.action);
+      agent.sse?.broadcast('portfolio_updated', { action: 'workspace_automation_changed', workspaceId: result.id });
+      return res.json({ success: true, result });
+    } catch (error) {
+      return res.status(error.status || 400).json({ success: false, error: error.message, code: error.code });
+    }
+  });`,
+  `  router.post('/:workspaceId/automation/:action', protect, async (_req, res) => {
+    return res.status(403).json({
+      success: false,
+      error: 'Internal scheduler is disabled; use the platform Master Orchestrator'
+    });
+  });`
+);
+
+replaceExactlyOnce(
   'utils/channel-workspace-manager.js',
   `    if (action === 'resume' && (ctx.setupRequired || !ctx.scheduler)) {`,
   `    if (action === 'resume') {
@@ -67,8 +92,12 @@ replaceExactlyOnce(
 );
 
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
+const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
+const workspaceManager = fs.readFileSync(path.join(root, 'utils/channel-workspace-manager.js'), 'utf8');
 if (!scheduler.includes('this.isEnabled = false;') ||
-    !scheduler.includes('Internal scheduler resume is disabled')) {
+    !scheduler.includes('Internal scheduler resume is disabled') ||
+    !workspaceRoutes.includes('Internal scheduler is disabled; use the platform Master Orchestrator') ||
+    !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
-console.log('Applied and verified platform-only scheduler control patches.');
+console.log('Applied and verified global and per-workspace platform-only scheduler controls.');
