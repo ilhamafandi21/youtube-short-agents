@@ -335,10 +335,12 @@ replaceExactlyOnce(
         ? req.body.privacyStatus
         : 'private';
       const allowAIGeneratedMedia = req.body?.allowAIGeneratedMedia === true;
+      const allowAutonomousLearning = req.body?.allowAutonomousLearning === true;
       await ctx.db.setSetting('approval_required', String(approvalRequired));
       await ctx.db.setSetting('default_privacy_status', privacyStatus);
       await ctx.db.setSetting('allow_ai_generated_media', String(allowAIGeneratedMedia));
-      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus, allowAIGeneratedMedia } });`
+      await ctx.db.setSetting('allow_autonomous_learning', String(allowAutonomousLearning));
+      return res.json({ success: true, result: { workspaceId: req.params.workspaceId, approvalRequired, privacyStatus, allowAIGeneratedMedia, allowAutonomousLearning } });`
 );
 
 replaceExactlyOnce(
@@ -429,6 +431,46 @@ replaceExactlyOnce(
       // Mark as ready — or simulated, when no real video could be produced`
 );
 
+
+replaceExactlyOnce(
+  'agents/content-strategy-agent.js',
+  \`    const approvedLearnings = this.db.listLearningRecommendations
+      ? await this.db.listLearningRecommendations({ status: 'approved', limit: 10 })
+      : [];\`,
+  \`    const autonomousLearningEnabled = this.db.getSetting
+      ? (await this.db.getSetting('allow_autonomous_learning')) === 'true'
+      : false;
+    if (autonomousLearningEnabled && this.db.listLearningRecommendations && this.db.reviewLearningRecommendation) {
+      const pendingLearnings = await this.db.listLearningRecommendations({ status: 'pending', limit: 50 });
+      for (const item of pendingLearnings) {
+        const evidence = item.evidence || {};
+        const proposed = item.proposedChange || {};
+        const allowedCategory = ['format', 'length', 'hookLength', 'titleLength'].includes(item.category);
+        const bestCount = Number(evidence.best?.count || 0);
+        const weakestCount = Number(evidence.weakest?.count || 0);
+        if (item.confidence === 'high' && allowedCategory && proposed.target === 'future_plans' &&
+            bestCount >= 4 && weakestCount >= 4) {
+          await this.db.reviewLearningRecommendation(item.id, 'approved');
+        }
+      }
+    }
+    const approvedLearnings = this.db.listLearningRecommendations
+      ? await this.db.listLearningRecommendations({ status: 'approved', limit: 10 })
+      : [];\`
+);
+
+replaceExactlyOnce(
+  'agents/content-strategy-agent.js',
+  \`...(approvedLearnings.length ? ['Operator-approved channel performance learnings'] : [])\`,
+  \`...(approvedLearnings.length ? ['Approved channel performance learnings'] : [])\`
+);
+
+replaceExactlyOnce(
+  'agents/content-strategy-agent.js',
+  \`Operator-approved performance learnings to apply: \${JSON.stringify(research.approvedLearnings)}\`,
+  \`Approved performance learnings to apply: \${JSON.stringify(research.approvedLearnings)}\`
+);
+
 const upstreamIndex = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
 const scheduler = fs.readFileSync(path.join(root, 'schedules/daily-automation.js'), 'utf8');
 const workspaceRoutes = fs.readFileSync(path.join(root, 'routes/workspaces-routes.js'), 'utf8');
@@ -436,6 +478,7 @@ const workspaceManager = fs.readFileSync(path.join(root, 'utils/channel-workspac
 const publishingScheduling = fs.readFileSync(path.join(root, 'agents/publishing-scheduling-agent.js'), 'utf8');
 const videoGenerator = fs.readFileSync(path.join(root, 'utils/ai-video-generator.js'), 'utf8');
 const productionManager = fs.readFileSync(path.join(root, 'agents/production-management-agent.js'), 'utf8');
+const contentStrategy = fs.readFileSync(path.join(root, 'agents/content-strategy-agent.js'), 'utf8');
 if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('width: 1080, height: 1920') || !productionManager.includes("resolution: '1080x1920'") || !upstreamIndex.includes('sanitizeResearchSources') || !upstreamIndex.includes('evaluateScriptEvidence') || !upstreamIndex.includes('factCheckRequired') || !upstreamIndex.includes('validatedSourceCatalog') || !upstreamIndex.includes('researchAndPlanChannel') || !upstreamIndex.includes("'research', 5") || !upstreamIndex.includes('strategyContext: {') || !upstreamIndex.includes('channelStrategy.contentPillars?.[0]') || !upstreamIndex.includes('channelStrategy.default_format') || !upstreamIndex.includes("short: '1-3 minutes'") ||
     !scheduler.includes('this.isEnabled = false;') ||
     !scheduler.includes('Internal scheduler resume is disabled') ||
@@ -445,10 +488,13 @@ if (!videoGenerator.includes('scale=1080:1920') || !videoGenerator.includes('wid
     !workspaceRoutes.includes('router.put(\'/:workspaceId/automation-policy\'') ||
     !workspaceRoutes.includes('default_privacy_status') ||
     !workspaceRoutes.includes('allow_ai_generated_media') ||
+    !workspaceRoutes.includes('allow_autonomous_learning') ||
+    !contentStrategy.includes('allow_autonomous_learning') ||
+    !contentStrategy.includes('reviewLearningRecommendation') ||
     !productionManager.includes('productionData.mediaProvenance') ||
     !videoGenerator.includes('lastGeneratedAssets.push') ||
     !publishingScheduling.includes("getSetting('default_privacy_status')") ||
     !workspaceManager.includes('Internal scheduler resume is disabled')) {
   throw new Error('Scheduler safety verification failed');
 }
-console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, and per-channel YouTube privacy settings and media provenance capture.');
+console.log('Applied and verified platform-only scheduler controls, validated research sources, evidence-aware script review, vertical 9:16 Shorts rendering, and channel strategy context for idea generation, evidence-gated autonomous learning, per-channel YouTube privacy settings, and media provenance capture.');
