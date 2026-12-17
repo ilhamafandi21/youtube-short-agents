@@ -44,8 +44,8 @@ services:
       GOOGLE_OAUTH_REDIRECT_URL: ${GOOGLE_OAUTH_REDIRECT_URL:-http://localhost:3000/api/v1/oauth/google/callback}
       LOCAL_AI_BASE_URL: ${LOCAL_AI_BASE_URL:-http://ollama:11434/v1}
       LOCAL_AI_MODEL: ${LOCAL_AI_MODEL:-qwen3:4b}
-      KOKORO_TTS_URL: ${KOKORO_TTS_URL:-}
-      LOCAL_TTS_URL: ${LOCAL_TTS_URL:-}
+      KOKORO_TTS_URL: ${KOKORO_TTS_URL:-http://kokoro:8880/v1}
+      LOCAL_TTS_URL: ${LOCAL_TTS_URL:-http://kokoro:8880/v1}
       LOCAL_TTS_VOICE: ${LOCAL_TTS_VOICE:-af_heart}
       LOCAL_TTS_MODEL: ${LOCAL_TTS_MODEL:-kokoro}
       YOUTUBE_AGENT_URL: ${YOUTUBE_AGENT_URL:-http://youtube-agent:3456}
@@ -97,6 +97,12 @@ services:
       timeout: 5s
       retries: 30
 
+  # Local CPU Kokoro TTS. No host port is published; the engine uses its internal URL.
+  kokoro:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0
+    profiles: ["agent-poc"]
+    restart: unless-stopped
+
   # Opt-in only: pinned third-party engine, isolated from host ports.
   youtube-agent:
     profiles: ["agent-poc"]
@@ -118,10 +124,12 @@ services:
       LOCAL_TTS_URL: ${LOCAL_TTS_URL:-}
       LOCAL_TTS_VOICE: ${LOCAL_TTS_VOICE:-af_heart}
       LOCAL_TTS_MODEL: ${LOCAL_TTS_MODEL:-kokoro}
-      TTS_PROVIDER: ${TTS_PROVIDER:-}
+      TTS_PROVIDER: ${TTS_PROVIDER:-local}
     depends_on:
       ollama:
         condition: service_healthy
+      kokoro:
+        condition: service_started
     volumes:
       - youtube_agent_data:/opt/youtube-agent/data
       - youtube_agent_config:/opt/youtube-agent/config
