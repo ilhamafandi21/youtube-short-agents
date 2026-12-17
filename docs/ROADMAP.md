@@ -76,7 +76,8 @@
 - [ ] Rendering FFmpeg, quality checks, asset library.
 
 ## Tahap 5 — YouTube
-- [ ] Multi-channel dan OAuth dengan scope minimal.
+- [x] Multi-channel registry dengan workspace engine dan credential terisolasi per channel.
+- [x] OAuth per channel dengan scope upload/read-only dan penyimpanan refresh token per workspace.
 - [x] Human approval melalui Go API dan dashboard sebelum upload.
 - [x] Upload manual via engine publish endpoint; privacy dipaksa `private`.
 - [ ] Live OAuth dan upload privat dengan akun channel uji.
