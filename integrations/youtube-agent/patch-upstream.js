@@ -63,8 +63,13 @@ replaceExactlyOnce(
 );
 replaceExactlyOnce(
   'agents/production-management-agent.js',
-  "        resolution: '1920x1080',",
-  "        resolution: '1080x1920',"
+  "        format: 'mp4',\n        resolution: '1920x1080',\n        fps: 30,",
+  "        format: 'mp4',\n        resolution: '1080x1920',\n        fps: 30,"
+);
+replaceExactlyOnce(
+  'agents/production-management-agent.js',
+  "        duration: productionData.estimatedDuration,\n        generatedWith: 'AI',\n        resolution: '1920x1080',",
+  "        duration: productionData.estimatedDuration,\n        generatedWith: 'AI',\n        resolution: '1080x1920',"
 );
 
 replaceExactlyOnce(
