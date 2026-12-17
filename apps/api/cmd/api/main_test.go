@@ -52,12 +52,15 @@ func TestMasterOrchestratorDispatchAndResumeGate(t *testing.T) {
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/generate":
+			if got := r.Header.Get("x-workspace-id"); got != "test-workspace" { t.Errorf("generate workspace = %q, want test-workspace", got) }
 			generateCalls++
 			_, _ = w.Write([]byte(`{"success":true,"result":{"jobId":"engine-job-test"}}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/api/jobs/engine-job-test/resume":
+			if got := r.Header.Get("x-workspace-id"); got != "test-workspace" { t.Errorf("resume workspace = %q, want test-workspace", got) }
 			resumeCalls++
 			_, _ = w.Write([]byte(`{"success":true}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/api/jobs/engine-job-test/cancel":
+			if got := r.Header.Get("x-workspace-id"); got != "test-workspace" { t.Errorf("cancel workspace = %q, want test-workspace", got) }
 			cancelCalls++
 			_, _ = w.Write([]byte(`{"success":true}`))
 		default:
