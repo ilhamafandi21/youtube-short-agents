@@ -22,12 +22,13 @@ Karena Go harus menjadi satu-satunya pengendali, build image sekarang menjalanka
 - Menginisialisasi `DailyAutomation.isEnabled = false` secara permanen.
 - Mengubah `resumeAutomation()` menjadi operasi yang ditolak.
 - Menolak seluruh request ke endpoint upstream `POST /api/automation/:action` dengan HTTP 403.
+- Menolak seluruh request ke route `POST /api/workspaces/:workspaceId/automation/:action` dengan HTTP 403.
 - Menolak resume melalui `ChannelWorkspaceManager.setChannelAutomation()` dengan HTTP 403.
 - Gagal saat build jika bentuk source upstream berubah atau target patch tidak ditemukan tepat satu kali.
 - Tetap tidak mempublikasikan port engine ke host; engine hanya tersedia pada jaringan Docker internal.
 - Mempertahankan konfigurasi provider slideshow lokal dan API key melalui environment, bukan Git.
 
-Ini adalah hardening pada source image, bukan bukti runtime. Keberhasilan patch baru dinyatakan setelah Docker image berhasil dibangun dan endpoint diuji terhadap container nyata. Semua dispatch produksi tetap harus melalui Go Control Plane dan gerbang Master Orchestrator.
+GitHub Actions membangun image dan menjalankan container nyata, memeriksa `/health`, serta memastikan endpoint resume global dan per-workspace sama-sama mengembalikan HTTP 403. Ini memverifikasi jalur scheduler tersebut pada image yang dibangun CI; belum membuktikan produksi MP4, TTS, atau runtime di mesin pengembang. Semua dispatch produksi tetap harus melalui Go Control Plane dan gerbang Master Orchestrator.
 
 ## Build dan jalankan POC
 
@@ -75,8 +76,8 @@ Test ini memverifikasi gerbang database dan perilaku adapter menggunakan engine 
 ## Batas tahap ini
 
 Belum dinyatakan lulus:
-- Build image POC dan verifikasi patch scheduler pada Docker lokal.
-- Uji endpoint automation upstream dan endpoint automation per-workspace; keduanya harus menolak resume.
+- Build image POC dan verifikasi endpoint health serta penolakan resume global/per-workspace di CI sudah dilakukan.
+- Uji Docker lokal pada mesin pengembang masih diperlukan.
 - Uji integrasi dengan engine upstream nyata dan verifikasi hasil MP4.
 - Produksi MP4 lokal tanpa provider berbayar dengan Ollama + TTS lokal + FFmpeg.
 - Approval dan upload privat end-to-end.
