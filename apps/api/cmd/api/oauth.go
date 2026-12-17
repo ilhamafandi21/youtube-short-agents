@@ -50,7 +50,7 @@ func (s *server) startYouTubeOAuth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "workspace engine channel belum siap")
 		return
 	}
-	if err := s.engine.configureWorkspaceYouTube(r.Context(), workspaceID, s.oauthClientID, s.oauthClientSecret, s.oauthRedirectURL, s.localAIBaseURL, s.localAIModel); err != nil {
+	if err := s.engine.configureWorkspaceYouTube(r.Context(), workspaceID, s.oauthClientID, s.oauthClientSecret, s.oauthRedirectURL, s.localAIBaseURL, s.localAIModel, s.localTTSURL, s.localTTSVoice, s.localTTSModel); err != nil {
 		writeError(w, http.StatusBadGateway, "gagal menyiapkan credential OAuth pada workspace channel")
 		return
 	}
