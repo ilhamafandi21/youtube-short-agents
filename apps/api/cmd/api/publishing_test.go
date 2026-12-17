@@ -43,6 +43,10 @@ func TestHumanApprovalRequiredBeforePrivatePublish(t *testing.T) {
 		t.Fatalf("create completed production job: %v", err)
 	}
 
+	if _, err := db.Exec(ctx, "UPDATE app_settings SET value='{\"enabled\":true}'::jsonb WHERE key='orchestrator'"); err != nil {
+		t.Fatalf("enable Master Orchestrator for publishing test: %v", err)
+	}
+
 	var contentCalls, approvalCalls, publishCalls int
 	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("x-api-key") != "engine-secret" || r.Header.Get("x-workspace-id") != "test-workspace" {
@@ -89,6 +93,20 @@ func TestHumanApprovalRequiredBeforePrivatePublish(t *testing.T) {
 		t.Fatalf("approval returned %d, engine calls=%d: %s", approveRec.Code, approvalCalls, approveRec.Body.String())
 	}
 
+	if _, err := db.Exec(ctx, "UPDATE app_settings SET value='{\"enabled\":false}'::jsonb WHERE key='orchestrator'"); err != nil {
+		t.Fatalf("disable Master Orchestrator: %v", err)
+	}
+	publishReq = httptest.NewRequest(http.MethodPost, "/api/v1/jobs/"+jobID+"/publish", bytes.NewBufferString("{}"))
+	publishReq.SetPathValue("id", jobID)
+	publishRec = httptest.NewRecorder()
+	s.publishJob(publishRec, publishReq)
+	if publishRec.Code != http.StatusConflict || publishCalls != 0 {
+		t.Fatalf("publish while Master OFF returned %d, engine calls=%d; want 409 and 0", publishRec.Code, publishCalls)
+	}
+
+	if _, err := db.Exec(ctx, "UPDATE app_settings SET value='{\"enabled\":true}'::jsonb WHERE key='orchestrator'"); err != nil {
+		t.Fatalf("re-enable Master Orchestrator: %v", err)
+	}
 	publishReq = httptest.NewRequest(http.MethodPost, "/api/v1/jobs/"+jobID+"/publish", bytes.NewBufferString("{}"))
 	publishReq.SetPathValue("id", jobID)
 	publishRec = httptest.NewRecorder()
